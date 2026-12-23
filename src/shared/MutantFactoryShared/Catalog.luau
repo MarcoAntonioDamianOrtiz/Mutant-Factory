@@ -1,4 +1,4 @@
--- Versioned prototype data. Higher tiers are placeholders until art/balance phase.
+-- Versioned balance v0.2.2. Visuals remain provisional until the art phase.
 local C={}
 C.slots={"Cabeza","Torso","Locomocion","Accesorio"}
 C.tiers={
@@ -11,7 +11,7 @@ C.tiers={
     {name="Secreta",weight=0.005,guarantee=3600,color=Color3.fromRGB(74,255,224)},
 }
 local names={"Cabeza Drac","Nucleo Redondo","Patas Elasticas","Cola Bobina","Cabeza Chispa","Nucleo Mecanico","Ruedas Dobles","Alas de Cristal","Cabeza Gel","Nucleo Reactor","Patas Turbo","Antena Prisma","Cabeza Planti","Nucleo Nova","Patas Titan","Cola Cometa","Cabeza Solar","Nucleo Fenix","Patas Graviton","Alas Doradas","Cabeza Eclipse","Nucleo Pulsar","Patas Quantum","Cola Nebulosa","Cabeza Paradoja","Nucleo Infinito","Patas Dimensionales","Alas del Vacio"}
-local prices={100,160,220,280,500,750,1000,1500,3000,4000,5500,7500,12000,16000,22000,30000,65000,85000,110000,140000,350000,450000,600000,800000,1500000,2000000,3000000,4000000}
+local prices={100,160,220,280,500,750,1000,1500,3000,4000,5500,7500,12000,16000,22000,30000,52000,68000,88000,112000,227500,292500,390000,520000,975000,1300000,1950000,2600000}
 local rates={1,2,3,4,5,6,8,10,12,15,18,22,26,32,40,50,65,75,90,100,130,165,205,250,325,400,500,600}
 C.parts={}
 for i,name in names do C.parts[i]=table.freeze({index=i,id=string.format("p%02d",i),name=name,slot=C.slots[(i-1)%4+1],slotIndex=(i-1)%4+1,tier=math.ceil(i/4),price=prices[i],rate=rates[i]}) end

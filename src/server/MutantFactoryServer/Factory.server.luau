@@ -1,6 +1,7 @@
 local Players=game:GetService("Players")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local TweenService=game:GetService("TweenService")
+local RunService=game:GetService("RunService")
 local Shared=ReplicatedStorage:WaitForChild("MutantFactoryShared")
 local Catalog=require(Shared:WaitForChild("Catalog"))
 local Visual=require(Shared:WaitForChild("CreatureVisual"))
@@ -8,11 +9,17 @@ local S=require(script.Parent:WaitForChild("GameState"))
 local Market=require(script.Parent:WaitForChild("Market"))
 local Plots=require(script.Parent:WaitForChild("Plots"))
 local W=require(script.Parent:WaitForChild("World"))
+local Reactor=require(script.Parent:WaitForChild("Reactor"))
+local ProfileStore=require(script.Parent:WaitForChild("ProfileStore"))
 local world=W.build()
 local plots=Plots.new(Catalog.config.plots)
 local market=Market.new(time())
--- In-memory session store only; the unpublished prototype never calls DataStore.
-local profiles,active,cooldowns,creatures,offerParts={},{},{},{},{}
+local reactor=Reactor.new()
+-- Studio and unpublished places never access the cloud, even if API access is enabled.
+local backend=if RunService:IsStudio() or game.GameId==0 then ProfileStore.memory() else game:GetService("DataStoreService"):GetDataStore("MutantFactoryProfiles_v1")
+local store=ProfileStore.new(backend,if game.JobId~="" then game.JobId else "local",os.time)
+local active,cooldowns,creatures,offerParts={},{},{},{}
+local loading,saving,leaving={},{},{};local closing=false
 local remotes=Instance.new("Folder");remotes.Name="MutantFactoryRemotes";remotes.Parent=ReplicatedStorage
 local action=Instance.new("RemoteEvent");action.Name="Action";action.Parent=remotes
 local update=Instance.new("RemoteEvent");update.Name="Update";update.Parent=remotes
@@ -26,7 +33,11 @@ local function near(player,part,distance)
 end
 local function allow(player,key,interval)
     local uid=player.UserId; local limits=cooldowns[uid]; if not limits then return false end
+    if closing or not store:valid(uid) then return false end
     local now=time(); if limits[key] and now-limits[key]<interval then return false end;limits[key]=now;return true
+end
+local function eligible()
+    local set={};for player in active do if store:valid(player.UserId) then set[player.UserId]=true end end;return set
 end
 local function state(player)
     local p=active[player]; local idx=plots:get(player.UserId); if not p or not idx then return end
@@ -73,11 +84,17 @@ for name,part in world.crops do
     end)
 end
 local function join(player)
-    if player.Parent~=Players or active[player] then return end
+    local uid=player.UserId
+    if closing or player.Parent~=Players or active[player] then return end
+    if loading[uid] or leaving[uid] then player:Kick("Tu sesion anterior se esta guardando. Intenta de nuevo.");return end
     local index=plots:assign(player.UserId)
     if not index then notify(player,"Servidor sin parcelas libres");return end
-    local p=profiles[player.UserId];if p then S.reconnect(p,time()) else p=S.new(player.UserId,time());profiles[player.UserId]=p end
-    active[player]=p;cooldowns[player.UserId]={}
+    loading[uid]=true
+    local p,reason=store:load(uid,time())
+    loading[uid]=nil
+    if not p then plots:release(uid);warn("MF profile load refused: "..tostring(reason));if player.Parent==Players then player:Kick("No pudimos recuperar tu progreso. Intenta mas tarde.") end;return end
+    if closing or player.Parent~=Players or player.Presence~=Enum.PlayerPresence.Connected then S.disconnect(p,time());store:save(p,true);plots:release(uid);return end
+    S.reconnect(p,time());active[player]=p;cooldowns[player.UserId]={}
     player:SetAttribute("MFPlot",index)
     local lab=world.labs[index];lab.sign.Text="LAB "..index.." | OCUPADO";lab.signDetail.Text="Parcela asignada";lab.model:SetAttribute("OwnerUserId",player.UserId)
     local function spawnCharacter(char)
@@ -94,12 +111,45 @@ local function added(player)
     end
 end
 Players.PlayerAdded:Connect(added);for _,player in Players:GetPlayers() do task.spawn(added,player) end
-Players.PlayerRemoving:Connect(function(player)
+local function leave(player)
+    local uid=player.UserId;if leaving[uid] then return end
     local p=active[player]; local index=plots:get(player.UserId)
-    if p then S.disconnect(p,time());active[player]=nil end
+    if p then leaving[uid]=true;S.disconnect(p,time());active[player]=nil end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
     if index then local lab=world.labs[index];lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil) end
     plots:release(player.UserId);cooldowns[player.UserId]=nil
+    if p then
+        local limit=time()+20;while saving[uid] and time()<limit do task.wait(.1) end
+        if not saving[uid] then
+            for attempt=1,3 do local ok,reason=store:save(p,true);if ok then break end;warn("MF final save: "..tostring(reason));if reason~="backend" then break end;if attempt<3 then task.wait(1) end end
+        else
+            warn("MF final save skipped: autosave still in progress")
+        end
+        leaving[uid]=nil
+    end
+end
+Players.PlayerRemoving:Connect(leave)
+task.spawn(function()
+    while not closing do
+        task.wait(30)
+        if closing then break end
+        for player,p in active do
+            local uid=player.UserId
+            if not saving[uid] then
+                saving[uid]=true;S.settle(p,time())
+                task.spawn(function()
+                    local ok,reason=store:save(p,false);saving[uid]=nil
+                    if not ok then warn("MF autosave: "..tostring(reason)) end
+                    if active[player] and not store:valid(uid) then player:Kick("Conexion de guardado perdida. Intenta mas tarde.") end
+                end)
+            end
+        end
+    end
+end)
+game:BindToClose(function()
+    closing=true;for player in active do task.spawn(leave,player) end
+    local deadline=time()+25
+    while (next(leaving) or next(loading) or next(saving)) and time()<deadline do task.wait(.1) end
 end)
 local lastLane={};for i=1,7 do lastLane[i]=-math.huge end
 local function spawnOffer(offer)
@@ -128,7 +178,9 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
     local p=active[player];if not p or type(kind)~="string" or #kind>24 or not allow(player,"remote",.15) then return end
     local index=plots:get(player.UserId);local lab=index and world.labs[index];if not lab then return end
     if kind=="refresh" then publish(player);return end
-    if kind=="assemble" then
+    if kind=="reactorVote" then
+        local _,message=reactor:vote(player.UserId,a,eligible(),time());notify(player,message);return
+    elseif kind=="assemble" then
         if not near(player,lab.assembly,12) or not allow(player,"assemble",.75) then notify(player,"Acercate a tu mesa de ensamblaje");return end
         if type(a)~="table" or #a~=4 then return end
         local ok,message=S.assemble(p,a,time());if ok then updateCreature(player) end;notify(player,message);publish(player)
@@ -141,18 +193,28 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances={player.Character}
         local hit=workspace:Raycast(origin,ray.Unit*(ray.Magnitude+.8),params);projectile(origin,hit and hit.Position or b,a)
         if not hit or not hit.Instance:IsDescendantOf(target) then notify(player,"Fallo: recuperaste el alimento");return end
-        local prior=p.creature.mutation;local ok,message=S.hit(p,a,a=="practice");if ok and p.creature.mutation~=prior then updateCreature(player) end;notify(player,message);publish(player)
+        local prior=p.creature.mutation;local discovered=p.discovered;local completed=p.contractsDone
+        local ok,message=S.hit(p,a,a=="practice")
+        if ok then
+            if not discovered and p.discovered then reactor:award("discovery") end
+            if p.contractsDone>completed then reactor:award("contract") end
+            if p.creature.mutation~=prior then updateCreature(player) end
+        end
+        notify(player,message);publish(player)
     end
 end)
 spawnOffer(market:offer(1,time(),false))
 task.spawn(function()
     local nextPublish=0
     while true do
-        local now=time();for _,o in market:step(now) do spawnOffer(o) end
+        local now=time();local view=reactor:view(now,eligible());for _,o in market:step(now,view.boost) do spawnOffer(o) end
         if now>=nextPublish then
-            nextPublish=now+1;local odds,remaining=market:odds(now),{};for i=1,#Catalog.tiers do remaining[i]=math.ceil(market:remaining(i,now)) end
-            update:FireAllClients("market",{odds=odds,remaining=remaining})
-            for player,p in active do publish(player);local lab=world.labs[plots:get(player.UserId)];lab.balance.Text=p.bank.." M | +"..S.rate(p).."/s" end
+            nextPublish=now+1;local odds,remaining=market:odds(now,view.boost),{};for i=1,#Catalog.tiers do remaining[i]=math.ceil(market:remaining(i,now)) end
+            update:FireAllClients("market",{odds=odds,remaining=remaining,reactor=view})
+            for player,p in active do
+                if not store:valid(player.UserId) then player:Kick("Conexion de guardado perdida. Intenta mas tarde.")
+                else publish(player);local lab=world.labs[plots:get(player.UserId)];lab.balance.Text=p.bank.." M | +"..S.rate(p).."/s" end
+            end
         end
         task.wait(.25)
     end

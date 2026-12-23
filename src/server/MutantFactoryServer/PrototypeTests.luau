@@ -91,6 +91,62 @@ return function()
         for i=1,3 do assert(S.hit(p,"practice",true)) end
         assert(p.coins==260 and not S.hit(p,"practice",true) and p.coins==260)
     end)
+    test("10 reactor weights normalize without changing guarantees",function()
+        local m=market().new(0,Random.new(4));local odds=m:odds(0,4);local total,rare=0,0
+        for i,v in odds do total+=v;if i>=3 then rare+=v end end
+        assert(math.abs(total-1)<1e-8 and math.abs(rare-40/130)<1e-8)
+        assert(m:remaining(7,0)==3600 and m:remaining(5,0)==120)
+    end)
+    test("11 reactor majority, cost, duration and cooldown",function()
+        local R=module(script.Parent,"Reactor").new();local eligible={[1]=true,[2]=true,[3]=true}
+        for _=1,22 do R:award("contract") end;R:award("discovery")
+        assert(not R:vote(99,3,eligible,0));assert(not R:vote(1,4,eligible,0))
+        assert(R:vote(1,3,eligible,0));assert(R:view(0,eligible).boost==1)
+        assert(R:vote(2,3,eligible,0));local v=R:view(0,eligible);assert(v.boost==3 and v.points==0 and v.remaining==300)
+        assert(not R:vote(3,2,eligible,10));v=R:view(300,eligible);assert(v.boost==1 and v.cooldown==600)
+        for _=1,12 do R:award("contract") end
+        assert(not R:vote(1,2,eligible,899));assert(R:vote(1,2,{[1]=true},900));assert(R:view(900,{[1]=true}).boost==2)
+    end)
+    test("12 stored progress, lock and no offline earnings",function()
+        local S=state();local Store=module(script.Parent,"ProfileStore");local fake=Store.memory();local clock=100
+        local a=Store.new(fake,"A",function() return clock end);local b=Store.new(fake,"B",function() return clock end)
+        local p=assert(a:load(8,0));assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
+        S.settle(p,20);assert(a:save(p,false));assert(not b:load(8,20));assert(a:save(p,true))
+        clock=200;local q=assert(b:load(8,1000));assert(q.coins==100 and q.bank==200 and S.rate(q)==10)
+        assert(S.collect(q,1000)==200 and not a:save(p,false));assert(b:save(q,true))
+    end)
+    test("13 expired lease rejects stale writes; corrupt records fail closed",function()
+        local Store=module(script.Parent,"ProfileStore");local fake=Store.memory();local clock=0
+        local a=Store.new(fake,"A",function() return clock end);local b=Store.new(fake,"B",function() return clock end)
+        local p=assert(a:load(9,0));clock=181;assert(b:load(9,181));assert(not a:save(p,false))
+        fake:UpdateAsync("u:10",function() return {version=99} end);assert(not a:load(10,0))
+    end)
+    test("14 failed backend does not create a replacement wallet",function()
+        local Store=module(script.Parent,"ProfileStore");local fake={UpdateAsync=function() error("offline") end}
+        local a=Store.new(fake,"A",function() return 0 end);assert(not a:load(10,0))
+    end)
+    test("15 concurrent scheduled purchases compete for real shared offer",function()
+        local S=state();local a=S.new(11,0);local b=S.new(12,0);local o=market().new(0):offer(1,0,false)
+        local winners,done=0,0
+        for _,p in {a,b} do task.defer(function() if S.buy(p,o,1) then winners+=1 end;done+=1 end) end
+        for _=1,10 do if done==2 then break end;task.wait() end
+        assert(done==2 and winners==1 and a.coins+b.coins==100 and #a.units+#b.units==9)
+    end)
+    test("16 pending purchase, recipe, discovery and contract restore",function()
+        local S=state();local Store=module(script.Parent,"ProfileStore");local fake=Store.memory();local a=Store.new(fake,"A",function() return 1 end)
+        local p=assert(a:load(20,0));assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
+        assert(S.buy(p,market().new(0):offer(1,0,false),0));for _,name in {"chile","chile","baya"} do assert(S.hit(p,name,false)) end
+        assert(S.acceptContract(p));assert(S.hit(p,"practice",true));assert(a:save(p,true))
+        local q=assert(Store.new(fake,"B",function() return 2 end):load(20,500));assert(q.discovered and q.creature.mutation=="Inferno" and q.units[5].status=="pending" and q.contract==2 and q.coins==100)
+        assert(S.deposit(q)==1);assert(S.hit(q,"practice",true));assert(S.hit(q,"practice",true));assert(q.coins==160 and q.contractsDone==1)
+    end)
+    test("17 reactor vote change and departed voters",function()
+        local R=module(script.Parent,"Reactor").new();local all={[1]=true,[2]=true,[3]=true,[4]=true}
+        for _=1,40 do R:award("contract") end
+        assert(R:vote(1,4,all,0) and R:vote(2,4,all,0));assert(R:view(0,all).boost==1)
+        assert(R:vote(2,3,all,0));assert(R:view(1,{[1]=true,[3]=true}).boost==1)
+        local solo=R:view(2,{[1]=true});assert(solo.boost==4 and solo.points==0)
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

@@ -94,6 +94,30 @@ local function openCatalog()
     redrawCatalog()
 end
 local catalogButton=button(gui,"CatalogButton","INDICE",UDim2.fromOffset(14,264),UDim2.fromOffset(110,42),colors.teal,openCatalog)
+local reactorStatus,reactorOdds,reactorVotes=nil,nil,{}
+local function countdown(n) return string.format("%02d:%02d",math.floor(n/60),n%60) end
+local function redrawReactor()
+    if mode~="reactor" or not marketData or not marketData.reactor then return end
+    local r=marketData.reactor
+    reactorStatus.Text=string.format("%d puntos comunitarios  |  %s",r.points,if r.boost>1 then "x"..r.boost.." activo "..countdown(r.remaining) elseif r.cooldown>0 then "Enfriamiento "..countdown(r.cooldown) else "Listo para votar")
+    local rare=0;for i=3,7 do rare+=marketData.odds[i] end
+    reactorOdds.Text=string.format("Tirada actual: %.2f%% rara o superior. El multiplicador cambia los pesos, no garantiza premios ni altera los relojes.",rare*100)
+    for i,cost in {12,24,40} do
+        local b=reactorVotes[i];b.Text=string.format("x%d   |   %d puntos   |   %d/%d votos",i+1,cost,r.counts[i],r.majority)
+        local ready=r.points>=cost and r.boost==1 and r.cooldown==0;b.BackgroundColor3=if ready then colors.lime else colors.muted;b.Active=ready;b.AutoButtonColor=ready
+    end
+end
+local function openReactor()
+    mode="reactor";panel.Visible=true;title.Text="Reactor comunitario";clear();reactorVotes={}
+    reactorStatus=label(body,"ReactorStatus","Esperando al servidor...",UDim2.fromScale(0,0),UDim2.fromScale(1,.17),19,colors.lime,true)
+    label(body,"Earn","+1 por contrato completado; +2 por descubrir una receta por primera vez. Gratis para todos.",UDim2.fromScale(0,.17),UDim2.fromScale(1,.16),15,colors.white,true)
+    for i=1,3 do local boost=i+1;reactorVotes[i]=button(body,"Vote"..boost,"x"..boost,UDim2.fromScale(0,.34+(i-1)*.15),UDim2.fromScale(1,.13),colors.muted,function()
+        if marketData and marketData.reactor then local r=marketData.reactor;if r.boost==1 and r.cooldown==0 and r.points>=({12,24,40})[i] then action:FireServer("reactorVote",boost) end end
+    end) end
+    reactorOdds=label(body,"ReactorOdds","",UDim2.fromScale(0,.81),UDim2.fromScale(1,.19),13,colors.muted,false)
+    redrawReactor()
+end
+local reactorButton=button(gui,"ReactorButton","REACTOR",UDim2.fromOffset(132,264),UDim2.fromOffset(110,42),colors.lime,openReactor)
 local foodBar=frame(gui,"Foods",UDim2.new(.5,0,1,-25),UDim2.new(.9,0,0,106));foodBar.AnchorPoint=Vector2.new(.5,1);cap(foodBar,470,106)
 local foodStatus=label(foodBar,"Recipe","Receta Inferno: Chile > Chile > Baya",UDim2.fromOffset(10,5),UDim2.new(1,-20,0,25),14,colors.white,true);foodStatus.TextXAlignment=Enum.TextXAlignment.Center
 local cross=label(gui,"Aim","+",UDim2.fromScale(.5,.5),UDim2.fromOffset(34,34),30,colors.lime,true);cross.AnchorPoint=Vector2.new(.5,.5);cross.TextXAlignment=Enum.TextXAlignment.Center;cross.Visible=false;cross.TextStrokeTransparency=.25
@@ -115,7 +139,7 @@ button(foodBar,"Throw","LANZAR",UDim2.new(.75,0,0,35),UDim2.new(.25,-8,0,40),col
 end)
 local tip=label(foodBar,"AimTip","Selecciona alimento y alinea la cruz con tu mutante",UDim2.fromOffset(8,78),UDim2.new(1,-16,0,23),12,colors.muted,false);tip.TextXAlignment=Enum.TextXAlignment.Center
 panel:GetPropertyChangedSignal("Visible"):Connect(function()
-    local show=not panel.Visible;hud.Visible=show;objective.Visible=show and workspace.CurrentCamera.ViewportSize.Y>=520;foodBar.Visible=show;catalogButton.Visible=show;cross.Visible=show and chosenFood~=nil
+    local show=not panel.Visible;hud.Visible=show;objective.Visible=show and workspace.CurrentCamera.ViewportSize.Y>=520;foodBar.Visible=show;catalogButton.Visible=show;reactorButton.Visible=show;cross.Visible=show and chosenFood~=nil
 end)
 local function resizeHUD()
     local camera=workspace.CurrentCamera;if not camera then return end
@@ -124,6 +148,7 @@ local function resizeHUD()
     hud.Size=UDim2.new(.51,0,0,112)
     objective.Visible=not panel.Visible and not compact
     catalogButton.Position=UDim2.fromOffset(12,if compact then 166 else 264)
+    reactorButton.Position=UDim2.fromOffset(130,if compact then 166 else 264)
 end
 if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resizeHUD) end
 resizeHUD()
@@ -135,7 +160,7 @@ local function refresh(s)
     if chosenFood=="practice" and s.contract==0 then selectFood("practice") end;redrawCatalog()
 end
 update.OnClientEvent:Connect(function(kind,data)
-    if kind=="state" then refresh(data) elseif kind=="market" then marketData=data;redrawCatalog() elseif kind=="message" then message(data) elseif kind=="openAssembly" then openAssembly() end
+    if kind=="state" then refresh(data) elseif kind=="market" then marketData=data;redrawCatalog();redrawReactor();if data.reactor then reactorButton.Text=if data.reactor.boost>1 then "REACTOR x"..data.reactor.boost else "REACTOR | "..data.reactor.points end elseif kind=="message" then message(data) elseif kind=="openAssembly" then openAssembly() end
 end)
 action:FireServer("refresh")
 print("MF_PROTOTYPE_CLIENT_READY")
