@@ -13,6 +13,6 @@ Fecha: 2026-12-23. Costo adicional: 0 MXN; no se publicó una experiencia ni se 
 - [x] Blender 5.1.2, Marco 3D Studio 2.0: nuevo puente `bridge/`; inspección real devolvió la escena inicial con 3 objetos. Orden de creación devolvió Cubo; nueva inspección confirmó 4 objetos, cubo mesh dimensiones 1 x 1 x 1, 8 vértices.
 - [x] Guardada escena de ensayo `assets/source/BridgeSmoke.blend`; no se sobrescribió un archivo del usuario. Se mantiene local por ser evidencia de prueba del puente, no arte del juego.
 - [x] `bridge/`, el lugar `.rbxl`, el registro local de trabajo y la escena de prueba están excluidos de Git. No se incluye identificador de sesión, ruta absoluta ni correo personal en los documentos de proyecto.
-- [ ] Verificar las ramas remotas después de realizar el push a GitHub. No confundir la promoción de código con una publicación de experiencia Roblox.
+- [x] GitHub: las ramas `development` y `main` se publicaron desde VS Code, ambas en el commit validado de Script Sync (`c5c6eda`), con tracking remoto y árbol limpio. `main` configurada como rama predeterminada y `development` como rama activa de trabajo. No se publicó la experiencia de Roblox.
 
 No se instaló Luau Language Server (opcional), no se usó ningún servicio de generación 3D externo ni se implementaron sistemas del juego en esta fase.
