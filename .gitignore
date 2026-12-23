@@ -1,0 +1,11 @@
+/bridge/
+/.superpowers/
+/studio/*.rbxl
+/studio/*.rbxlx
+/studio/*.rbxl.lock
+*.blend1
+*.blend2
+*.tmp
+*.log
+.env
+.env.*
