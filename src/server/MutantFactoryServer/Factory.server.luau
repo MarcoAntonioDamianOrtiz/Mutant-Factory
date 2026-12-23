@@ -1,0 +1,160 @@
+local Players=game:GetService("Players")
+local ReplicatedStorage=game:GetService("ReplicatedStorage")
+local TweenService=game:GetService("TweenService")
+local Shared=ReplicatedStorage:WaitForChild("MutantFactoryShared")
+local Catalog=require(Shared:WaitForChild("Catalog"))
+local Visual=require(Shared:WaitForChild("CreatureVisual"))
+local S=require(script.Parent:WaitForChild("GameState"))
+local Market=require(script.Parent:WaitForChild("Market"))
+local Plots=require(script.Parent:WaitForChild("Plots"))
+local W=require(script.Parent:WaitForChild("World"))
+local world=W.build()
+local plots=Plots.new(Catalog.config.plots)
+local market=Market.new(time())
+-- In-memory session store only; the unpublished prototype never calls DataStore.
+local profiles,active,cooldowns,creatures,offerParts={},{},{},{},{}
+local remotes=Instance.new("Folder");remotes.Name="MutantFactoryRemotes";remotes.Parent=ReplicatedStorage
+local action=Instance.new("RemoteEvent");action.Name="Action";action.Parent=remotes
+local update=Instance.new("RemoteEvent");update.Name="Update";update.Parent=remotes
+local function notify(player,message) update:FireClient(player,"message",message) end
+local function rootOf(player)
+    local char=player.Character;local human=char and char:FindFirstChildOfClass("Humanoid")
+    if human and human.Health>0 then return char:FindFirstChild("HumanoidRootPart") end
+end
+local function near(player,part,distance)
+    local root=rootOf(player);return root and part and part:IsDescendantOf(workspace) and (root.Position-part.Position).Magnitude<=distance
+end
+local function allow(player,key,interval)
+    local uid=player.UserId; local limits=cooldowns[uid]; if not limits then return false end
+    local now=time(); if limits[key] and now-limits[key]<interval then return false end;limits[key]=now;return true
+end
+local function state(player)
+    local p=active[player]; local idx=plots:get(player.UserId); if not p or not idx then return end
+    S.settle(p,time());local units={};local pending=0
+    for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
+    local installed=if p.creature then table.clone(p.creature.units) else {}
+    return {coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Catalog.config.capacity}
+end
+local function publish(player)
+    local data=state(player);if data then
+        local char=player.Character;local r=rootOf(player);local carry=char and char:FindFirstChild("MFCarry")
+        if data.pending==0 then if carry then carry:Destroy() end
+        elseif r and not carry then
+            local box=Instance.new("Part");box.Name="MFCarry";box.Size=Vector3.new(1.7,1.7,.9);box.Color=Color3.fromRGB(255,173,68);box.Material=Enum.Material.SmoothPlastic;box.CanCollide=false;box.CanQuery=false;box.CanTouch=false;box.Massless=true;box.CFrame=r.CFrame*CFrame.new(0,.4,.9)
+            local weld=Instance.new("WeldConstraint");weld.Part0=r;weld.Part1=box;weld.Parent=box;box.Parent=char
+        end
+        update:FireClient(player,"state",data)
+    end
+end
+local function updateCreature(player)
+    local p=active[player];local plot=plots:get(player.UserId);if not p or not plot then return end
+    if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
+    if not p.creature then return end
+    local parts={};for i,id in p.creature.units do parts[i]=S.unit(p,id).part end
+    local model=Visual.build(parts,p.creature.mutation,world.labs[plot].creaturePosition);model.Name="Creature";model:SetAttribute("OwnerUserId",player.UserId);model.Parent=world.labs[plot].model;creatures[player]=model
+end
+local function station(index,key,verb,title,callback)
+    local part=world.labs[index][key];local prompt=W.prompt(part,verb,title)
+    prompt.Triggered:Connect(function(player)
+        if not active[player] or plots:get(player.UserId)~=index or not near(player,part,12) or not allow(player,key,.45) then return end
+        callback(player,active[player]);publish(player)
+    end)
+end
+for i=1,#world.labs do
+    station(i,"assembly","Abrir","Ensamblaje",function(player) publish(player);update:FireClient(player,"openAssembly") end)
+    station(i,"deposit","Depositar","Inventario seguro",function(player,p) local n=S.deposit(p);notify(player,if n>0 then n.." pieza(s) protegidas" else "No llevas piezas pendientes") end)
+    station(i,"collect","Cobrar","Mutacoins",function(player,p) local n=S.collect(p,time());notify(player,"+"..n.." M cobrados") end)
+    station(i,"contract","Aceptar","Demostracion Inferno",function(player,p) if S.acceptContract(p) then notify(player,"Contrato activo: 3 aciertos de practica") else notify(player,"Primero descubre Inferno o termina el contrato actual") end end)
+end
+for name,part in world.crops do
+    W.prompt(part,"Cosechar",if name=="chile" then "Chile Boom" else "Baya Chispa").Triggered:Connect(function(player)
+        local p=active[player];if not p or not near(player,part,12) or not allow(player,"harvest-"..name,1.2) then return end
+        local ok=S.harvest(p,name);notify(player,if ok then "Alimento recolectado" else "Almacen de alimento lleno");publish(player)
+    end)
+end
+local function join(player)
+    if player.Parent~=Players or active[player] then return end
+    local index=plots:assign(player.UserId)
+    if not index then notify(player,"Servidor sin parcelas libres");return end
+    local p=profiles[player.UserId];if p then S.reconnect(p,time()) else p=S.new(player.UserId,time());profiles[player.UserId]=p end
+    active[player]=p;cooldowns[player.UserId]={}
+    player:SetAttribute("MFPlot",index)
+    local lab=world.labs[index];lab.sign.Text="LAB "..index.." | OCUPADO";lab.signDetail.Text="Parcela asignada";lab.model:SetAttribute("OwnerUserId",player.UserId)
+    local function spawnCharacter(char)
+        local r=char:WaitForChild("HumanoidRootPart",10);if r and active[player] then char:PivotTo(CFrame.lookAt(lab.spawn,Vector3.new(0,lab.spawn.Y,lab.spawn.Z))) end
+    end
+    player.CharacterAdded:Connect(spawnCharacter);if player.Character then task.spawn(spawnCharacter,player.Character) end
+    updateCreature(player);publish(player)
+end
+local function added(player)
+    if player.Presence==Enum.PlayerPresence.Connected then join(player) else
+        local connection;connection=player:GetPropertyChangedSignal("Presence"):Connect(function()
+            if player.Presence==Enum.PlayerPresence.Connected then connection:Disconnect();join(player) end
+        end)
+    end
+end
+Players.PlayerAdded:Connect(added);for _,player in Players:GetPlayers() do task.spawn(added,player) end
+Players.PlayerRemoving:Connect(function(player)
+    local p=active[player]; local index=plots:get(player.UserId)
+    if p then S.disconnect(p,time());active[player]=nil end
+    if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
+    if index then local lab=world.labs[index];lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil) end
+    plots:release(player.UserId);cooldowns[player.UserId]=nil
+end)
+local lastLane={};for i=1,7 do lastLane[i]=-math.huge end
+local function spawnOffer(offer)
+    local lane=1;for i=2,7 do if lastLane[i]<lastLane[lane] then lane=i end end;lastLane[lane]=time()
+    local d=offer.part;local tint=Catalog.tiers[d.tier].color;local pos=Vector3.new((lane-4)*4.7,2.55,-35)
+    local part=W.part(world.offers,"Offer"..offer.id,pos,Vector3.new(2.6,2.6,2.6),tint);part.CanCollide=false;part.CanTouch=false;part.Shape=if d.slotIndex==1 or d.slotIndex==2 then Enum.PartType.Ball else Enum.PartType.Block
+    part:SetAttribute("OfferId",offer.id);part:SetAttribute("PartIndex",d.index)
+    local title,detail=W.label(part,"#"..d.index.." "..d.name,Catalog.tiers[d.tier].name.." | "..d.price.." M | +"..d.rate.."/s",tint)
+    title.Parent.Parent.Size=UDim2.fromOffset(180,62);title.Parent.Parent.MaxDistance=35
+    local prompt=W.prompt(part,"Comprar "..d.price.." M",d.name);prompt.MaxActivationDistance=9
+    offerParts[offer.id]=part
+    local tween=TweenService:Create(part,TweenInfo.new(Catalog.config.exposure,Enum.EasingStyle.Linear),{Position=Vector3.new(pos.X,pos.Y,35)});tween:Play()
+    local function remove() if offerParts[offer.id] then offerParts[offer.id]=nil;tween:Cancel();part:Destroy() end end
+    prompt.Triggered:Connect(function(player)
+        local p=active[player];if not p or not offerParts[offer.id] or not near(player,part,11) or not allow(player,"buy",.35) then return end
+        local ok,message=S.buy(p,offer,time());if ok then remove() end;notify(player,message);publish(player)
+    end)
+    task.delay(Catalog.config.exposure,remove)
+end
+local function finiteVector(v) return typeof(v)=="Vector3" and math.isfinite(v.X) and math.isfinite(v.Y) and math.isfinite(v.Z) end
+local function projectile(origin,target,name)
+    local ball=W.part(world.root,"FoodProjectile",origin,Vector3.new(.65,.65,.65),if name=="chile" then Color3.fromRGB(255,84,50) elseif name=="baya" then Color3.fromRGB(255,222,62) else Color3.fromRGB(196,124,255),Enum.Material.Neon);ball.Shape=Enum.PartType.Ball;ball.CanCollide=false;ball.CanQuery=false;ball.CanTouch=false
+    task.spawn(function() for i=1,12 do if not ball.Parent then return end;local t=i/12;ball.Position=origin:Lerp(target,t)+Vector3.new(0,3*4*t*(1-t),0);task.wait(.025) end;ball:Destroy() end)
+end
+action.OnServerEvent:Connect(function(player,kind,a,b)
+    local p=active[player];if not p or type(kind)~="string" or #kind>24 or not allow(player,"remote",.15) then return end
+    local index=plots:get(player.UserId);local lab=index and world.labs[index];if not lab then return end
+    if kind=="refresh" then publish(player);return end
+    if kind=="assemble" then
+        if not near(player,lab.assembly,12) or not allow(player,"assemble",.75) then notify(player,"Acercate a tu mesa de ensamblaje");return end
+        if type(a)~="table" or #a~=4 then return end
+        local ok,message=S.assemble(p,a,time());if ok then updateCreature(player) end;notify(player,message);publish(player)
+    elseif kind=="throw" then
+        if not allow(player,"throw",.65) or not finiteVector(b) or (a~="chile" and a~="baya" and a~="practice") then return end
+        local root=rootOf(player);local target=creatures[player];if not root or not target or not near(player,lab.machine,28) then notify(player,"Acercate a tu mutante");return end
+        if (a=="practice" and p.contract<=0) or (a~="practice" and p.foods[a]<=0) then notify(player,"Sin alimento disponible");return end
+        local head=player.Character:FindFirstChild("Head");if not head then return end
+        local origin=head.Position;local ray=b-origin;if ray.Magnitude<.1 or ray.Magnitude>36 then return end
+        local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances={player.Character}
+        local hit=workspace:Raycast(origin,ray.Unit*(ray.Magnitude+.8),params);projectile(origin,hit and hit.Position or b,a)
+        if not hit or not hit.Instance:IsDescendantOf(target) then notify(player,"Fallo: recuperaste el alimento");return end
+        local prior=p.creature.mutation;local ok,message=S.hit(p,a,a=="practice");if ok and p.creature.mutation~=prior then updateCreature(player) end;notify(player,message);publish(player)
+    end
+end)
+spawnOffer(market:offer(1,time(),false))
+task.spawn(function()
+    local nextPublish=0
+    while true do
+        local now=time();for _,o in market:step(now) do spawnOffer(o) end
+        if now>=nextPublish then
+            nextPublish=now+1;local odds,remaining=market:odds(now),{};for i=1,#Catalog.tiers do remaining[i]=math.ceil(market:remaining(i,now)) end
+            update:FireAllClients("market",{odds=odds,remaining=remaining})
+            for player,p in active do publish(player);local lab=world.labs[plots:get(player.UserId)];lab.balance.Text=p.bank.." M | +"..S.rate(p).."/s" end
+        end
+        task.wait(.25)
+    end
+end)
+print("MF_PROTOTYPE_SERVER_READY")

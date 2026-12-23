@@ -1,0 +1,95 @@
+local C=require(game.ReplicatedStorage.MutantFactoryShared.Catalog)
+local G=C.config
+local S={}
+local function validAmount(n) return type(n)=="number" and math.isfinite(n) and n>0 and n%1==0 end
+local function addUnit(p,part,status)
+    p.serial+=1
+    local u={id=tostring(p.userId)..":"..tostring(p.serial),part=part,status=status}; p.units[#p.units+1]=u; return u
+end
+function S.new(userId,now)
+    local p={schema=1,userId=userId,serial=0,coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1},recipe=0,discovered=false,contract=0,contractsDone=0}
+    for i=1,4 do addUnit(p,i,"stored") end
+    return p
+end
+function S.spend(p,n) if not validAmount(n) or n>p.coins then return false end; p.coins-=n; return true end
+function S.credit(p,n) if not validAmount(n) or p.coins+n>2^53-1 then return false end; p.coins+=n; return true end
+function S.buy(p,o,now)
+    if not o or o.sold or now>=o.expiresAt then return false,"Oferta agotada" end
+    if #p.units>=G.capacity then return false,"Inventario lleno" end
+    if not S.spend(p,o.part.price) then return false,"Mutacoins insuficientes" end
+    -- No yields between validation, debit and reservation.
+    o.sold=true; addUnit(p,o.part.index,"pending"); return true,"Pieza comprada. Llevala al deposito."
+end
+function S.deposit(p)
+    local n=0; for _,u in p.units do if u.status=="pending" then u.status="stored"; n+=1 end end; return n
+end
+function S.unit(p,id)
+    if type(id)~="string" or #id>64 then return nil end
+    for _,u in p.units do if u.id==id then return u end end
+    return nil
+end
+function S.rate(p)
+    local n=0; if p.creature then for _,id in p.creature.units do local u=S.unit(p,id); if u then n+=C.parts[u.part].rate end end end
+    return n
+end
+function S.settle(p,now)
+    if not p.online then return end
+    local seconds=math.max(0,math.floor(now-p.last))
+    local rate=S.rate(p); p.bank=math.min(p.bank+rate*seconds,math.max(p.bank,rate*G.bankSeconds)); p.last+=seconds
+end
+function S.assemblyCost(p) return if p.creature then G.assemblyCost else 0 end
+function S.assemble(p,ids,now)
+    if type(ids)~="table" or #ids~=4 then return false,"Selecciona 4 piezas" end
+    local selected,seen={},{}
+    for i=1,4 do
+        local u=S.unit(p,ids[i]); if not u or seen[u.id] or u.status=="pending" or C.parts[u.part].slotIndex~=i then return false,"Pieza o ranura invalida" end
+        seen[u.id]=true; selected[i]=u
+    end
+    if p.creature then
+        local same=true; for i=1,4 do if p.creature.units[i]~=ids[i] then same=false end end
+        if same then return false,"Ya instalado" end
+    end
+    local cost=S.assemblyCost(p); if cost>0 and not S.spend(p,cost) then return false,"Mutacoins insuficientes" end
+    S.settle(p,now); p.last=now
+    for _,u in p.units do if u.status=="installed" then u.status="stored" end end
+    for _,u in selected do u.status="installed" end
+    if not p.creature then p.creature={id=tostring(p.userId)..":mutant:1",mutation=nil} end
+    -- Copy only server-validated identities; a client table may have extra keys.
+    p.creature.units={selected[1].id,selected[2].id,selected[3].id,selected[4].id}; return true,"Mutante instalado"
+end
+function S.collect(p,now)
+    S.settle(p,now); local amount=p.bank
+    if amount>0 and S.credit(p,amount) then p.bank=0; return amount end
+    return 0
+end
+function S.disconnect(p,now) S.settle(p,now); p.online=false end
+function S.reconnect(p,now) p.online=true; p.last=now end
+function S.harvest(p,name)
+    if type(name)~="string" or (name~="chile" and name~="baya") or p.foods[name]>=G.foodLimit then return false end
+    p.foods[name]+=1; return true
+end
+function S.acceptContract(p)
+    if not p.creature or p.creature.mutation~="Inferno" or p.contract>0 then return false end
+    p.contract=1; return true
+end
+function S.hit(p,name,practice)
+    if not p.creature then return false,"Ensambla tu mutante" end
+    if practice then
+        if name~="practice" or p.contract<=0 then return false,"Sin contrato activo" end
+        p.contract+=1
+        if p.contract==4 then p.contract=0; p.contractsDone+=1; S.credit(p,G.contractReward); return true,"Contrato completado +60 M" end
+        return true,"Acierto de practica "..(p.contract-1).."/3"
+    end
+    if name~="chile" and name~="baya" then return false,"Alimento invalido" end
+    if p.foods[name]<=0 then return false,"Cosecha mas alimento" end
+    p.foods[name]-=1
+    local wanted=({"chile","chile","baya"})[p.recipe+1]
+    if name==wanted then p.recipe+=1 else p.recipe=if name=="chile" then 1 else 0 end
+    if p.recipe==3 then
+        p.recipe=0; p.creature.mutation="Inferno"
+        if not p.discovered then p.discovered=true; S.credit(p,G.discoveryReward); return true,"Inferno descubierta +100 M" end
+        return true,"Inferno activada"
+    end
+    return true,"Receta "..p.recipe.."/3"
+end
+return S
