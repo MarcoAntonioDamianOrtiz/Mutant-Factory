@@ -9,3 +9,6 @@
 *.log
 .env
 .env.*
+
+# Evidencia local del puente, no arte del juego.
+/assets/source/BridgeSmoke.blend
