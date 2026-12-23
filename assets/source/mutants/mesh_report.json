@@ -1,0 +1,511 @@
+{
+  "schema": 1,
+  "modules": [
+    {
+      "index": 1,
+      "name": "Cabeza Drac",
+      "objects": 16,
+      "triangles": 3468,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        2.75,
+        -0.4
+      ],
+      "boundsMeters": [
+        0.77,
+        0.6846,
+        0.69173
+      ],
+      "bytes": 107352
+    },
+    {
+      "index": 2,
+      "name": "Nucleo Redondo",
+      "objects": 11,
+      "triangles": 2168,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.75,
+        0.24
+      ],
+      "boundsMeters": [
+        0.9492,
+        0.8344,
+        0.6664
+      ],
+      "bytes": 107660
+    },
+    {
+      "index": 3,
+      "name": "Patas Elasticas",
+      "objects": 14,
+      "triangles": 2616,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        0.8,
+        0.25
+      ],
+      "boundsMeters": [
+        0.8232,
+        0.4634,
+        0.4004
+      ],
+      "bytes": 144148
+    },
+    {
+      "index": 4,
+      "name": "Cola Bobina",
+      "objects": 13,
+      "triangles": 2912,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.7,
+        1.5
+      ],
+      "boundsMeters": [
+        0.322,
+        0.7168,
+        0.4606
+      ],
+      "bytes": 84556
+    },
+    {
+      "index": 5,
+      "name": "Cabeza Chispa",
+      "objects": 15,
+      "triangles": 3056,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        2.75,
+        -0.4
+      ],
+      "boundsMeters": [
+        0.784,
+        0.6496,
+        0.7448
+      ],
+      "bytes": 114980
+    },
+    {
+      "index": 6,
+      "name": "Nucleo Mecanico",
+      "objects": 11,
+      "triangles": 1544,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.75,
+        0.24
+      ],
+      "boundsMeters": [
+        0.7812,
+        0.8358,
+        0.6076
+      ],
+      "bytes": 101564
+    },
+    {
+      "index": 7,
+      "name": "Ruedas Dobles",
+      "objects": 12,
+      "triangles": 1776,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        0.8,
+        0.25
+      ],
+      "boundsMeters": [
+        0.9072,
+        0.3808,
+        0.406
+      ],
+      "bytes": 119192
+    },
+    {
+      "index": 8,
+      "name": "Alas de Cristal",
+      "objects": 9,
+      "triangles": 1088,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.7,
+        1.5
+      ],
+      "boundsMeters": [
+        1.47786,
+        0.27374,
+        0.58177
+      ],
+      "bytes": 70444
+    },
+    {
+      "index": 9,
+      "name": "Cabeza Gel",
+      "objects": 11,
+      "triangles": 2464,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        2.75,
+        -0.4
+      ],
+      "boundsMeters": [
+        0.784,
+        0.6342,
+        0.7014
+      ],
+      "bytes": 73148
+    },
+    {
+      "index": 10,
+      "name": "Nucleo Reactor",
+      "objects": 10,
+      "triangles": 1872,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.75,
+        0.24
+      ],
+      "boundsMeters": [
+        0.882,
+        0.8778,
+        0.6384
+      ],
+      "bytes": 110612
+    },
+    {
+      "index": 11,
+      "name": "Patas Turbo",
+      "objects": 10,
+      "triangles": 1632,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        0.8,
+        0.25
+      ],
+      "boundsMeters": [
+        0.8596,
+        0.6384,
+        0.3724
+      ],
+      "bytes": 95072
+    },
+    {
+      "index": 12,
+      "name": "Antena Prisma",
+      "objects": 5,
+      "triangles": 852,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.7,
+        1.5
+      ],
+      "boundsMeters": [
+        0.38986,
+        0.3626,
+        0.68806
+      ],
+      "bytes": 45156
+    },
+    {
+      "index": 13,
+      "name": "Cabeza Planti",
+      "objects": 14,
+      "triangles": 3136,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        2.75,
+        -0.4
+      ],
+      "boundsMeters": [
+        0.94268,
+        0.6636,
+        0.71393
+      ],
+      "bytes": 93644
+    },
+    {
+      "index": 14,
+      "name": "Nucleo Nova",
+      "objects": 11,
+      "triangles": 2276,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.75,
+        0.24
+      ],
+      "boundsMeters": [
+        0.7896,
+        0.8288,
+        0.68569
+      ],
+      "bytes": 86776
+    },
+    {
+      "index": 15,
+      "name": "Patas Titan",
+      "objects": 12,
+      "triangles": 1456,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        0.8,
+        0.25
+      ],
+      "boundsMeters": [
+        0.8708,
+        0.53609,
+        0.4116
+      ],
+      "bytes": 103164
+    },
+    {
+      "index": 16,
+      "name": "Cola Cometa",
+      "objects": 5,
+      "triangles": 1120,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.7,
+        1.5
+      ],
+      "boundsMeters": [
+        0.38439,
+        0.6552,
+        0.4214
+      ],
+      "bytes": 35136
+    },
+    {
+      "index": 17,
+      "name": "Cabeza Solar",
+      "objects": 14,
+      "triangles": 2556,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        2.75,
+        -0.4
+      ],
+      "boundsMeters": [
+        0.82072,
+        0.6594,
+        0.784
+      ],
+      "bytes": 99548
+    },
+    {
+      "index": 18,
+      "name": "Nucleo Fenix",
+      "objects": 10,
+      "triangles": 2052,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.75,
+        0.24
+      ],
+      "boundsMeters": [
+        0.94182,
+        0.861,
+        0.68
+      ],
+      "bytes": 81528
+    },
+    {
+      "index": 19,
+      "name": "Patas Graviton",
+      "objects": 8,
+      "triangles": 1648,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        0.8,
+        0.25
+      ],
+      "boundsMeters": [
+        0.8792,
+        0.35,
+        0.413
+      ],
+      "bytes": 76208
+    },
+    {
+      "index": 20,
+      "name": "Alas Doradas",
+      "objects": 9,
+      "triangles": 1784,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.7,
+        1.5
+      ],
+      "boundsMeters": [
+        1.45071,
+        0.2996,
+        0.45153
+      ],
+      "bytes": 61564
+    },
+    {
+      "index": 21,
+      "name": "Cabeza Eclipse",
+      "objects": 19,
+      "triangles": 4256,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        2.75,
+        -0.4
+      ],
+      "boundsMeters": [
+        0.8232,
+        0.672,
+        0.78867
+      ],
+      "bytes": 122584
+    },
+    {
+      "index": 22,
+      "name": "Nucleo Pulsar",
+      "objects": 11,
+      "triangles": 2060,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.75,
+        0.24
+      ],
+      "boundsMeters": [
+        0.8316,
+        0.8232,
+        0.6552
+      ],
+      "bytes": 125352
+    },
+    {
+      "index": 23,
+      "name": "Patas Quantum",
+      "objects": 10,
+      "triangles": 1400,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        0.8,
+        0.25
+      ],
+      "boundsMeters": [
+        0.9296,
+        0.4914,
+        0.3178
+      ],
+      "bytes": 97788
+    },
+    {
+      "index": 24,
+      "name": "Cola Nebulosa",
+      "objects": 7,
+      "triangles": 1568,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.7,
+        1.5
+      ],
+      "boundsMeters": [
+        0.28439,
+        0.7462,
+        0.4284
+      ],
+      "bytes": 48532
+    },
+    {
+      "index": 25,
+      "name": "Cabeza Paradoja",
+      "objects": 13,
+      "triangles": 2680,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        2.75,
+        -0.4
+      ],
+      "boundsMeters": [
+        0.80739,
+        0.6594,
+        0.68826
+      ],
+      "bytes": 87800
+    },
+    {
+      "index": 26,
+      "name": "Nucleo Infinito",
+      "objects": 19,
+      "triangles": 4220,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.75,
+        0.24
+      ],
+      "boundsMeters": [
+        0.7392,
+        0.8358,
+        0.6496
+      ],
+      "bytes": 127936
+    },
+    {
+      "index": 27,
+      "name": "Patas Dimensionales",
+      "objects": 8,
+      "triangles": 1416,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        0.8,
+        0.25
+      ],
+      "boundsMeters": [
+        0.8764,
+        0.3556,
+        0.3654
+      ],
+      "bytes": 79020
+    },
+    {
+      "index": 28,
+      "name": "Alas del Vacio",
+      "objects": 11,
+      "triangles": 1536,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.7,
+        1.5
+      ],
+      "boundsMeters": [
+        1.48022,
+        0.2932,
+        0.57264
+      ],
+      "bytes": 83288
+    }
+  ],
+  "totalTriangles": 60612,
+  "maxModuleTriangles": 4256
+}

@@ -1,4 +1,4 @@
--- Versioned balance v0.2.2. Visuals remain provisional until the art phase.
+-- Versioned balance v0.2.2, original visual recipes in CreatureArtData (v0.2.3).
 local C={}
 C.slots={"Cabeza","Torso","Locomocion","Accesorio"}
 C.tiers={

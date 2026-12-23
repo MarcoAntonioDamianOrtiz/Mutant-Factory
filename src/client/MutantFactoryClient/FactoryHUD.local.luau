@@ -54,6 +54,8 @@ local function openAssembly()
         for i=1,4 do local u=selectedUnit(selected[i]); local d=u and C.parts[u.part];parts[i]=d and d.index or i;rate+=d and d.rate or 0;slotLabels[i].Text=if d then "#"..d.index.." "..d.name.."  +"..d.rate.."/s" else "Sin pieza disponible" end
         summary.Text="Produccion: "..rate.." M/s   |   Coste exacto: "..state.assemblyCost.." M"
         if model then model:Destroy() end;model=Visual.build(parts,state.mutation,Vector3.zero);model.Parent=viewport
+        local cf,size=model:GetBoundingBox();local center=cf.Position;local extent=math.max(size.X,size.Y,size.Z)
+        cam.FieldOfView=43;cam.CFrame=CFrame.lookAt(center+Vector3.new(.66,.35,-.98).Unit*extent*2.05,center)
     end
     for i=1,4 do
         local y=(i-1)*.166
@@ -160,7 +162,7 @@ local function refresh(s)
     if chosenFood=="practice" and s.contract==0 then selectFood("practice") end;redrawCatalog()
 end
 update.OnClientEvent:Connect(function(kind,data)
-    if kind=="state" then refresh(data) elseif kind=="market" then marketData=data;redrawCatalog();redrawReactor();if data.reactor then reactorButton.Text=if data.reactor.boost>1 then "REACTOR x"..data.reactor.boost else "REACTOR | "..data.reactor.points end elseif kind=="message" then message(data) elseif kind=="openAssembly" then openAssembly() end
+    if kind=="state" then refresh(data) elseif kind=="market" then marketData=data;redrawCatalog();redrawReactor();if data.reactor then reactorButton.Text=if data.reactor.boost>1 then "REACTOR x"..data.reactor.boost else "REACTOR | "..data.reactor.points end elseif kind=="message" then message(data) elseif kind=="openAssembly" then openAssembly() elseif kind=="openReactor" then openReactor() end
 end)
 action:FireServer("refresh")
 print("MF_PROTOTYPE_CLIENT_READY")

@@ -2,6 +2,7 @@ local Players=game:GetService("Players")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local TweenService=game:GetService("TweenService")
 local RunService=game:GetService("RunService")
+local CollectionService=game:GetService("CollectionService")
 local Shared=ReplicatedStorage:WaitForChild("MutantFactoryShared")
 local Catalog=require(Shared:WaitForChild("Catalog"))
 local Visual=require(Shared:WaitForChild("CreatureVisual"))
@@ -62,7 +63,7 @@ local function updateCreature(player)
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
     if not p.creature then return end
     local parts={};for i,id in p.creature.units do parts[i]=S.unit(p,id).part end
-    local model=Visual.build(parts,p.creature.mutation,world.labs[plot].creaturePosition);model.Name="Creature";model:SetAttribute("OwnerUserId",player.UserId);model.Parent=world.labs[plot].model;creatures[player]=model
+    local model=Visual.build(parts,p.creature.mutation,world.labs[plot].creaturePosition);model.Name="Creature";model:SetAttribute("OwnerUserId",player.UserId);model.Parent=world.labs[plot].model;CollectionService:AddTag(model,"MFAnimatedCreature");creatures[player]=model
 end
 local function station(index,key,verb,title,callback)
     local part=world.labs[index][key];local prompt=W.prompt(part,verb,title)
@@ -83,6 +84,9 @@ for name,part in world.crops do
         local ok=S.harvest(p,name);notify(player,if ok then "Alimento recolectado" else "Almacen de alimento lleno");publish(player)
     end)
 end
+W.prompt(world.reactor,"Abrir","Reactor comunitario").Triggered:Connect(function(player)
+    if active[player] and near(player,world.reactor,12) and allow(player,"reactorStation",.45) then update:FireClient(player,"openReactor") end
+end)
 local function join(player)
     local uid=player.UserId
     if closing or player.Parent~=Players or active[player] then return end
@@ -155,8 +159,9 @@ local lastLane={};for i=1,7 do lastLane[i]=-math.huge end
 local function spawnOffer(offer)
     local lane=1;for i=2,7 do if lastLane[i]<lastLane[lane] then lane=i end end;lastLane[lane]=time()
     local d=offer.part;local tint=Catalog.tiers[d.tier].color;local pos=Vector3.new((lane-4)*4.7,2.55,-35)
-    local part=W.part(world.offers,"Offer"..offer.id,pos,Vector3.new(2.6,2.6,2.6),tint);part.CanCollide=false;part.CanTouch=false;part.Shape=if d.slotIndex==1 or d.slotIndex==2 then Enum.PartType.Ball else Enum.PartType.Block
+    local part=W.part(world.offers,"Offer"..offer.id,pos,Vector3.new(2.6,2.6,2.6),tint);part.CanCollide=false;part.CanTouch=false;part.CanQuery=false;part.Transparency=1;part.CastShadow=false
     part:SetAttribute("OfferId",offer.id);part:SetAttribute("PartIndex",d.index)
+    CollectionService:AddTag(part,"MFMovingOffer")
     local title,detail=W.label(part,"#"..d.index.." "..d.name,Catalog.tiers[d.tier].name.." | "..d.price.." M | +"..d.rate.."/s",tint)
     title.Parent.Parent.Size=UDim2.fromOffset(180,62);title.Parent.Parent.MaxDistance=35
     local prompt=W.prompt(part,"Comprar "..d.price.." M",d.name);prompt.MaxActivationDistance=9
@@ -211,6 +216,7 @@ task.spawn(function()
         if now>=nextPublish then
             nextPublish=now+1;local odds,remaining=market:odds(now,view.boost),{};for i=1,#Catalog.tiers do remaining[i]=math.ceil(market:remaining(i,now)) end
             update:FireAllClients("market",{odds=odds,remaining=remaining,reactor=view})
+            world.reactorCore.Color=if view.boost>1 then Color3.fromRGB(255,181,72) else Color3.fromRGB(174,241,96)
             for player,p in active do
                 if not store:valid(player.UserId) then player:Kick("Conexion de guardado perdida. Intenta mas tarde.")
                 else publish(player);local lab=world.labs[plots:get(player.UserId)];lab.balance.Text=p.bank.." M | +"..S.rate(p).."/s" end

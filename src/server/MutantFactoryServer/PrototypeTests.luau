@@ -147,6 +147,35 @@ return function()
         assert(R:vote(2,3,all,0));assert(R:view(1,{[1]=true,[3]=true}).boost==1)
         local solo=R:view(2,{[1]=true});assert(solo.boost==4 and solo.points==0)
     end)
+    test("18 original visual catalog: every module fits the named socket",function()
+        local C=catalog();local A=module(shared,"CreatureArtData");local V=module(shared,"CreatureVisual")
+        assert(#A.modules==28)
+        local slots={}
+        for i,d in A.modules do
+            assert(d.index==i and d.name==C.parts[i].name and d.slot==C.parts[i].slotIndex)
+            local model=V.buildPart(i,Vector3.new(10,0,20));local pivot=model:GetPivot().Position
+            assert((pivot-Vector3.new(10+d.socket[1],d.socket[2],20+d.socket[3])).Magnitude<.001)
+            local _,size=model:GetBoundingBox();assert(size.X>0 and size.Y>0 and size.Z>0 and math.max(size.X,size.Y,size.Z)<6)
+            for _,p in model:GetDescendants() do if p:IsA("BasePart") then assert(p.Anchored and not p.CanCollide and not p.CanTouch and not p.CanQuery) end end
+            local socket=Vector3.new(d.socket[1],d.socket[2],d.socket[3]);if slots[d.slot] then assert((slots[d.slot]-socket).Magnitude<.0001) else slots[d.slot]=socket end
+            model:Destroy()
+        end
+    end)
+    test("19 mixed tiers assemble with separate gameplay hitboxes and Inferno",function()
+        local V=module(shared,"CreatureVisual");local model=V.build({25,10,3,20},"Inferno",Vector3.zero)
+        for i,index in {25,10,3,20} do assert(model["Slot"..i]:GetAttribute("PartIndex")==index) end
+        assert(model.Slot1:FindFirstChild("Inferno") and model.PrimaryPart==model.Cabeza)
+        for _,name in {"Cabeza","Torso","Locomocion","Accesorio"} do local h=model[name];assert(h.CanQuery and not h.CanCollide and h.Transparency==1 and h:GetAttribute("Hitbox")) end
+        model:Destroy()
+    end)
+    test("20 conveyor module centered, scaled and follows authoritative root without collision",function()
+        local V=module(shared,"CreatureVisual");local root=Instance.new("Part");root.Anchored=true;root.Position=Vector3.new(12,2,30)
+        local model,offset=V.attachOffer(28,root);local cf,size=model:GetBoundingBox()
+        assert((cf.Position-root.Position).Magnitude<.05 and math.max(size.X,size.Y,size.Z)<=2.56)
+        root.CFrame=CFrame.new(12,2,38);model:PivotTo(root.CFrame*offset);assert((model:GetBoundingBox().Position-root.Position).Magnitude<.05)
+        for _,p in model:GetDescendants() do if p:IsA("BasePart") then assert(p.Anchored and not p.CanCollide and not p.CanQuery) end end
+        root:Destroy()
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

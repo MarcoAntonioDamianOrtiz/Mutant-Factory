@@ -1,28 +1,61 @@
+-- Local asset-ID-free representation of the original Blender art recipe.
+-- GLBs use the same palette, coordinates and sockets; Studio shells are native parts.
 local C=require(script.Parent.Catalog)
+local Art=require(script.Parent.CreatureArtData)
 local V={}
+local shapes={ball=Enum.PartType.Ball,box=Enum.PartType.Block,cylinder=Enum.PartType.Cylinder}
+local colors={}
+for name,rgb in Art.palette do colors[name]=Color3.fromRGB(rgb[1],rgb[2],rgb[3]) end
+local function vector(t) return Vector3.new(t[1],t[2],t[3]) end
+local function rotation(t) return CFrame.Angles(math.rad(t[1]),math.rad(t[2]),math.rad(t[3])) end
+
+local function part(parent,name,cf,size,color,kind,glow)
+    local p=Instance.new("Part");p.Name=name;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CastShadow=not glow
+    p.Material=if glow then Enum.Material.Neon else Enum.Material.SmoothPlastic;p.Shape=kind;p.Color=color;p.Size=size;p.CFrame=cf
+    p.TopSurface=Enum.SurfaceType.Smooth;p.BottomSurface=Enum.SurfaceType.Smooth;p.Parent=parent;return p
+end
+
+function V.buildPart(index,origin)
+    local d=Art.modules[index];if not d then error("Unknown art index "..tostring(index)) end
+    local model=Instance.new("Model");model.Name=string.format("p%02d",index);model:SetAttribute("PartIndex",index);model:SetAttribute("Slot",d.slot)
+    for _,s in d.shapes do
+        part(model,s.name,CFrame.new(origin+vector(s.pos))*rotation(s.rot),vector(s.size),colors[s.color],shapes[s.shape],s.glow)
+    end
+    model.WorldPivot=CFrame.new(origin+vector(d.socket));return model
+end
+
 function V.build(indices,mutation,origin)
-    local model=Instance.new("Model"); model.Name="Mutante"
-    local function shape(name,offset,size,color,kind,neon)
-        local p=Instance.new("Part"); p.Name=name; p.Anchored=true; p.CanCollide=false; p.CanTouch=false; p.Size=size; p.Color=color; p.Material=if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic; p.Shape=kind or Enum.PartType.Block; p.Position=origin+offset; p.Parent=model; return p
+    local model=Instance.new("Model");model.Name="Mutante";model:SetAttribute("MFVisualVersion",2)
+    local slots={"Cabeza","Torso","Locomocion","Accesorio"}
+    for i=1,4 do
+        local index=indices[i] or i;assert(C.parts[index] and C.parts[index].slotIndex==i,"Invalid visual slot")
+        local module=V.buildPart(index,origin);module.Name="Slot"..i;module.Parent=model
+        -- Authoritative stationary query volume. Client idle moves only the
+        -- decorative module, not projectile validation or ownership.
+        local cf,size=module:GetBoundingBox();local hit=part(model,slots[i],cf,size,Color3.new(),Enum.PartType.Block,false)
+        hit.Transparency=1;hit.CanQuery=true;hit.CastShadow=false;hit:SetAttribute("Hitbox",true)
+        if i==1 then model.PrimaryPart=hit end
     end
-    local common={Color3.fromRGB(101,209,155),Color3.fromRGB(47,155,180),Color3.fromRGB(89,110,151),Color3.fromRGB(255,174,77)}
-    local function tone(slot) local id=indices[slot] or slot;local tier=C.parts[id].tier;return if tier==1 then common[slot] else C.tiers[tier].color:Lerp(common[slot],.12) end
-    local head=shape("Cabeza",Vector3.new(0,3.2,-0.65),Vector3.new(2.55,2.3,2.55),tone(1),Enum.PartType.Ball)
-    shape("Torso",Vector3.new(0,1.8,0.35),Vector3.new(2.85,2.3,3.0),tone(2),Enum.PartType.Ball)
-    for _,x in {-0.72,0.72} do
-        shape("Ojo",Vector3.new(x,3.45,-1.71),Vector3.new(.63,.7,.37),Color3.fromRGB(24,43,58),Enum.PartType.Ball)
-        shape("Brillo",Vector3.new(x-.12,3.58,-1.92),Vector3.new(.2,.2,.12),Color3.new(1,1,1),Enum.PartType.Ball)
-        shape("Pata",Vector3.new(x*1.25,.55,.35),Vector3.new(.92,1.1,1.6),tone(3),if (indices[3] or 3)>4 then Enum.PartType.Ball else Enum.PartType.Block)
-        if (indices[4] or 4)>4 then
-            local wing=shape("Ala",Vector3.new(x*2.3,2.25,.8),Vector3.new(.5,1.9,2),tone(4)); wing.CFrame*=CFrame.Angles(0,0,math.rad(x*28))
-        end
-    end
-    if (indices[4] or 4)<=4 then shape("Cola",Vector3.new(0,1.3,2.0),Vector3.new(.75,.8,2),tone(4),Enum.PartType.Ball) end
-    if (indices[1] or 1)>4 then shape("Antena",Vector3.new(0,4.48,-.5),Vector3.new(.36,.95,.36),tone(1),Enum.PartType.Cylinder,true) end
     if mutation=="Inferno" then
-        local flame=shape("Inferno",Vector3.new(0,4.65,-.4),Vector3.new(.85,1.35,.85),Color3.fromRGB(255,108,34),Enum.PartType.Ball,true)
-        local light=Instance.new("PointLight"); light.Color=flame.Color; light.Range=8; light.Brightness=1.3; light.Parent=flame
+        local head=model:FindFirstChild("Slot1")
+        local fx=part(head,"Inferno",CFrame.new(origin+Vector3.new(0,4.83,-.63)),Vector3.new(.83,1.24,.78),colors.orange,Enum.PartType.Ball,true)
+        part(head,"InfernoCore",CFrame.new(origin+Vector3.new(.03,4.69,-.96)),Vector3.new(.43,.73,.44),colors.sun,Enum.PartType.Ball,true)
+        part(head,"InfernoCrest",CFrame.new(origin+Vector3.new(-.39,4.66,-.57))*CFrame.Angles(0,0,-.25),Vector3.new(.46,.81,.50),colors.red,Enum.PartType.Ball,true)
+        local light=Instance.new("PointLight");light.Color=colors.orange;light.Range=7;light.Brightness=.65;light.Parent=fx
+        local cf,size=head:GetBoundingBox();model.Cabeza.Size=size;model.Cabeza.CFrame=cf
     end
-    model.PrimaryPart=head; return model
+    return model
+end
+
+-- Scale one catalog module to fit its moving lane. Its anchored local visual
+-- follows the replicated authoritative root; no physics welds or extra network
+-- replication are needed. The caller updates it using the returned offset.
+function V.attachOffer(index,root)
+    local model=V.buildPart(index,Vector3.zero)
+    local _,bounds=model:GetBoundingBox();local longest=math.max(bounds.X,bounds.Y,bounds.Z)
+    model:ScaleTo(2.55/longest)
+    local cf=model:GetBoundingBox();model:PivotTo(model:GetPivot()+root.Position-cf.Position)
+    model.Name="OfferVisual";model.Parent=root
+    return model,root.CFrame:ToObjectSpace(model:GetPivot())
 end
 return V

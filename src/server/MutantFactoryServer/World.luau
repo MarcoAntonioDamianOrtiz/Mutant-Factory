@@ -18,11 +18,21 @@ function W.build()
     local existing=workspace:FindFirstChild("MutantFactoryMap");if existing and existing:GetAttribute("GeneratedByMF") then existing:Destroy() end
     local root=Instance.new("Folder");root.Name="MutantFactoryMap";root:SetAttribute("GeneratedByMF",true);root.Parent=workspace
     local function part(name,pos,size,color,mat,parent) return W.part(parent or root,name,pos,size,color,mat) end
+    local function deco(parent,name,pos,size,color,mat,shape,rotation)
+        local p=part(name,pos,size,color,mat,parent);p.CanCollide=false;p.CanTouch=false;p.CanQuery=false
+        if shape then p.Shape=shape end;if rotation then p.CFrame*=rotation end;return p
+    end
     part("Foundation",Vector3.new(0,.15,0),Vector3.new(132,.3,158),pale)
     part("Avenue",Vector3.new(0,.36,0),Vector3.new(44,.2,140),metal)
     local belt=part("Conveyor",Vector3.new(0,.75,0),Vector3.new(35,.7,76),dark)
     for i=1,7 do local x=(i-4)*4.7;part("Lane",Vector3.new(x,1.12,0),Vector3.new(4.15,.12,75),i%2==0 and Color3.fromRGB(72,97,109) or Color3.fromRGB(52,76,89)) end
     for _,x in {-18.2,18.2} do part("BeltEdge",Vector3.new(x,.95,0),Vector3.new(.65,1.1,77),orange) end
+    -- Industrial toy track: inset bands, guide lights and end-cap rollers.
+    for _,x in {-17.6,17.6} do
+        deco(root,"GuideLight",Vector3.new(x,1.55,0),Vector3.new(.22,.18,74),teal,Enum.Material.Neon)
+        for z=-32,32,8 do deco(root,"HazardStripe",Vector3.new(x,1.48,z),Vector3.new(1,.12,1.2),dark,Enum.Material.SmoothPlastic) end
+    end
+    for _,z in {-37.6,37.6} do deco(root,"Roller",Vector3.new(0,.95,z),Vector3.new(34,.8,.8),metal,Enum.Material.Metal,Enum.PartType.Cylinder) end
     local entry=part("Entry",Vector3.new(0,1,-45),Vector3.new(35,1,4),teal);W.label(entry,"MUTANT FACTORY","TRANSPORTADOR // compra visible",lime)
     local exit=part("Exit",Vector3.new(0,1,42),Vector3.new(35,1,4),teal);W.label(exit,"HUERTO","Cosecha y experimenta",lime)
     local labs={}
@@ -41,6 +51,20 @@ function W.build()
         lp("MachineGlow",7,1.8,0,Vector3.new(6,.23,6),teal,Enum.Material.Neon)
         local collect=lp("Collect",7,1.6,-9,Vector3.new(4,2,4),lime);local _,balance=W.label(collect,"COBRAR","0 M acumulados",lime)
         local contract=lp("Contract",7,1.6,10,Vector3.new(4,2,4),Color3.fromRGB(134,100,220));W.label(contract,"CONTRATO","Demuestra Inferno",Color3.fromRGB(210,185,255))
+        -- Native shell art: all gameplay prompts and positions remain unchanged.
+        local function detail(key,offset,size,color,mat,shape,rotation) return deco(f,key,offset,size,color,mat,shape,rotation) end
+        for _,zz in {-14.6,14.6} do detail("FloorGuide",center+Vector3.new(0,.99,zz),Vector3.new(30,.08,.28),teal,Enum.Material.Neon) end
+        for _,zz in {-10,0,10} do detail("LabWallPanel",center+Vector3.new(side*14.9,2.75,zz),Vector3.new(.19,2.68,7.8),metal,Enum.Material.SmoothPlastic);detail("WallSignal",center+Vector3.new(side*14.75,3.7,zz),Vector3.new(.10,.18,3.8),teal,Enum.Material.Neon) end
+        detail("AssemblyCounter",assemble.Position+Vector3.new(0,1.12,0),Vector3.new(5.8,.3,4.8),dark,Enum.Material.SmoothPlastic)
+        for _,x in {-1.85,1.85} do detail("AssemblyPad",assemble.Position+Vector3.new(x,1.31,0),Vector3.new(1.15,.12,3.8),teal,Enum.Material.Neon) end
+        detail("AssemblyConsole",assemble.Position+Vector3.new(0,1.62,-1.5),Vector3.new(2.10,.57,1.05),metal,Enum.Material.SmoothPlastic,nil,CFrame.Angles(math.rad(-18),0,0))
+        detail("AssemblyScreen",assemble.Position+Vector3.new(0,1.93,-1.58),Vector3.new(1.68,.09,.65),lime,Enum.Material.Neon,nil,CFrame.Angles(math.rad(-18),0,0))
+        for _,x in {-1.75,1.75} do detail("DepositRib",deposit.Position+Vector3.new(x,0,0),Vector3.new(.32,1.83,5.08),dark,Enum.Material.SmoothPlastic) end
+        detail("DepositLid",deposit.Position+Vector3.new(0,1.03,0),Vector3.new(4.35,.26,4.7),metal,Enum.Material.SmoothPlastic)
+        detail("DepositStripe",deposit.Position+Vector3.new(0,1.18,0),Vector3.new(3.65,.1,.45),orange,Enum.Material.Neon)
+        detail("MachineStage",machine.Position+Vector3.new(0,.76,0),Vector3.new(.25,6.7,6.7),metal,Enum.Material.Metal,Enum.PartType.Cylinder,CFrame.Angles(0,0,math.pi/2))
+        for angle=0,270,90 do local a=math.rad(angle);detail("MachineSignal",machine.Position+Vector3.new(3.2*math.cos(a),.96,3.2*math.sin(a)),Vector3.new(.48,.14,.48),lime,Enum.Material.Neon) end
+        for _,station in {collect,contract} do detail("TerminalTop",station.Position+Vector3.new(0,1.11,0),Vector3.new(3.75,.25,3.75),dark,Enum.Material.SmoothPlastic);detail("TerminalDisplay",station.Position+Vector3.new(0,1.45,0),Vector3.new(2.7,.14,2.5),station.Color,Enum.Material.Neon) end
         labs[i]={model=f,floor=floor,sign=nameLabel,signDetail=detailLabel,assembly=assemble,deposit=deposit,machine=machine,collect=collect,contract=contract,balance=balance,spawn=center+Vector3.new(-side*13,4,0),creaturePosition=center+Vector3.new(side*7,2,0)}
     end
     local crops={}
@@ -49,8 +73,16 @@ function W.build()
         for a=1,3 do for b=1,2 do local pos=Vector3.new(x+(a-2)*4,1.5,53+b*3);part("Stem",pos,Vector3.new(.28,1.1,.28),Color3.fromRGB(65,154,78));local fruit=part("Fruit",pos+Vector3.new(0,.8,0),Vector3.new(1.25,1.25,1.25),if name=="chile" then Color3.fromRGB(244,73,58) else Color3.fromRGB(255,217,60));fruit.Shape=Enum.PartType.Ball;fruit.CanCollide=false end end
         crops[name]=soil
     end
+    local reactor=part("Reactor",Vector3.new(0,1.65,49),Vector3.new(2.6,3.8,3.8),dark,Enum.Material.Metal)
+    reactor.Shape=Enum.PartType.Cylinder;reactor.CFrame*=CFrame.Angles(0,0,math.pi/2)
+    local function react(name,y,size,color,material,shape) return deco(root,name,Vector3.new(0,y,49),size,color,material,shape,shape==Enum.PartType.Cylinder and CFrame.Angles(0,0,math.pi/2) or nil) end
+    react("ReactorBase",.55,Vector3.new(.55,5.0,5.0),metal,Enum.Material.Metal,Enum.PartType.Cylinder)
+    react("ReactorRing",2.03,Vector3.new(.35,4.62,4.62),teal,Enum.Material.Neon,Enum.PartType.Cylinder)
+    react("ReactorCap",3.0,Vector3.new(.4,4.5,4.5),metal,Enum.Material.SmoothPlastic,Enum.PartType.Cylinder)
+    local core=react("ReactorCore",3.95,Vector3.new(1.65,1.65,1.65),lime,Enum.Material.Neon,Enum.PartType.Ball)
+    W.label(core,"REACTOR","Suerte comunitaria",lime)
     local spawn=workspace:FindFirstChildOfClass("SpawnLocation"); if spawn then spawn.Position=Vector3.new(0,1,-57);spawn.Size=Vector3.new(9,1,9);spawn.Color=teal;spawn.Material=Enum.Material.SmoothPlastic end
     local offers=Instance.new("Folder");offers.Name="Offers";offers.Parent=root
-    return {root=root,labs=labs,crops=crops,offers=offers,belt=belt}
+    return {root=root,labs=labs,crops=crops,offers=offers,belt=belt,reactor=reactor,reactorCore=core}
 end
 return W
