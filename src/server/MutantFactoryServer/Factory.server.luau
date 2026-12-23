@@ -45,7 +45,7 @@ local function state(player)
     S.settle(p,time());local units={};local pending=0
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
-    return {coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Catalog.config.capacity}
+    return {coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Catalog.config.capacity}
 end
 local function publish(player)
     local data=state(player);if data then
@@ -100,7 +100,7 @@ local function join(player)
     if closing or player.Parent~=Players or player.Presence~=Enum.PlayerPresence.Connected then S.disconnect(p,time());store:save(p,true);plots:release(uid);return end
     S.reconnect(p,time());active[player]=p;cooldowns[player.UserId]={}
     player:SetAttribute("MFPlot",index)
-    local lab=world.labs[index];lab.sign.Text="LAB "..index.." | OCUPADO";lab.signDetail.Text="Parcela asignada";lab.model:SetAttribute("OwnerUserId",player.UserId)
+    local lab=world.labs[index];lab.sign.Text="LAB "..index.." | OCUPADO";lab.signDetail.Text="Parcela asignada";lab.model:SetAttribute("OwnerUserId",player.UserId);W.applyTheme(lab,p.theme)
     local function spawnCharacter(char)
         local r=char:WaitForChild("HumanoidRootPart",10);if r and active[player] then char:PivotTo(CFrame.lookAt(lab.spawn,Vector3.new(0,lab.spawn.Y,lab.spawn.Z))) end
     end
@@ -120,7 +120,7 @@ local function leave(player)
     local p=active[player]; local index=plots:get(player.UserId)
     if p then leaving[uid]=true;S.disconnect(p,time());active[player]=nil end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
-    if index then local lab=world.labs[index];lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil) end
+    if index then local lab=world.labs[index];lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial") end
     plots:release(player.UserId);cooldowns[player.UserId]=nil
     if p then
         local limit=time()+20;while saving[uid] and time()<limit do task.wait(.1) end
@@ -185,6 +185,9 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
     if kind=="refresh" then publish(player);return end
     if kind=="reactorVote" then
         local _,message=reactor:vote(player.UserId,a,eligible(),time());notify(player,message);return
+    elseif kind=="equipTheme" then
+        if not allow(player,"equipTheme",.5) then return end
+        if S.equipTheme(p,a) then W.applyTheme(lab,p.theme);notify(player,"Estilo equipado");publish(player) else notify(player,"Estilo no desbloqueado") end
     elseif kind=="assemble" then
         if not near(player,lab.assembly,12) or not allow(player,"assemble",.75) then notify(player,"Acercate a tu mesa de ensamblaje");return end
         if type(a)~="table" or #a~=4 then return end

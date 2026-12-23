@@ -17,7 +17,16 @@ end
 
 function V.buildPart(index,origin)
     local d=Art.modules[index];if not d then error("Unknown art index "..tostring(index)) end
-    local model=Instance.new("Model");model.Name=string.format("p%02d",index);model:SetAttribute("PartIndex",index);model:SetAttribute("Slot",d.slot)
+    local name=string.format("p%02d",index)
+    local library=game:GetService("ReplicatedStorage"):FindFirstChild("MFPartModels")
+    local template=library and library:FindFirstChild(name)
+    if template and template:IsA("Model") and template:GetAttribute("MFArtVerified")==true then
+        local model=template:Clone();model:SetAttribute("PartIndex",index);model:SetAttribute("Slot",d.slot)
+        model:PivotTo(CFrame.new(origin+vector(d.socket)))
+        for _,p in model:GetDescendants() do if p:IsA("BasePart") then p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false end end
+        return model
+    end
+    local model=Instance.new("Model");model.Name=name;model:SetAttribute("PartIndex",index);model:SetAttribute("Slot",d.slot)
     for _,s in d.shapes do
         part(model,s.name,CFrame.new(origin+vector(s.pos))*rotation(s.rot),vector(s.size),colors[s.color],shapes[s.shape],s.glow)
     end

@@ -4,6 +4,17 @@ local teal=Color3.fromRGB(31,198,181); local dark=Color3.fromRGB(36,53,68); loca
 function W.part(parent,name,pos,size,color,material)
     local p=Instance.new("Part"); p.Name=name;p.Anchored=true;p.Size=size;p.Position=pos;p.Color=color;p.Material=material or Enum.Material.SmoothPlastic;p.TopSurface=Enum.SurfaceType.Smooth;p.BottomSurface=Enum.SurfaceType.Smooth;p.Parent=parent;return p
 end
+function W.applyTheme(lab,id)
+    local T=require(game.ReplicatedStorage.MutantFactoryShared.LabThemes)
+    local t=T.themes[id] or T.themes.industrial
+    for _,part in lab.model:GetChildren() do if part:IsA("BasePart") then
+        if part.Name=="Floor" then part.Color=t.floor
+        elseif part.Name=="BackWall" then part.Color=t.wall
+        elseif part.Name=="SideWall" or part.Name=="LabWallPanel" then part.Color=t.panel
+        elseif part.Name=="Trim" or part.Name=="FloorGuide" or part.Name=="WallSignal" then part.Color=t.accent end
+    end end
+    lab.model:SetAttribute("MFTheme",id)
+end
 function W.label(part,title,detail,color)
     local g=Instance.new("BillboardGui");g.Name="Sign";g.Size=UDim2.fromOffset(220,65);g.StudsOffset=Vector3.new(0,3,0);g.AlwaysOnTop=false;g.MaxDistance=55;g.Parent=part
     local f=Instance.new("Frame");f.Size=UDim2.fromScale(1,1);f.BackgroundColor3=dark;f.BackgroundTransparency=.08;f.BorderSizePixel=0;f.Parent=g

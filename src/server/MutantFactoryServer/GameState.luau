@@ -1,15 +1,21 @@
 local C=require(game.ReplicatedStorage.MutantFactoryShared.Catalog)
 local G=C.config
+local Themes=require(game.ReplicatedStorage.MutantFactoryShared.LabThemes)
 local S={}
 local function validAmount(n) return type(n)=="number" and math.isfinite(n) and n>0 and n%1==0 end
 local function addUnit(p,part,status)
     p.serial+=1
+    p.foundParts[part]=true
     local u={id=tostring(p.userId)..":"..tostring(p.serial),part=part,status=status}; p.units[#p.units+1]=u; return u
 end
 function S.new(userId,now)
-    local p={schema=1,userId=userId,serial=0,coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1},recipe=0,discovered=false,contract=0,contractsDone=0}
+    local p={schema=1,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1},recipe=0,discovered=false,contract=0,contractsDone=0}
     for i=1,4 do addUnit(p,i,"stored") end
     return p
+end
+function S.equipTheme(p,id)
+    if type(id)~="string" or not Themes.canEquip(id,p.contractsDone) then return false end
+    p.theme=id;return true
 end
 function S.spend(p,n) if not validAmount(n) or n>p.coins then return false end; p.coins-=n; return true end
 function S.credit(p,n) if not validAmount(n) or p.coins+n>2^53-1 then return false end; p.coins+=n; return true end

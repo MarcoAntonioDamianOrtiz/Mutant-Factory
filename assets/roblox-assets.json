@@ -1,0 +1,305 @@
+{
+  "schema": 1,
+  "creator": "2029560102",
+  "universeId": "10793646570",
+  "assets": [
+    {
+      "name": "p01",
+      "dir": "mutants",
+      "assetId": "108001264249979",
+      "status": "Approved",
+      "operationId": "ce5d2119-efab-47d0-bce0-19a7e17d384f",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p02",
+      "dir": "mutants",
+      "assetId": "104814912161121",
+      "status": "Approved",
+      "operationId": "5b4fb7fd-02f2-4c33-8bb4-80692d248796",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p03",
+      "dir": "mutants",
+      "assetId": "116802878515656",
+      "status": "Approved",
+      "operationId": "ae03f1a9-e1a7-4d59-bfe4-546c918447d9",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p04",
+      "dir": "mutants",
+      "assetId": "103393474569493",
+      "status": "Approved",
+      "operationId": "d3176a9d-487d-49e0-8701-f892f606ccb5",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p05",
+      "dir": "mutants",
+      "assetId": "105353375675402",
+      "status": "Approved",
+      "operationId": "65bfbbe3-a9c3-410d-953f-e5118acb7517",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p06",
+      "dir": "mutants",
+      "assetId": "102041582144111",
+      "status": "Approved",
+      "operationId": "f5828ecf-d3dd-4ec0-899d-a703e988f7db",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p07",
+      "dir": "mutants",
+      "assetId": "108866040325562",
+      "status": "Approved",
+      "operationId": "e90f69e3-af46-45e9-934e-eca267dfd101",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p08",
+      "dir": "mutants",
+      "assetId": "95937297049011",
+      "status": "Approved",
+      "operationId": "a87cc53c-5403-429f-a540-2139758ba7f6",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p09",
+      "dir": "mutants",
+      "assetId": "80960794954301",
+      "status": "Approved",
+      "operationId": "81d2bd7e-d42f-4099-ad68-89b7fe3f096c",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p10",
+      "dir": "mutants",
+      "assetId": "83344351249549",
+      "status": "Approved",
+      "operationId": "0ad33ed8-76e3-4dfd-b3f1-4310a6476ea1",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p11",
+      "dir": "mutants",
+      "assetId": "109560534049531",
+      "status": "Approved",
+      "operationId": "a256f4da-64dc-4aa7-ab66-1bf6f54a40ee",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p12",
+      "dir": "mutants",
+      "assetId": "132462233733060",
+      "status": "Approved",
+      "operationId": "88efda09-6409-44cf-94ed-ef9d05c733b9",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p13",
+      "dir": "mutants",
+      "assetId": "116294989322052",
+      "status": "Approved",
+      "operationId": "984bf53c-7cca-45a1-ae00-80f7fef95a84",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p14",
+      "dir": "mutants",
+      "assetId": "108043764543404",
+      "status": "Approved",
+      "operationId": "6f56d42c-8ad6-4037-8330-96220e21b122",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p15",
+      "dir": "mutants",
+      "assetId": "130745543519037",
+      "status": "Approved",
+      "operationId": "f09cad76-6264-44eb-a903-efae9749d8b3",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p16",
+      "dir": "mutants",
+      "assetId": "138318142392636",
+      "status": "Approved",
+      "operationId": "835c908b-643d-4a75-ad0e-989eefe8960b",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p17",
+      "dir": "mutants",
+      "assetId": "96289880033030",
+      "status": "Approved",
+      "operationId": "6756b5a2-8cf7-4233-9343-f3318f9d05c9",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p18",
+      "dir": "mutants",
+      "assetId": "89234553216798",
+      "status": "Approved",
+      "operationId": "d82a2da7-fe7b-4a22-aa78-6e2d0fad4e75",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p19",
+      "dir": "mutants",
+      "assetId": "100867526654930",
+      "status": "Approved",
+      "operationId": "4759ccd9-cd9b-45c6-afa5-6818cda9fa5b",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p20",
+      "dir": "mutants",
+      "assetId": "93690731730907",
+      "status": "Approved",
+      "operationId": "36ca4476-28bd-4f7b-9cd7-77a844fad127",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p21",
+      "dir": "mutants",
+      "assetId": "107754148237833",
+      "status": "Approved",
+      "operationId": "5377d865-141d-440a-969d-ccb5ef520535",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p22",
+      "dir": "mutants",
+      "assetId": "108958272509062",
+      "status": "Approved",
+      "operationId": "11f60a90-7380-4f94-97bc-db0f38936fb5",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p23",
+      "dir": "mutants",
+      "assetId": "74442773535315",
+      "status": "Approved",
+      "operationId": "e9c80db0-6583-426b-a8e1-34c1e0e55ecb",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p24",
+      "dir": "mutants",
+      "assetId": "129285215965756",
+      "status": "Approved",
+      "operationId": "a21bfc23-5e86-459c-a9a1-54709d0a5f95",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p25",
+      "dir": "mutants",
+      "assetId": "100852105868750",
+      "status": "Approved",
+      "operationId": "c1090ae8-9e30-47e7-ac4e-04abfea01742",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p26",
+      "dir": "mutants",
+      "assetId": "140686115633180",
+      "status": "Approved",
+      "operationId": "56a6e869-6acd-4d1c-a9bc-7d88430b115d",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p27",
+      "dir": "mutants",
+      "assetId": "97377813677933",
+      "status": "Approved",
+      "operationId": "96d0ead6-8530-471b-a6d2-715fe3b7dd3a",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p28",
+      "dir": "mutants",
+      "assetId": "80497353620279",
+      "status": "Approved",
+      "operationId": "d558b2bc-d24f-4e90-8f4f-e052a050d2bb",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "ConveyorGate",
+      "dir": "world",
+      "assetId": "130934643793645",
+      "status": "Approved",
+      "operationId": "8c05ef44-7c21-4eb2-8ba2-bec0c5bd1d6f",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "AssemblyBench",
+      "dir": "world",
+      "assetId": "123681308957508",
+      "status": "Approved",
+      "operationId": "c2173cbe-dd7f-4d7d-9cf0-17dc28fc7698",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "StorageVault",
+      "dir": "world",
+      "assetId": "85564677336323",
+      "status": "Approved",
+      "operationId": "1ca09801-28d7-499c-a5c2-18666fa0350a",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "IncubatorStage",
+      "dir": "world",
+      "assetId": "74914749827914",
+      "status": "Approved",
+      "operationId": "cd8c248c-c43e-4532-bcac-52133ed16e89",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "Reactor",
+      "dir": "world",
+      "assetId": "100014953190833",
+      "status": "Approved",
+      "operationId": "d56315ca-15a9-42c7-a11d-492cc6b12985",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "Collector",
+      "dir": "world",
+      "assetId": "117881669393067",
+      "status": "Approved",
+      "operationId": "ef9d75ca-5952-4159-8609-1c348fd02ab2",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "ContractTerminal",
+      "dir": "world",
+      "assetId": "130616668135106",
+      "status": "Approved",
+      "operationId": "d2cb85b5-c61c-4cc0-95ed-a237399fb489",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "ChilePlant",
+      "dir": "world",
+      "assetId": "90602192180256",
+      "status": "Approved",
+      "operationId": "7fd0128c-1443-45a4-8847-6312f8932236",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "BerryPlant",
+      "dir": "world",
+      "assetId": "105611363234527",
+      "status": "Approved",
+      "operationId": "2daff76c-8ed6-47eb-befb-3a033b7f862f",
+      "verifiedInStudio": true
+    }
+  ],
+  "placeVersion": 4,
+  "uploadExpectedPriceRobux": 0
+}

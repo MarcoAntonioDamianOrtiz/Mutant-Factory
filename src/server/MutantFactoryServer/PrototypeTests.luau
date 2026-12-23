@@ -212,6 +212,29 @@ return function()
         end
         assert(peppers==6 and berries==6)
     end)
+    test("23 discovery book only unlocks after a successful purchase and survives redelivery",function()
+        local S=state();local C=catalog();local Codec=module(script.Parent,"ProfileCodec");local p=S.new(31,0)
+        for i=1,#C.parts do assert(p.foundParts[i]==(i<=4)) end
+        local o={part=C.parts[5],expiresAt=20,sold=false}
+        assert(not S.buy(p,o,1) and not p.foundParts[5]);assert(S.credit(p,500))
+        assert(S.buy(p,o,1) and p.foundParts[5]);assert(S.deposit(p)==1)
+        table.remove(p.units,5) -- simulate future sale/consumption
+        local saved=assert(Codec.encode(p,31));local q=assert(Codec.decode(saved,31,100))
+        assert(q.foundParts[5] and #q.units==4 and not q.foundParts[6])
+        saved.foundParts=nil;local migrated=assert(Codec.decode(saved,31,100))
+        assert(migrated.foundParts[1] and not migrated.foundParts[5])
+        saved.foundParts={true};assert(Codec.decode(saved,31,100)==nil)
+    end)
+    test("24 cosmetics require gameplay unlock and never change production or wallet",function()
+        local S=state();local Codec=module(script.Parent,"ProfileCodec");local p=S.new(41,0)
+        assert(not S.equipTheme(p,"bioluminescente") and not S.equipTheme(p,"dorada") and not S.equipTheme(p,{}))
+        assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
+        for _,n in {"chile","chile","baya"} do assert(S.hit(p,n,false)) end
+        for _=1,3 do assert(S.acceptContract(p));for __=1,3 do assert(S.hit(p,"practice",true)) end end
+        local coins,rate=p.coins,S.rate(p)
+        assert(S.equipTheme(p,"bioluminescente") and p.coins==coins and S.rate(p)==rate)
+        assert(not S.equipTheme(p,"dorada"));local q=assert(Codec.decode(assert(Codec.encode(p,41)),41,0));assert(q.theme=="bioluminescente")
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

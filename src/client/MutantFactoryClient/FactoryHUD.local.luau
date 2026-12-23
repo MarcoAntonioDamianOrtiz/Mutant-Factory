@@ -73,29 +73,116 @@ local function openAssembly()
         action:FireServer("assemble",table.clone(selected));close()
     end);redraw()
 end
-local oddsLabels={};local catalogRows={}
+-- A two-page field guide. Four objects per spread; only this spread has
+-- live ViewportFrames. Rebuild only if a discovery changes, not every market tick.
+local catalogPage=1;local catalogCards={};local pageOdds,pageProgress=nil,nil
+local bookColors={cover=Color3.fromRGB(49,35,43),paper=Color3.fromRGB(247,232,197),paper2=Color3.fromRGB(230,211,174),ink=Color3.fromRGB(41,34,40),dark=Color3.fromRGB(13,14,18),gold=Color3.fromRGB(245,193,85)}
+local function scaled(t,min,max)
+    t.TextScaled=true;local limit=Instance.new("UITextSizeConstraint");limit.MinTextSize=min;limit.MaxTextSize=max;limit.Parent=t;return t
+end
+local function centered(t) t.TextXAlignment=Enum.TextXAlignment.Center;return t end
+local function stroke(o,c,w) local a=Instance.new("UIStroke");a.Color=c;a.Thickness=w or 1;a.Parent=o end
+local function found(index) return state~=nil and state.foundParts~=nil and state.foundParts[index]==true end
+local function cardView(card,index,unlocked,count)
+    for _,child in card:GetChildren() do if not child:IsA("UICorner") and not child:IsA("UIStroke") then child:Destroy() end end
+    local d=C.parts[index];local tier=C.tiers[d.tier];card.BackgroundColor3=if unlocked then bookColors.paper2 else Color3.fromRGB(188,174,147)
+    local preview=Instance.new("ViewportFrame");preview.Name="ObjectImage";preview.Position=UDim2.new(.025,0,.07,0);preview.Size=UDim2.new(.43,0,.86,0)
+    preview.BackgroundColor3=if unlocked then Color3.fromRGB(45,48,56) else Color3.fromRGB(169,156,135);preview.BorderSizePixel=0;preview.Ambient=if unlocked then Color3.fromRGB(180,196,209) else Color3.new()
+    preview.LightColor=if unlocked then Color3.new(1,1,1) else Color3.new();preview.LightDirection=Vector3.new(-1,-2,-1);preview.Parent=card;rounded(preview,6)
+    local camera=Instance.new("Camera");camera.FieldOfView=38;camera.Parent=preview;preview.CurrentCamera=camera
+    local model=Visual.buildPart(index,Vector3.zero);model.Parent=preview
+    local cf,extent=model:GetBoundingBox();local dist=math.max(extent.X,extent.Y,extent.Z)*2.6
+    camera.CFrame=CFrame.lookAt(cf.Position+Vector3.new(.6,.3,-1).Unit*dist,cf.Position)
+    if not unlocked then
+        for _,part in model:GetDescendants() do
+            if part:IsA("BasePart") then part.Color=Color3.new();part.Material=Enum.Material.SmoothPlastic;part.Reflectance=0
+                if part:IsA("MeshPart") then part.TextureID="" end
+            elseif part:IsA("SurfaceAppearance") or part:IsA("PointLight") then part:Destroy() end
+        end
+    end
+    local x=.48;local width=.49
+    scaled(label(card,"Number",string.format("#%02d",index),UDim2.fromScale(x,.03),UDim2.fromScale(width,.18),12,bookColors.ink,true),8,12)
+    local name=if unlocked then d.name else "Objeto no encontrado"
+    scaled(label(card,"ObjectName",name,UDim2.fromScale(x,.20),UDim2.fromScale(width,.31),16,bookColors.ink,true),9,16)
+    if unlocked then
+        local rarity=frame(card,"RarityTag",UDim2.fromScale(x,.54),UDim2.fromScale(width,.18),bookColors.dark)
+        centered(scaled(label(rarity,"Rarity",tier.name,UDim2.fromScale(.02,0),UDim2.fromScale(.96,1),12,tier.color,true),8,12))
+        scaled(label(card,"Rate","+"..formatNumber(d.rate).." M/s",UDim2.fromScale(x,.73),UDim2.fromScale(width,.23),17,Color3.fromRGB(15,89,50),true),9,18)
+        card:SetAttribute("Discovered",true);card:SetAttribute("OwnedCount",count)
+    else
+        local locked=label(card,"HiddenDetails","???  |  ??? M/s",UDim2.fromScale(x,.55),UDim2.fromScale(width,.31),13,bookColors.dark,true);scaled(locked,8,13)
+        card:SetAttribute("Discovered",false);card:SetAttribute("OwnedCount",0)
+    end
+end
 local function redrawCatalog()
-    if mode~="catalog" then return end
-    for i,t in C.tiers do if oddsLabels[i] then
-        local chance=marketData and marketData.odds[i] or t.weight/100;local timeLeft=marketData and marketData.remaining[i] or t.guarantee
-        oddsLabels[i].Text=string.format("%s  %.3f%%  |  %s",t.name,chance*100,if i==1 then "tirada" else string.format("%02d:%02d",math.floor(timeLeft/60),timeLeft%60))
-    end end
+    if mode~="catalog" or not pageProgress then return end
+    local count=0;for i=1,#C.parts do if found(i) then count+=1 end end
+    pageProgress.Text=count.." / "..#C.parts.." descubiertos"
+    local tier=C.tiers[catalogPage];local chance=marketData and marketData.odds[catalogPage] or tier.weight/100
+    local remaining=marketData and marketData.remaining[catalogPage] or tier.guarantee
+    pageOdds.Text=string.format("Tirada %.3f%%  |  %s",chance*100,if catalogPage==1 then "normal" else string.format("Garantia %02d:%02d",math.floor(remaining/60),remaining%60))
     local counts={};if state then for _,u in state.units do counts[u.part]=(counts[u.part] or 0)+1 end end
-    for i,d in C.parts do if catalogRows[i] then local chance=marketData and marketData.odds[d.tier] or C.tiers[d.tier].weight/100;catalogRows[i].Text=string.format("#%02d  %s | %s M | +%s/s | x%d | %.5f%%",i,d.name,formatNumber(d.price),d.rate,counts[i] or 0,chance*25) end end
+    for index,card in catalogCards do
+        local unlocked=found(index);local owned=counts[index] or 0
+        if card:GetAttribute("Discovered")~=unlocked or card:GetAttribute("OwnedCount")~=(if unlocked then owned else 0) then cardView(card,index,unlocked,owned) end
+    end
 end
 local function openCatalog()
-    mode="catalog";panel.Visible=true;title.Text="Indice de piezas";clear();oddsLabels={};catalogRows={}
-    local scroll=Instance.new("ScrollingFrame");scroll.Name="CatalogScroll";scroll.Size=UDim2.fromScale(1,1);scroll.BackgroundTransparency=1;scroll.ScrollBarThickness=6;scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.CanvasSize=UDim2.new(0,0,0,0);scroll.Parent=body
-    local layout=Instance.new("UIListLayout");layout.Padding=UDim.new(0,4);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=scroll
-    local legend=label(scroll,"Legend","Precio (M) | Produccion por segundo | Tus unidades | Prob. de tirada. Relojes = garantias",UDim2.new(),UDim2.new(1,-8,0,42),13,colors.muted,true);legend.LayoutOrder=-1
-    for i,t in C.tiers do
-        local section=frame(scroll,"Tier"..i,UDim2.new(),UDim2.new(1,-8,0,32),colors.panel);section.LayoutOrder=(i-1)*5
-        oddsLabels[i]=label(section,"Odds","",UDim2.fromOffset(10,0),UDim2.new(1,-20,1,0),15,t.color,true)
-        for j=1,4 do local index=(i-1)*4+j;local f=frame(scroll,"Part"..index,UDim2.new(),UDim2.new(1,-8,0,34),colors.bg);f.LayoutOrder=(i-1)*5+j;catalogRows[index]=label(f,"Definition","",UDim2.fromOffset(10,0),UDim2.new(1,-20,1,0),13,colors.white,false) end
+    mode="catalog";panel.Visible=true;title.Text="Libro de descubrimientos";clear();catalogCards={}
+    local tier=C.tiers[catalogPage]
+    local book=frame(body,"CollectionBook",UDim2.fromScale(0,0),UDim2.fromScale(1,1),bookColors.cover);stroke(book,bookColors.gold,2)
+    local top=label(book,"TierTitle",tier.name,UDim2.fromScale(.03,.015),UDim2.fromScale(.53,.08),18,tier.color,true);scaled(top,10,21)
+    pageProgress=label(book,"Progress","",UDim2.fromScale(.57,.015),UDim2.fromScale(.40,.08),14,bookColors.gold,true);pageProgress.TextXAlignment=Enum.TextXAlignment.Right;scaled(pageProgress,10,15)
+    pageOdds=centered(scaled(label(book,"Odds","",UDim2.fromScale(.03,.10),UDim2.fromScale(.94,.07),12,colors.white,false),8,13))
+    for side=1,2 do
+        local page=frame(book,if side==1 then "LeftPage" else "RightPage",UDim2.new(if side==1 then .017 else .51,0,.18,0),UDim2.fromScale(.473,.68),bookColors.paper)
+        stroke(page,Color3.fromRGB(148,119,75))
+        local line=frame(page,"PageEdge",UDim2.new(if side==1 then .965 else .025,0,.05,0),UDim2.fromScale(.009,.90),bookColors.paper2);line.BorderSizePixel=0
+        for row=1,2 do
+            local i=(catalogPage-1)*4+(side-1)*2+row
+            local card=frame(page,"Part"..i,UDim2.fromScale(.045,.045+(row-1)*.46),UDim2.fromScale(.91,.435),bookColors.paper2);stroke(card,Color3.fromRGB(169,143,101));catalogCards[i]=card
+        end
+        local pageNum=centered(scaled(label(page,"PageNumber",tostring((catalogPage-1)*2+side),UDim2.fromScale(0,.94),UDim2.fromScale(1,.06),10,bookColors.ink,true),7,10))
     end
+    local function change(delta)
+        local nextPage=math.clamp(catalogPage+delta,1,#C.tiers)
+        if nextPage~=catalogPage then catalogPage=nextPage;openCatalog() end
+    end
+    local prev=button(book,"PreviousPage","< Anterior",UDim2.fromScale(.025,.885),UDim2.fromScale(.28,.095),if catalogPage>1 then bookColors.gold else colors.muted,function() change(-1) end)
+    local nextBtn=button(book,"NextPage","Siguiente >",UDim2.fromScale(.695,.885),UDim2.fromScale(.28,.095),if catalogPage<#C.tiers then bookColors.gold else colors.muted,function() change(1) end)
+    scaled(prev,9,15);scaled(nextBtn,9,15)
+    centered(scaled(label(book,"Spread",catalogPage.." / "..#C.tiers,UDim2.fromScale(.33,.885),UDim2.fromScale(.34,.095),13,bookColors.gold,true),9,14))
     redrawCatalog()
 end
 local catalogButton=button(gui,"CatalogButton","INDICE",UDim2.fromOffset(14,264),UDim2.fromOffset(110,42),colors.teal,openCatalog)
+local Themes=require(shared:WaitForChild("LabThemes"))
+local themeButtons={}
+local function refreshThemes()
+    if mode~="themes" or not state then return end
+    for id,b in themeButtons do
+        local unlocked=Themes.canEquip(id,state.contractsDone)
+        local eq=state.theme==id;b.Text=if eq then "EQUIPADO" elseif unlocked then "EQUIPAR" elseif id=="dorada" then "PROXIMAMENTE" else "BLOQUEADO"
+        b.Active=unlocked and not eq;b.AutoButtonColor=unlocked and not eq;b.BackgroundColor3=if eq then colors.teal elseif unlocked then colors.lime else colors.muted
+    end
+end
+local function openThemes()
+    if not state then return end
+    mode="themes";panel.Visible=true;title.Text="Estilos de laboratorio";clear();themeButtons={}
+    label(body,"ThemeHint","Solo apariencia: no cambia la produccion ni la suerte.",UDim2.fromScale(0,0),UDim2.fromScale(1,.12),14,colors.muted,true)
+    for i,id in Themes.order do
+        local t=Themes.themes[id];local f=frame(body,"Theme_"..id,UDim2.fromScale(0,.13+(i-1)*.27),UDim2.fromScale(1,.25),colors.panel)
+        local swatch=frame(f,"Wall",UDim2.fromScale(.02,.10),UDim2.fromScale(.18,.80),t.wall)
+        frame(swatch,"Floor",UDim2.fromScale(.05,.52),UDim2.fromScale(.9,.43),t.floor)
+        frame(swatch,"Trim",UDim2.fromScale(.05,.35),UDim2.fromScale(.9,.08),t.accent)
+        scaled(label(f,"Name",t.name,UDim2.fromScale(.23,.06),UDim2.fromScale(.44,.38),17,t.accent,true),10,18)
+        scaled(label(f,"Unlock",t.description,UDim2.fromScale(.23,.45),UDim2.fromScale(.44,.43),13,colors.white,false),8,13)
+        themeButtons[id]=button(f,"Equip","",UDim2.fromScale(.69,.23),UDim2.fromScale(.29,.54),colors.muted,function()
+            if state and Themes.canEquip(id,state.contractsDone) then action:FireServer("equipTheme",id) end
+        end);scaled(themeButtons[id],8,13)
+    end
+    refreshThemes()
+end
+local themeButton=button(gui,"ThemesButton","ESTILOS",UDim2.fromOffset(250,264),UDim2.fromOffset(104,42),colors.orange,openThemes)
 local reactorStatus,reactorOdds,reactorVotes=nil,nil,{}
 local function countdown(n) return string.format("%02d:%02d",math.floor(n/60),n%60) end
 local function redrawReactor()
@@ -141,7 +228,7 @@ button(foodBar,"Throw","LANZAR",UDim2.new(.75,0,0,35),UDim2.new(.25,-8,0,40),col
 end)
 local tip=label(foodBar,"AimTip","Selecciona alimento y alinea la cruz con tu mutante",UDim2.fromOffset(8,78),UDim2.new(1,-16,0,23),12,colors.muted,false);tip.TextXAlignment=Enum.TextXAlignment.Center
 panel:GetPropertyChangedSignal("Visible"):Connect(function()
-    local show=not panel.Visible;hud.Visible=show;objective.Visible=show and workspace.CurrentCamera.ViewportSize.Y>=520;foodBar.Visible=show;catalogButton.Visible=show;reactorButton.Visible=show;cross.Visible=show and chosenFood~=nil
+    local show=not panel.Visible;hud.Visible=show;objective.Visible=show and workspace.CurrentCamera.ViewportSize.Y>=520;foodBar.Visible=show;catalogButton.Visible=show;reactorButton.Visible=show;themeButton.Visible=show;cross.Visible=show and chosenFood~=nil
 end)
 local function resizeHUD()
     local camera=workspace.CurrentCamera;if not camera then return end
@@ -150,7 +237,10 @@ local function resizeHUD()
     hud.Size=UDim2.new(.51,0,0,112)
     objective.Visible=not panel.Visible and not compact
     catalogButton.Position=UDim2.fromOffset(12,if compact then 166 else 264)
-    reactorButton.Position=UDim2.fromOffset(130,if compact then 166 else 264)
+    local y=if compact then 166 else 264
+    local available=math.min(344,camera.ViewportSize.X-24);local w=math.floor((available-16)/3)
+    catalogButton.Size=UDim2.fromOffset(w,42);reactorButton.Size=UDim2.fromOffset(w,42);themeButton.Size=UDim2.fromOffset(w,42)
+    reactorButton.Position=UDim2.fromOffset(12+w+8,y);themeButton.Position=UDim2.fromOffset(12+2*(w+8),y)
 end
 if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resizeHUD) end
 resizeHUD()
@@ -159,7 +249,7 @@ local function refresh(s)
     if s.pending>0 then goal.Text="Lleva tu carga al DEPOSITO de tu laboratorio." elseif not s.hasCreature then goal.Text="Ve a ENSAMBLAJE en tu laboratorio. El primer mutante es gratis." elseif not s.discovered then goal.Text="Apunta al mutante: Chile, Chile, Baya. Cosecha en el huerto." elseif s.contract>0 then goal.Text="Contrato: "..(s.contract-1).."/3 aciertos de practica." elseif s.contractsDone==0 then goal.Text="Inferno descubierta. Acepta el CONTRATO de tu laboratorio." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
     foodButtons.chile.Text="Chile "..s.foods.chile;foodButtons.baya.Text="Baya "..s.foods.baya;foodButtons.practice.Text=if s.contract>0 then "Practica "..(s.contract-1).."/3" else "Practica"
     foodStatus.Text=if s.mutation then "INFERNO | Receta "..s.recipe.."/3" else "Inferno: Chile > Chile > Baya  ("..s.recipe.."/3)"
-    if chosenFood=="practice" and s.contract==0 then selectFood("practice") end;redrawCatalog()
+    if chosenFood=="practice" and s.contract==0 then selectFood("practice") end;redrawCatalog();refreshThemes()
 end
 update.OnClientEvent:Connect(function(kind,data)
     if kind=="state" then refresh(data) elseif kind=="market" then marketData=data;redrawCatalog();redrawReactor();if data.reactor then reactorButton.Text=if data.reactor.boost>1 then "REACTOR x"..data.reactor.boost else "REACTOR | "..data.reactor.points end elseif kind=="message" then message(data) elseif kind=="openAssembly" then openAssembly() elseif kind=="openReactor" then openReactor() end
