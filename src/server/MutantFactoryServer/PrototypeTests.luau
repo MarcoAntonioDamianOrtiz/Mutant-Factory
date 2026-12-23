@@ -176,6 +176,42 @@ return function()
         for _,p in model:GetDescendants() do if p:IsA("BasePart") then assert(p.Anchored and not p.CanCollide and not p.CanQuery) end end
         root:Destroy()
     end)
+    test("21 industrial kit has nine decorative modules; pivot and collision contract",function()
+        local Data=module(shared,"WorldArtData");local Art=module(shared,"WorldArt")
+        local count=0;local holder=Instance.new("Folder")
+        for name in Data.assets do
+            count+=1
+            local origin=CFrame.new(11,7,-8)*CFrame.Angles(0,math.pi/2,0)
+            local model=Art.place(holder,name,origin)
+            assert(model:GetAttribute("MFWorldArt")==name)
+            assert((model:GetPivot().Position-origin.Position).Magnitude<.001)
+            local n=0
+            for _,p in model:GetDescendants() do if p:IsA("BasePart") then
+                n+=1;assert(p.Anchored and not p.CanCollide and not p.CanQuery and not p.CanTouch)
+            end end
+            assert(n>0 and n<100)
+        end
+        assert(count==9);holder:Destroy()
+    end)
+    test("22 map places six labs and preserves their independent gameplay anchors",function()
+        local root=workspace:FindFirstChild("MutantFactoryMap");assert(root)
+        for i=1,6 do
+            local lab=root:FindFirstChild("Lab"..i);assert(lab)
+            for _,n in {"Assembly","Deposit","Machine","Collect","Contract"} do
+                local p=lab:FindFirstChild(n);assert(p and p:IsA("BasePart") and p.CanCollide and p.Transparency==1)
+            end
+            for _,n in {"AssemblyBench","StorageVault","IncubatorStage","Collector","ContractTerminal"} do
+                local art=lab:FindFirstChild(n);assert(art and art:GetAttribute("MFWorldArt")==n)
+            end
+        end
+        assert(root:FindFirstChild("ConveyorGate") and root:FindFirstChild("Reactor"):IsA("BasePart"))
+        local peppers,berries=0,0
+        for _,d in root:GetChildren() do
+            if d:GetAttribute("MFWorldArt")=="ChilePlant" then peppers+=1 end
+            if d:GetAttribute("MFWorldArt")=="BerryPlant" then berries+=1 end
+        end
+        assert(peppers==6 and berries==6)
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

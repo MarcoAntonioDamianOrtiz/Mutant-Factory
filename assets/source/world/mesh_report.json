@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "assets": [
+    {
+      "asset": "ConveyorGate",
+      "meshes": 15,
+      "triangles": 2324,
+      "nonManifoldEdges": 0,
+      "boundsMeters": [
+        10.64,
+        1.4,
+        3.038
+      ],
+      "bytes": 162424
+    },
+    {
+      "asset": "AssemblyBench",
+      "meshes": 13,
+      "triangles": 1724,
+      "nonManifoldEdges": 0,
+      "boundsMeters": [
+        1.68,
+        1.372,
+        0.98732
+      ],
+      "bytes": 121972
+    },
+    {
+      "asset": "StorageVault",
+      "meshes": 8,
+      "triangles": 864,
+      "nonManifoldEdges": 0,
+      "boundsMeters": [
+        1.3832,
+        1.4266,
+        0.6272
+      ],
+      "bytes": 64036
+    },
+    {
+      "asset": "IncubatorStage",
+      "meshes": 11,
+      "triangles": 1428,
+      "nonManifoldEdges": 0,
+      "boundsMeters": [
+        2.156,
+        2.156,
+        0.3472
+      ],
+      "bytes": 100944
+    },
+    {
+      "asset": "Reactor",
+      "meshes": 14,
+      "triangles": 2028,
+      "nonManifoldEdges": 0,
+      "boundsMeters": [
+        1.456,
+        1.456,
+        1.3286
+      ],
+      "bytes": 132192
+    },
+    {
+      "asset": "Collector",
+      "meshes": 5,
+      "triangles": 540,
+      "nonManifoldEdges": 0,
+      "boundsMeters": [
+        1.0976,
+        1.0976,
+        0.6552
+      ],
+      "bytes": 39988
+    },
+    {
+      "asset": "ContractTerminal",
+      "meshes": 5,
+      "triangles": 540,
+      "nonManifoldEdges": 0,
+      "boundsMeters": [
+        1.0976,
+        1.0976,
+        0.6552
+      ],
+      "bytes": 40056
+    },
+    {
+      "asset": "ChilePlant",
+      "meshes": 7,
+      "triangles": 1452,
+      "nonManifoldEdges": 0,
+      "boundsMeters": [
+        0.49964,
+        0.3318,
+        0.5558
+      ],
+      "bytes": 48804
+    },
+    {
+      "asset": "BerryPlant",
+      "meshes": 7,
+      "triangles": 1452,
+      "nonManifoldEdges": 0,
+      "boundsMeters": [
+        0.49964,
+        0.357,
+        0.567
+      ],
+      "bytes": 50128
+    }
+  ],
+  "totalTriangles": 12352
+}
