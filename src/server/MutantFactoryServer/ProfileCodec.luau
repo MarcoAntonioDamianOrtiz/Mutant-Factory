@@ -2,6 +2,7 @@
 local C=require(game.ReplicatedStorage.MutantFactoryShared.Catalog)
 local Codec={}
 local Themes=require(game.ReplicatedStorage.MutantFactoryShared.LabThemes)
+local P=require(game.ReplicatedStorage.MutantFactoryShared.Progression)
 local MAX=2^53-1
 local function int(v,min,max) return type(v)=="number" and math.isfinite(v) and v%1==0 and v>=min and v<=max end
 local function array(t,min,max)
@@ -11,9 +12,23 @@ local function array(t,min,max)
     return true
 end
 function Codec.encode(p,uid)
-    if type(p)~="table" or p.schema~=1 or p.userId~=uid or not int(p.serial,4,MAX) or not int(p.coins,0,MAX) or not int(p.bank,0,MAX) or not int(p.recipe,0,2) or not int(p.contract,0,3) or not int(p.contractsDone,0,MAX) or type(p.discovered)~="boolean" or not array(p.units,4,C.config.capacity) then return nil end
+    if type(p)~="table" or p.schema~=1 or p.userId~=uid or not int(p.serial,4,MAX) or not int(p.coins,0,MAX) or not int(p.bank,0,MAX) or not int(p.recipe,0,2) or not int(p.contract,0,3) or not int(p.contractsDone,0,MAX) or type(p.discovered)~="boolean" or not array(p.units,4,52) then return nil end
     if type(p.foods)~="table" or not int(p.foods.chile,0,C.config.foodLimit) or not int(p.foods.baya,0,C.config.foodLimit) then return nil end
     local copy={schema=1,userId=uid,serial=p.serial,coins=p.coins,bank=p.bank,units={},foods={chile=p.foods.chile,baya=p.foods.baya},recipe=p.recipe,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered}
+    -- Optional fields migrate profiles from 0.3.0; reject malformed new data.
+    local levels=p.upgrades;if levels==nil then levels={efficiency=0,bank=0,storage=0} end
+    if type(levels)~="table" then return nil end
+    copy.upgrades={}
+    for _,id in P.upgradeOrder do
+        if not int(levels[id],0,#P.upgrades[id].costs) then return nil end
+        copy.upgrades[id]=levels[id]
+    end
+    if #p.units>P.capacity(copy) then return nil end
+    local dailyCount=p.dailyCount;if dailyCount==nil then dailyCount=0 end
+    local lastDay=p.lastDailyDay;if lastDay==nil then lastDay=-1 end
+    local community=p.communityClaimed;if community==nil then community=false end
+    if not int(dailyCount,0,MAX-1) or not int(lastDay,-1,MAX) or type(community)~="boolean" or (dailyCount==0)~=(lastDay==-1) then return nil end
+    copy.dailyCount=dailyCount;copy.lastDailyDay=lastDay;copy.communityClaimed=community
     local found=table.create(#C.parts,false)
     if p.foundParts~=nil then
         if not array(p.foundParts,#C.parts,#C.parts) then return nil end
@@ -21,7 +36,7 @@ function Codec.encode(p,uid)
     end
     copy.foundParts=found
     local theme=p.theme or "industrial"
-    if not Themes.canEquip(theme,p.contractsDone) then return nil end
+    if not Themes.canEquip(theme,p.contractsDone,theme=="dorada") then return nil end -- preference only; server rechecks ownership before applying
     copy.theme=theme
     local seen,installed={},0
     for i,u in p.units do

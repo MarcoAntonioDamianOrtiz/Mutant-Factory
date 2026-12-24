@@ -1,0 +1,23 @@
+-- Balance values for progression v0.4.0; no paid currency or random purchases.
+local P={}
+P.groupId=0 -- Configure the official community ID before launch.
+P.goldPassId=2132904343 -- Created off sale; see docs/phase6-verification.md.
+P.communityReward=500
+P.daily={150,250,350,500,700,1000,1500}
+P.upgradeOrder={"efficiency","bank","storage"}
+P.upgrades={
+    efficiency={name="Calibracion",description="+10% de produccion por nivel",costs={400,1800,7000}},
+    bank={name="Bateria auxiliar",description="+5 min de acumulacion por nivel",costs={300,1200,4500}},
+    storage={name="Archivo ampliado",description="+4 espacios por nivel",costs={350,1500,6000}},
+}
+function P.level(p,id) return (p.upgrades and p.upgrades[id]) or 0 end
+function P.cost(p,id)
+    local d=P.upgrades[id];return d and d.costs[P.level(p,id)+1]
+end
+function P.capacity(p) return 40+4*P.level(p,"storage") end
+function P.bankSeconds(p) return 600+300*P.level(p,"bank") end
+function P.rate(p,base) return math.floor(base*(100+10*P.level(p,"efficiency"))/100) end
+function P.day(wall) return math.floor(wall/86400) end
+function P.dailyNext(p) return (p.dailyCount or 0)%#P.daily+1 end
+function P.dailyReady(p,wall) return P.day(wall)>(p.lastDailyDay or -1) end
+return P

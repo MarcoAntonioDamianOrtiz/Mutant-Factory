@@ -2,6 +2,14 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.4.0
+
+- Consola de operaciones original con tienda, libro, mejoras, inventario, recompensas, portales, reactor y ranking del servidor.
+- Suministros diarios de siete dias, recompensa de comunidad preparada y mejoras con Mutacoins verificadas en el servidor.
+- Laboratorio Dorado: pase cosmetico oficial, fuera de venta; no aporta ventajas.
+- El libro muestra precio y produccion de piezas descubiertas; las demas conservan su silueta oscura.
+- Persistencia de progreso, recompensas y mejoras; 31 pruebas de reglas y comprobacion de interfaces en Studio.
+
 ## 0.3.0
 
 - Experiencia privada y kit industrial de nueve modelos originales.

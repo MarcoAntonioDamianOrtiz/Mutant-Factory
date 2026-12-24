@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.3.0)
+## Prueba rápida: prototipo (base de versionado 0.4.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -35,7 +35,7 @@ Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar 
 
 El mapa está construido reproduciblemente por `World.luau` y se genera de nuevo al iniciar el servidor; la geometría de edición es una vista generada para revisar el diseño. Las máquinas tienen anclas de juego independientes del arte original, definido por WorldArtData y WorldArt. Las plantillas importadas y verificadas pueden sustituir la representación nativa; editar únicamente una copia visual generada no modifica el generador. El archivo `.rbxl` local se mantiene fuera de Git; para reconstruir desde Git, crear las tres raíces de Script Sync descritas arriba y sincronizar los scripts antes de Play.
 
-**Suite de reglas:** en una sesión Play abrir la barra de comandos del servidor o ejecutar con MCP en el DataModel Server: `print(game:GetService("HttpService"):JSONEncode(require(game.ServerScriptService.MutantFactoryServer.PrototypeTests)()))`. Debe devolver 26/26, sin errores. Usar una sesión nueva al cambiar módulos porque `require` cachea resultados.
+**Suite de reglas:** en una sesión Play abrir la barra de comandos del servidor o ejecutar con MCP en el DataModel Server: `print(game:GetService("HttpService"):JSONEncode(require(game.ServerScriptService.MutantFactoryServer.PrototypeTests)()))`. Debe devolver 31/31, sin errores. Usar una sesión nueva al cambiar módulos porque `require` cachea resultados.
 
 ## Arte modular original
 
@@ -43,7 +43,7 @@ Abrir [MutantFactory_Modular.blend](assets/source/mutants/MutantFactory_Modular.
 
 La receta reproducible es `tools/creature_design.py`, la generación Blender `tools/build_creature_blender.py` y las comprobaciones offline `python tools/verify_creature_art.py`. Consulta [fase 4, primera entrega](docs/phase4-art-verification.md) antes de importar o modificar el arte.
 
-**Limitaciones intencionales:** existe una experiencia privada en Roblox para pruebas y recursos; no se habilitó audiencia pública ni tienda real. El guardado usa memoria en Studio; las sesiones Play nuevas reinician los datos. El adaptador DataStore para servidores publicados está preparado, pero aún no ha sido probado contra el servicio real. El archivo Blender `assets/source/BridgeSmoke.blend` es evidencia local del puente, no un recurso final. El balance, capacidad y progresión requieren pruebas de jugadores reales.
+**Limitaciones intencionales:** existe una experiencia privada en Roblox para pruebas y recursos; no se habilitó audiencia pública ni ventas reales. El guardado usa memoria en Studio; las sesiones Play nuevas reinician los datos. El adaptador DataStore para servidores publicados está preparado, pero aún no ha sido probado contra el servicio real. El archivo Blender `assets/source/BridgeSmoke.blend` es evidencia local del puente, no un recurso final. El balance, capacidad y progresión requieren pruebas de jugadores reales.
 
 Consultar [verificación de fase 1](docs/setup-verification.md), [verificación del prototipo](docs/prototype-verification.md), [fase 3: balance, reactor y guardado](docs/phase3-verification.md) y [fase 4: arte modular](docs/phase4-art-verification.md).
 
@@ -54,5 +54,11 @@ Consultar [verificación de fase 1](docs/setup-verification.md), [verificación 
 - [Flujo de releases](docs/release-workflow.md): Actions publica directamente al actualizar main con una version nueva. Consultar version.txt.
 
 - [IDs oficiales de los 37 modelos importados](assets/roblox-assets.json); [libro abierto](assets/preview/Book_Common.jpg) y [piezas no encontradas](assets/preview/Book_Locked.jpg).
-- Estilos: Industrial inicial, Bioluminiscente tras tres contratos. Dorada reservada para un pase cosmético que todavía no se vende.
+- Estilos: Industrial inicial, Bioluminiscente tras tres contratos. Dorada vinculada al pase cosmético oficial 2132904343, fuera de venta.
 - [Entrega v0.3.0: pruebas y restauración de mallas](docs/phase5-verification.md).
+
+## Consola de operaciones v0.4.0
+
+- Menus originales: tienda, indice, mejoras, regalos, inventario, portales, reactor y ranking de la sesion.
+- Suministros diarios y mejoras con Mutacoins; recompensa de comunidad pendiente de configurar su ID oficial.
+- [Verificacion fase 6](docs/phase6-verification.md).

@@ -1,6 +1,7 @@
 local C=require(game.ReplicatedStorage.MutantFactoryShared.Catalog)
 local G=C.config
 local Themes=require(game.ReplicatedStorage.MutantFactoryShared.LabThemes)
+local P=require(game.ReplicatedStorage.MutantFactoryShared.Progression)
 local S={}
 local function validAmount(n) return type(n)=="number" and math.isfinite(n) and n>0 and n%1==0 end
 local function addUnit(p,part,status)
@@ -9,19 +10,41 @@ local function addUnit(p,part,status)
     local u={id=tostring(p.userId)..":"..tostring(p.serial),part=part,status=status}; p.units[#p.units+1]=u; return u
 end
 function S.new(userId,now)
-    local p={schema=1,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1},recipe=0,discovered=false,contract=0,contractsDone=0}
+    local p={schema=1,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
     for i=1,4 do addUnit(p,i,"stored") end
     return p
 end
-function S.equipTheme(p,id)
-    if type(id)~="string" or not Themes.canEquip(id,p.contractsDone) then return false end
+function S.equipTheme(p,id,goldOwned)
+    if type(id)~="string" or not Themes.canEquip(id,p.contractsDone,goldOwned) then return false end
     p.theme=id;return true
 end
 function S.spend(p,n) if not validAmount(n) or n>p.coins then return false end; p.coins-=n; return true end
 function S.credit(p,n) if not validAmount(n) or p.coins+n>2^53-1 then return false end; p.coins+=n; return true end
+function S.buyUpgrade(p,id,now)
+    if type(id)~="string" or not P.upgrades[id] then return false,"Mejora invalida" end
+    local cost=P.cost(p,id)
+    if not cost then return false,"Nivel maximo" end
+    if not S.spend(p,cost) then return false,"Mutacoins insuficientes" end
+    S.settle(p,now);p.upgrades[id]+=1
+    return true,"Mejora instalada"
+end
+function S.claimDaily(p,wall)
+    if not P.dailyReady(p,wall) then return false,"Ya reclamaste hoy" end
+    local reward=P.daily[P.dailyNext(p)]
+    if not S.credit(p,reward) then return false,"Saldo al limite" end
+    p.lastDailyDay=P.day(wall);p.dailyCount+=1
+    return true,"Recompensa diaria +"..reward.." M"
+end
+function S.claimCommunity(p,verified)
+    if verified~=true then return false,"Debes pertenecer a la comunidad" end
+    if p.communityClaimed then return false,"Recompensa ya reclamada" end
+    if not S.credit(p,P.communityReward) then return false,"Saldo al limite" end
+    p.communityClaimed=true
+    return true,"Recompensa de comunidad +"..P.communityReward.." M"
+end
 function S.buy(p,o,now)
     if not o or o.sold or now>=o.expiresAt then return false,"Oferta agotada" end
-    if #p.units>=G.capacity then return false,"Inventario lleno" end
+    if #p.units>=P.capacity(p) then return false,"Inventario lleno" end
     if not S.spend(p,o.part.price) then return false,"Mutacoins insuficientes" end
     -- No yields between validation, debit and reservation.
     o.sold=true; addUnit(p,o.part.index,"pending"); return true,"Pieza comprada. Llevala al deposito."
@@ -36,12 +59,12 @@ function S.unit(p,id)
 end
 function S.rate(p)
     local n=0; if p.creature then for _,id in p.creature.units do local u=S.unit(p,id); if u then n+=C.parts[u.part].rate end end end
-    return n
+    return P.rate(p,n)
 end
 function S.settle(p,now)
     if not p.online then return end
     local seconds=math.max(0,math.floor(now-p.last))
-    local rate=S.rate(p); p.bank=math.min(p.bank+rate*seconds,math.max(p.bank,rate*G.bankSeconds)); p.last+=seconds
+    local rate=S.rate(p); p.bank=math.min(p.bank+rate*seconds,math.max(p.bank,rate*P.bankSeconds(p))); p.last+=seconds
 end
 function S.assemblyCost(p) return if p.creature then G.assemblyCost else 0 end
 function S.assemble(p,ids,now)

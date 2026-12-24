@@ -5,6 +5,8 @@ local RunService=game:GetService("RunService")
 local CollectionService=game:GetService("CollectionService")
 local Shared=ReplicatedStorage:WaitForChild("MutantFactoryShared")
 local Catalog=require(Shared:WaitForChild("Catalog"))
+local Progress=require(Shared:WaitForChild("Progression"))
+local MarketplaceService=game:GetService("MarketplaceService")
 local Visual=require(Shared:WaitForChild("CreatureVisual"))
 local S=require(script.Parent:WaitForChild("GameState"))
 local Market=require(script.Parent:WaitForChild("Market"))
@@ -40,12 +42,28 @@ end
 local function eligible()
     local set={};for player in active do if store:valid(player.UserId) then set[player.UserId]=true end end;return set
 end
+local function goldOwned(player)
+    if Progress.goldPassId<=0 or RunService:IsStudio() then return false end
+    local ok,value=pcall(function() return MarketplaceService:UserOwnsGamePassAsync(player.UserId,Progress.goldPassId) end)
+    return ok and value==true
+end
+local function syncStats(player,p)
+    local folder=player:FindFirstChild("leaderstats")
+    if not folder then
+        folder=Instance.new("Folder");folder.Name="leaderstats"
+        for _,name in {"Produccion","Mutacoins","Hallazgos","Rareza"} do local v=Instance.new("IntValue");v.Name=name;v.Parent=folder end
+        folder.Parent=player
+    end
+    local count,rarity=0,0
+    for i,yes in p.foundParts do if yes then count+=1;rarity=math.max(rarity,Catalog.parts[i].tier) end end
+    folder.Produccion.Value=S.rate(p);folder.Mutacoins.Value=p.coins;folder.Hallazgos.Value=count;folder.Rareza.Value=rarity
+end
 local function state(player)
     local p=active[player]; local idx=plots:get(player.UserId); if not p or not idx then return end
-    S.settle(p,time());local units={};local pending=0
+    S.settle(p,time());syncStats(player,p);local units={};local pending=0
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
-    return {coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Catalog.config.capacity}
+    return {coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function publish(player)
     local data=state(player);if data then
@@ -94,11 +112,14 @@ local function join(player)
     local index=plots:assign(player.UserId)
     if not index then notify(player,"Servidor sin parcelas libres");return end
     loading[uid]=true
+    local owned=goldOwned(player)
     local p,reason=store:load(uid,time())
     loading[uid]=nil
     if not p then plots:release(uid);warn("MF profile load refused: "..tostring(reason));if player.Parent==Players then player:Kick("No pudimos recuperar tu progreso. Intenta mas tarde.") end;return end
     if closing or player.Parent~=Players or player.Presence~=Enum.PlayerPresence.Connected then S.disconnect(p,time());store:save(p,true);plots:release(uid);return end
-    S.reconnect(p,time());active[player]=p;cooldowns[player.UserId]={}
+    S.reconnect(p,time());p.goldOwned=owned
+    if p.theme=="dorada" and not p.goldOwned then p.theme="industrial" end
+    active[player]=p;cooldowns[player.UserId]={}
     player:SetAttribute("MFPlot",index)
     local lab=world.labs[index];lab.sign.Text="LAB "..index.." | OCUPADO";lab.signDetail.Text="Parcela asignada";lab.model:SetAttribute("OwnerUserId",player.UserId);W.applyTheme(lab,p.theme)
     local function spawnCharacter(char)
@@ -185,9 +206,34 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
     if kind=="refresh" then publish(player);return end
     if kind=="reactorVote" then
         local _,message=reactor:vote(player.UserId,a,eligible(),time());notify(player,message);return
+    elseif kind=="buyUpgrade" then
+        if not allow(player,"buyUpgrade",.5) then return end
+        local _,msg=S.buyUpgrade(p,a,time());notify(player,msg);publish(player)
+    elseif kind=="claimDaily" then
+        if not allow(player,"daily",1) then return end
+        local _,msg=S.claimDaily(p,os.time());notify(player,msg);publish(player)
+    elseif kind=="claimCommunity" then
+        if not allow(player,"community",5) then return end
+        if Progress.groupId<=0 then notify(player,"Comunidad aun no configurada");return end
+        if p.communityClaimed then notify(player,"Recompensa ya reclamada");return end
+        local ok,member=pcall(function() return player:IsInGroupAsync(Progress.groupId) end)
+        if active[player]~=p or not store:valid(player.UserId) then return end
+        if not ok then notify(player,"No pudimos verificar tu membresia");return end
+        local _,msg=S.claimCommunity(p,member);notify(player,if member then msg else "Unete y vuelve a entrar al juego para verificar tu membresia");publish(player)
+    elseif kind=="portal" then
+        if not allow(player,"portal",3) then return end
+        if not rootOf(player) then return end
+        -- Only fixed positions; no client-supplied coordinates. Keep pending load meaningful.
+        for _,u in p.units do if u.status=="pending" then notify(player,"Deposita primero tu carga");return end end
+        local target=if a=="lab" then lab.spawn elseif a=="market" then Vector3.new(10,4,-43) elseif a=="garden" then Vector3.new(0,4,40) else nil
+        if target then player.Character:PivotTo(CFrame.new(target));notify(player,"Traslado completado") end
     elseif kind=="equipTheme" then
         if not allow(player,"equipTheme",.5) then return end
-        if S.equipTheme(p,a) then W.applyTheme(lab,p.theme);notify(player,"Estilo equipado");publish(player) else notify(player,"Estilo no desbloqueado") end
+        if a=="dorada" then
+            p.goldOwned=goldOwned(player)
+            if active[player]~=p or not store:valid(player.UserId) then return end
+        end
+        if S.equipTheme(p,a,p.goldOwned) then W.applyTheme(lab,p.theme);notify(player,"Estilo equipado");publish(player) else notify(player,"Estilo no desbloqueado");publish(player) end
     elseif kind=="assemble" then
         if not near(player,lab.assembly,12) or not allow(player,"assemble",.75) then notify(player,"Acercate a tu mesa de ensamblaje");return end
         if type(a)~="table" or #a~=4 then return end
@@ -209,6 +255,32 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
             if p.creature.mutation~=prior then updateCreature(player) end
         end
         notify(player,message);publish(player)
+    end
+end)
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player,id,purchased)
+    if id~=Progress.goldPassId or not purchased then return end
+    local p=active[player];if not p then return end
+    local owned=goldOwned(player)
+    if active[player]~=p or not store:valid(player.UserId) then return end
+    p.goldOwned=owned;publish(player)
+end)
+-- Runtime entitlement is never saved. Recheck even if a trial/refund expires.
+task.spawn(function()
+    while not closing do
+        task.wait(30)
+        for player,p in active do
+            if Progress.goldPassId>0 then
+                local owned=goldOwned(player)
+                if active[player]==p and store:valid(player.UserId) then
+                    p.goldOwned=owned
+                    if p.theme=="dorada" and not owned then
+                        p.theme="industrial";local lab=world.labs[plots:get(player.UserId)]
+                        if lab then W.applyTheme(lab,p.theme) end
+                    end
+                    publish(player)
+                end
+            end
+        end
     end
 end)
 spawnOffer(market:offer(1,time(),false))
