@@ -4,6 +4,18 @@ local P={}
 P.groupId=0 -- Configure the official community ID before launch.
 P.goldPassId=2132904343 -- Created off sale; see docs/phase6-verification.md.
 P.communityReward=500
+-- Cumulative upgrades. Odds are exclusive percentages of each harvest.
+P.gardenTools={
+    [0]={name="Sin herramienta",double=10,triple=2},
+    {name="Regadera de cobre",price=250,double=20,triple=5},
+    {name="Pulverizador de esporas",price=1200,double=32,triple=10},
+    {name="Lámpara de plasma",price=5000,double=45,triple=20},
+}
+function P.harvestYield(level,roll)
+    local t=P.gardenTools[level]
+    if roll<=t.triple then return 3 end
+    return if roll<=t.double+t.triple then 2 else 1
+end
 P.daily={150,250,350,500,700,1000,1500}
 P.upgradeOrder={"efficiency","bank","storage"}
 P.upgrades={

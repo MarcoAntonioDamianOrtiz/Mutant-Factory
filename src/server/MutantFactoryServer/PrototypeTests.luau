@@ -19,10 +19,10 @@ return function()
         assert(not S.credit(p, -1) and S.credit(p, 60) and p.coins == 60)
     end)
     test("02 unique plot allocation, full and release", function()
-        local P = module(script.Parent,"Plots").new(6)
-        for i=1,6 do assert(P:assign(i)==i) end
-        assert(P:assign(2)==2 and P:assign(7)==nil)
-        P:release(3); assert(P:assign(7)==3 and P:get(3)==nil)
+        local P = module(script.Parent,"Plots").new(catalog().config.plots)
+        for i=1,8 do assert(P:assign(i)==i) end
+        assert(P:assign(2)==2 and P:assign(9)==nil)
+        P:release(3); assert(P:assign(9)==3 and P:get(3)==nil)
     end)
     test("03 index, slots, rarity and percentages", function()
         local C=catalog(); assert(#C.parts==28 and #C.tiers==7)
@@ -46,7 +46,7 @@ return function()
         local offer=M:offer(1,0,false)
         assert(S.buy(a,offer,1) and a.coins==0 and #a.units==5)
         assert(not S.buy(b,offer,1) and b.coins==100 and #b.units==4)
-        local expired=M:offer(1,0,false); assert(not S.buy(b,expired,24) and b.coins==100)
+        local expired=M:offer(1,0,false); assert(not S.buy(b,expired,expired.expiresAt) and b.coins==100)
     end)
     test("05 inventory pending ownership and reconnect",function()
         local S=state(); local p=S.new(1,0); local o=market().new(0,Random.new(5)):offer(1,0,false)
@@ -193,9 +193,9 @@ return function()
         end
         assert(count==9);holder:Destroy()
     end)
-    test("22 map places six labs and preserves their independent gameplay anchors",function()
+    test("22 map places eight labs and preserves their independent gameplay anchors",function()
         local root=workspace:FindFirstChild("MutantFactoryMap");assert(root)
-        for i=1,6 do
+        for i=1,8 do
             local lab=root:FindFirstChild("Lab"..i);assert(lab)
             for _,n in {"Assembly","Deposit","Machine","Collect","Contract"} do
                 local p=lab:FindFirstChild(n);assert(p and p:IsA("BasePart") and p.CanCollide and p.Transparency==1)
@@ -204,13 +204,23 @@ return function()
                 local art=lab:FindFirstChild(n);assert(art and art:GetAttribute("MFWorldArt")==n)
             end
         end
-        assert(root:FindFirstChild("ConveyorGate") and root:FindFirstChild("Reactor"):IsA("BasePart"))
-        local peppers,berries=0,0
-        for _,d in root:GetChildren() do
-            if d:GetAttribute("MFWorldArt")=="ChilePlant" then peppers+=1 end
-            if d:GetAttribute("MFWorldArt")=="BerryPlant" then berries+=1 end
+        assert(root.Fabricator.Depth.Position.Z < -216 and root.Recycler.Depth.Position.Z > 216)
+        assert(root.Brote.Counter and root.Reactor and root.Conveyor.Size.Z==440)
+        assert(not root:FindFirstChild("chile") and not root:FindFirstChild("baya"))
+        for i=1,8 do
+            local lab=root["Lab"..i]
+            assert(lab.chile and lab.baya and math.abs(lab.Floor.Position.Z)<catalog().config.beltEnd)
+            local counts={ChilePlant=0,BerryPlant=0}
+            for _,d in lab:GetChildren() do
+                local name=d:GetAttribute("MFWorldArt")
+                if counts[name] then counts[name]+=1 end
+            end
+            assert(counts.ChilePlant==3 and counts.BerryPlant==3)
+            for j=1,i-1 do
+                local delta=lab.Floor.Position-root["Lab"..j].Floor.Position
+                assert(math.max(math.abs(delta.X),math.abs(delta.Z))>=120)
+            end
         end
-        assert(peppers==6 and berries==6)
     end)
     test("23 discovery book only unlocks after a successful purchase and survives redelivery",function()
         local S=state();local C=catalog();local Codec=module(script.Parent,"ProfileCodec");local p=S.new(31,0)
@@ -322,13 +332,13 @@ return function()
     end)
     test("36 rank cap, per-cycle contracts and lab access",function()
         local S=state();local p=S.new(81,0);local P=module(shared,"Progression")
-        assert(not S.research(p,1));p.coins=1000000
+        assert(S.pick(p,"chile",81,100) and p.foods.chile==3);p.coins=1000000
         for i,r in P.ranks do
             assert(not S.evolve(p,i,0));p.contractsDone+=r.contracts
             assert(S.evolve(p,i,0) and P.rank(p).bonus==r.bonus)
-            if i==1 then assert(S.research(p,1) and not S.research(p,2)) end
+            if i==1 then assert(S.pick(p,"chile",81,100) and p.foods.chile==6 and S.pick(p,"baya",81,100) and p.foods.baya==2) end
         end
-        assert(S.research(p,2) and not S.evolve(p,6,0) and P.rate(p,100)==175)
+        assert(S.pick(p,"baya",81,100) and p.foods.baya==5 and not S.evolve(p,6,0) and P.rate(p,100)==175)
     end)
     test("37 global board preserves best, caches and handles failures",function()
         local fake={};local t=0;local best=0;local calls=0
@@ -340,6 +350,29 @@ return function()
         local b=module(script.Parent,"ContractBoard").new(fake,function() return "Ada" end,function() return t end)
         b.record(7,9);b.record(7,3);assert(b.read()[1].total==9 and b.read()[1].name=="Ada" and calls==1)
         t=70;local rows,msg=b.read();assert(rows[1].total==9 and msg~="")
+    end)
+    test("38 private beds, boosted yield and capacity",function()
+        local S=state();local p=S.new(83,0)
+        assert(not S.pick(p,"chile",82,1) and p.foods.chile==2)
+        assert(S.pick(p,"chile",83,1) and p.foods.chile==5)
+        p.prestige=1;assert(S.pick(p,"chile",83,1) and p.foods.chile==12)
+        assert(not S.pick(p,"chile",83,1))
+    end)
+    test("39 tools charge once, persist and migrate",function()
+        local S=state();local p=S.new(84,0);local Codec=module(script.Parent,"ProfileCodec")
+        assert(not S.buyTool(p,1) and not S.buyTool(p,3));p.coins=6450
+        for i=1,3 do assert(S.buyTool(p,i) and not S.buyTool(p,i)) end
+        assert(p.coins==0 and Codec.decode(p,84,0).gardenTool==3)
+        p.gardenTool=4;assert(not Codec.decode(p,84,0));p.gardenTool=nil;assert(Codec.decode(p,84,0).gardenTool==0)
+    end)
+    test("40 exact harvest odds and conveyor coverage",function()
+        local P=module(shared,"Progression")
+        for i=0,3 do
+            local n={0,0,0}
+            for r=1,100 do local k=P.harvestYield(i,r);n[k]+=1 end
+            assert(n[2]==P.gardenTools[i].double and n[3]==P.gardenTools[i].triple)
+        end
+        assert(catalog().config.beltEnd>180 and catalog().config.exposure==72)
     end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end

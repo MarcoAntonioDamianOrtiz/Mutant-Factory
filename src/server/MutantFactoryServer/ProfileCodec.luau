@@ -39,6 +39,8 @@ function Codec.encode(p,uid)
     if not Themes.canEquip(theme,p.contractsDone,theme=="dorada") then return nil end -- preference only; server rechecks ownership before applying
     if p.carry~=nil and not int(p.carry,0,99) then return nil end
     copy.carry=p.carry or 0
+    if p.gardenTool~=nil and not int(p.gardenTool,0,#P.gardenTools) then return nil end
+    copy.gardenTool=p.gardenTool or 0
     copy.theme=theme
     local rank=p.prestige;if rank==nil then rank=0 end
     local start=p.cycleStart;if start==nil then start=0 end

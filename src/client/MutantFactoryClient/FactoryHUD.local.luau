@@ -466,10 +466,41 @@ local function openRanks()
     end
     rankList=scroller(body,UDim2.fromScale(.02,.29),UDim2.fromScale(.96,.69));refreshRanks()
 end
+local gardenRows={}
+local function refreshGarden()
+    if mode~="gardenShop" or not state then return end
+    local n=state.gardenTool
+    local tool=Progress.gardenTools[n]
+    body.Current.Text=tool.name.." · x2 "..tool.double.."%  /  x3 "..tool.triple.."%     |     "..formatNumber(state.coins).." M"
+    for i,b in gardenRows do
+        local t=Progress.gardenTools[i]
+        local canBuy=i==n+1 and state.coins>=t.price
+        enabled(b,canBuy)
+        b.Text=if i==n then "EQUIPADA" elseif i<n then "OBTENIDA" elseif i>n+1 then "NIVEL "..(i-1).." PRIMERO" elseif canBuy then "COMPRAR" else "FALTAN "..formatNumber(t.price-state.coins).." M"
+    end
+end
+local function openGarden()
+    if not state then return end
+    openPanel("gardenShop","Brote · Cultivo")
+    gardenRows={}
+    centered(scaled(label(body,"Current","",UDim2.fromScale(.01,0),UDim2.fromScale(.98,.12),16,colors.lime,true),9,16))
+    for i,t in ipairs(Progress.gardenTools) do
+        local f=frame(body,"Tool"..i,UDim2.fromScale(.01,.13+(i-1)*.245),UDim2.fromScale(.98,.225),colors.panel)
+        local color=({colors.orange,colors.teal,Color3.fromRGB(208,166,255)})[i]
+        frame(f,"Stripe",UDim2.fromScale(.01,.1),UDim2.fromScale(.012,.8),color)
+        scaled(label(f,"Tool",t.name.." · "..formatNumber(t.price).." M",UDim2.fromScale(.05,.05),UDim2.fromScale(.62,.46),17,color,true),9,18)
+        scaled(label(f,"Odds","x1  "..(100-t.double-t.triple).."%     x2  "..t.double.."%     x3  "..t.triple.."%",UDim2.fromScale(.05,.51),UDim2.fromScale(.62,.4),14,colors.white,true),9,15)
+        gardenRows[i]=scaled(button(f,"Buy","",UDim2.fromScale(.69,.18),UDim2.fromScale(.29,.64),colors.lime,function()
+            if state.gardenTool+1==i and state.coins>=t.price then action:FireServer("buyTool",i) end
+        end),8,14)
+    end
+    centered(scaled(label(body,"Help","Mejora permanente para ambos cultivos. Se aplica la última herramienta. Capacidad de 12 por alimento.",UDim2.fromScale(.02,.865),UDim2.fromScale(.96,.13),13,colors.muted,true),8,14))
+    refreshGarden()
+end
 local function openPortal()
     openPanel("portal","Red de transporte")
     scaled(label(body,"Hint","Traslado gratuito. Deposita las piezas que transportas antes de viajar.",UDim2.fromScale(.02,0),UDim2.fromScale(.96,.15),14,colors.muted,true),10,15)
-    for i,d in {{"lab","Mi laboratorio"},{"market","Transportador central"},{"garden","Huerto y reactor"},{"bio","Biocultivo · Rango 1"},{"gene","Genética · Rango 3"}} do
+    for i,d in {{"lab","Mi laboratorio"},{"market","Banda de mi parcela"},{"garden","Mi huerto"},{"stand","Brote · Herramientas"},{"reactor","Reactor comunitario"}} do
         local b=button(body,"Portal"..i,d[2],UDim2.fromScale(.02,.17+(i-1)*.165),UDim2.fromScale(.96,.145),colors.teal,function() action:FireServer("portal",d[1]);close() end);scaled(b,12,20)
     end
 end
@@ -536,7 +567,7 @@ local function openNav()
 end
 local mobileNav=button(gui,"OpenConsole","CONSOLA",UDim2.fromOffset(12,166),UDim2.fromOffset(145,40),colors.teal,openNav)
 local function refreshExtras()
-    refreshUpgrades();refreshRewards();refreshInventory();refreshRanks()
+    refreshGarden();refreshUpgrades();refreshRewards();refreshInventory();refreshRanks()
     local gifts=navDock:FindFirstChild("NavRegalos")
     if gifts and state then gifts.Glyph.Text=if state.dailyReady then "!" else "" end
 end
@@ -602,7 +633,7 @@ local function refresh(s)
     if chosenFood=="practice" and s.contract==0 then selectFood("practice") end;redrawCatalog();refreshThemes();refreshExtras()
 end
 update.OnClientEvent:Connect(function(kind,data)
-    if kind=="worldTop" then renderGlobal(data) elseif kind=="state" then refresh(data) elseif kind=="market" then marketData=data;redrawCatalog();redrawReactor();if data.reactor then local b=navDock:FindFirstChild("NavReactor");if b then b.Glyph.Text=if data.reactor.boost>1 then "x"..data.reactor.boost else "" end end elseif kind=="message" then message(data) elseif kind=="openAssembly" then openAssembly() elseif kind=="openReactor" then openReactor() end
+    if kind=="shopGarden" then openGarden() elseif kind=="worldTop" then renderGlobal(data) elseif kind=="state" then refresh(data) elseif kind=="market" then marketData=data;redrawCatalog();redrawReactor();if data.reactor then local b=navDock:FindFirstChild("NavReactor");if b then b.Glyph.Text=if data.reactor.boost>1 then "x"..data.reactor.boost else "" end end elseif kind=="message" then message(data) elseif kind=="openAssembly" then openAssembly() elseif kind=="openReactor" then openReactor() end
 end)
 action:FireServer("refresh")
 print("MF_PROTOTYPE_CLIENT_READY")

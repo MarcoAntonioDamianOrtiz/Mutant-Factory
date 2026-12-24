@@ -23,19 +23,19 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.7.0)
+## Prueba rápida: prototipo (base de versionado 0.8.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
 2. En COBRAR, recoge la producción. En el transportador, compra una oferta visible con M; tendrás una carga reservada. Deposítala en DEPOSITO para poder usarla. Cambiar piezas cuesta 25 M.
 3. Abre INDICE para hojear el libro de las 28 piezas: cuatro por rareza, siluetas oscuras si no las has encontrado, vista 3D y produccion al descubrirlas. Las piezas iniciales cuentan como encontradas. El transportador y el ensamblaje muestran las 28 piezas con sus siluetas originales. Las mallas originales GLB importadas y verificadas ya se usan en las vistas del libro, transportador y mutantes; el arte nativo se conserva como respaldo. El balance sigue siendo experimental.
-4. Selecciona Chile, apunta con la cruz al propio mutante y pulsa LANZAR; repite Chile y después Baya para descubrir Inferno. Un fallo no consume el alimento. Cosecha ambos alimentos en el huerto.
+4. Selecciona Chile, apunta con la cruz al propio mutante y pulsa LANZAR; repite Chile y después Baya para descubrir Inferno. Un fallo no consume el alimento. Cosecha ambos alimentos en el huerto de tu parcela.
 5. Acepta el CONTRATO de tu parcela y acierta tres lanzamientos de Practica, que no consumen ingredientes de receta. Cobra 60 M y puedes aceptar otro.
 6. Abre REACTOR por el botón o el reactor físico junto al huerto: cada contrato completado aporta 1 punto y el primer descubrimiento 2. Vota x2 (12 puntos), x3 (24) o x4 (40). La mayoría activa el multiplicador de pesos de rarezas durante 5 minutos; después hay 10 minutos de enfriamiento. Los relojes de garantías permanecen independientes. No requiere Robux.
 
 El mapa está construido reproduciblemente por `World.luau` y se genera de nuevo al iniciar el servidor; la geometría de edición es una vista generada para revisar el diseño. Las máquinas tienen anclas de juego independientes del arte original, definido por WorldArtData y WorldArt. Las plantillas importadas y verificadas pueden sustituir la representación nativa; editar únicamente una copia visual generada no modifica el generador. El archivo `.rbxl` local se mantiene fuera de Git; para reconstruir desde Git, crear las tres raíces de Script Sync descritas arriba y sincronizar los scripts antes de Play.
 
-**Suite de reglas:** en una sesión Play abrir la barra de comandos del servidor o ejecutar con MCP en el DataModel Server: `print(game:GetService("HttpService"):JSONEncode(require(game.ServerScriptService.MutantFactoryServer.PrototypeTests)()))`. Debe devolver 37/37, sin errores. Usar una sesión nueva al cambiar módulos porque `require` cachea resultados.
+**Suite de reglas:** en una sesión Play abrir la barra de comandos del servidor o ejecutar con MCP en el DataModel Server: `print(game:GetService("HttpService"):JSONEncode(require(game.ServerScriptService.MutantFactoryServer.PrototypeTests)()))`. Debe devolver 40/40, sin errores. Usar una sesión nueva al cambiar módulos porque `require` cachea resultados.
 
 ## Arte modular original
 
@@ -77,8 +77,18 @@ Consulta Archivo y completa seis contratos. Acércate al disco luminoso de tu pa
 
 ## Evolución científica v0.7.0
 
-Las seis parcelas de 48 x 48 tienen centros separados 120 studs en ambos ejes. La distancia mínima entre bordes es 72 studs. La plataforma mide 184 x 304. Los portales llevan a las estaciones de Biocultivo (rango 1, chile) y Genética (rango 3, baya). Las terminales permiten cultivar hasta tres alimentos cada dos segundos respetando la capacidad.
+En v0.7.0 las seis parcelas de 48 x 48 tienen centros separados 120 studs en ambos ejes. La distancia mínima entre bordes es 72 studs. La plataforma mide 184 x 304. Los portales llevan a las estaciones de Biocultivo (rango 1, chile) y Genética (rango 3, baya). Las terminales permiten cultivar hasta tres alimentos cada dos segundos respetando la capacidad.
 
 En Mejoras, abre Evolución y confirma el gasto. Los costes son 2500, 12000, 45000, 160000 y 500000 M. Se requieren 2, 3, 5, 8 y 12 contratos en el rango correspondiente. El ascenso reinicia el contador del rango y conserva contratos históricos, saldo sobrante, banco, mejoras, mutante, índice y laboratorio. Los bonos de rango 10/20/35/50/75% se sustituyen y se suman a la calibración y al laboratorio sobre la base.
 
 Top global muestra los diez máximos por contratos en MFContracts_v1. Solo recibe totales de perfiles guardados y usa caché de 60 s. En Studio se desactiva la conexión real. Validación local de 37 reglas, distancias de las 15 parejas, bloqueo por requisitos, navegación al ranking y portal de Biocultivo. Faltan las pruebas con cuentas simultáneas y almacenamiento real.
+
+## Huertos privados y línea industrial v0.8.0
+
+Ocho parcelas de 48 x 48 en dos filas de cuatro. Centro de cada fila en X ±60, con Z -180, -60, 60 y 180. Los 72 studs entre bordes se conservan. Antes de abrir al público, ajustar la capacidad de la experiencia a ocho jugadores. Studio indicó 30 y el asignador admite ocho parcelas.
+
+El huerto común y las dos estaciones públicas de cosecha de v0.7.0 se sustituyen por chile y baya en cada laboratorio. Solo el propietario puede cosechar. El rango 1 da tres chiles base y el 3 da tres bayas base. Tope de 12 por alimento. Los portales llevan a la parcela, la banda a su altura, el propio huerto, Brote y el reactor.
+
+Brote vende mejoras permanentes por niveles. Las probabilidades x1/x2/x3 son 88/10/2 de inicio, 75/20/5 con regadera (250 M), 58/32/10 con pulverizador (1200 M) y 35/45/20 con lámpara (5000 M). Solo cuenta la última herramienta. El servidor comprueba saldo, distancia al puesto y nivel. La banda recorre Z -216 a 216 y conserva los siete carriles, las garantías y la compra exclusiva de cada oferta.
+
+Pruebas Play: 40/40, compra de regadera por 250 M, cosecha propia, rechazo de cosecha ajena y observación de ofertas en tránsito en ambos extremos. Pendiente probar con ocho cuentas y guardado en vivo.

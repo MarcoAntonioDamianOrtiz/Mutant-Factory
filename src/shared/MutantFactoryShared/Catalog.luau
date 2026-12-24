@@ -16,6 +16,6 @@ local rates={1,2,3,4,5,6,8,10,12,15,18,22,26,32,40,50,65,75,90,100,130,165,205,2
 C.parts={}
 for i,name in names do C.parts[i]=table.freeze({index=i,id=string.format("p%02d",i),name=name,slot=C.slots[(i-1)%4+1],slotIndex=(i-1)%4+1,tier=math.ceil(i/4),price=prices[i],rate=rates[i]}) end
 for _,t in C.tiers do table.freeze(t) end
-C.config=table.freeze({startCoins=100,capacity=40,assemblyCost=25,exposure=24,cadence=4,bankSeconds=600,foodLimit=12,discoveryReward=100,contractReward=60,plots=6})
+C.config=table.freeze({startCoins=100,capacity=40,assemblyCost=25,exposure=72,beltEnd=216,cadence=4,bankSeconds=600,foodLimit=12,discoveryReward=100,contractReward=60,plots=8})
 table.freeze(C.tiers); table.freeze(C.parts); table.freeze(C.slots)
 return table.freeze(C)

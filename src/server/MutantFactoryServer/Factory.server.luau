@@ -66,7 +66,7 @@ local function state(player)
     S.settle(p,time());syncStats(player,p);local units={};local pending=0
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
-    return {prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function publish(player)
     local data=state(player);if data then
@@ -116,19 +116,25 @@ for i=1,#world.labs do
     station(i,"collect","Cobrar","Mutacoins",function(player,p) local n=S.collect(p,time());notify(player,"+"..n.." M cobrados") end)
     station(i,"contract","Aceptar","Demostracion Inferno",function(player,p) if S.acceptContract(p) then notify(player,"Contrato activo: 3 aciertos de practica") else notify(player,"Primero descubre Inferno o termina el contrato actual") end end)
 end
-for i,terminal in world.research do
-    W.prompt(terminal,"Cultivar","Investigación").Triggered:Connect(function(player)
-        local p=active[player]
-        if not p or not store:valid(player.UserId) or not near(player,terminal,12) or not allow(player,"research"..i,2) then return end
-        local _,msg=S.research(p,i);notify(player,msg);publish(player)
-    end)
+local harvestRng=Random.new()
+for i,lab in world.labs do
+    for food,bed in lab.crops do
+        local prompt=W.prompt(bed,"Cosechar",if food=="chile" then "Chile Boom" else "Baya Chispa")
+        prompt.MaxActivationDistance=7
+        prompt.Triggered:Connect(function(player)
+            local p=active[player]
+            if not p or not store:valid(player.UserId) or not near(player,bed,9) or not allow(player,"pick-"..food,1.5) then return end
+            if plots:get(player.UserId)~=i then notify(player,"Usa el huerto de tu parcela");return end
+            local _,msg=S.pick(p,food,lab.model:GetAttribute("OwnerUserId"),harvestRng:NextInteger(1,100))
+            notify(player,msg);publish(player)
+        end)
+    end
 end
-for name,part in world.crops do
-    W.prompt(part,"Cosechar",if name=="chile" then "Chile Boom" else "Baya Chispa").Triggered:Connect(function(player)
-        local p=active[player];if not p or not near(player,part,12) or not allow(player,"harvest-"..name,1.2) then return end
-        local ok=S.harvest(p,name);notify(player,if ok then "Alimento recolectado" else "Almacen de alimento lleno");publish(player)
-    end)
-end
+W.prompt(world.counter,"Ver herramientas","Brote").Triggered:Connect(function(player)
+    if active[player] and near(player,world.counter,12) and allow(player,"stand",.4) then
+        update:FireClient(player,"shopGarden")
+    end
+end)
 W.prompt(world.reactor,"Abrir","Reactor comunitario").Triggered:Connect(function(player)
     if active[player] and near(player,world.reactor,12) and allow(player,"reactorStation",.45) then update:FireClient(player,"openReactor") end
 end)
@@ -208,15 +214,15 @@ end)
 local lastLane={};for i=1,7 do lastLane[i]=-math.huge end
 local function spawnOffer(offer)
     local lane=1;for i=2,7 do if lastLane[i]<lastLane[lane] then lane=i end end;lastLane[lane]=time()
-    local d=offer.part;local tint=Catalog.tiers[d.tier].color;local pos=Vector3.new((lane-4)*4.7,2.55,-35)
+    local d=offer.part;local tint=Catalog.tiers[d.tier].color;local pos=Vector3.new((lane-4)*4.7,2.55,-Catalog.config.beltEnd)
     local part=W.part(world.offers,"Offer"..offer.id,pos,Vector3.new(2.6,2.6,2.6),tint);part.CanCollide=false;part.CanTouch=false;part.CanQuery=false;part.Transparency=1;part.CastShadow=false
     part:SetAttribute("OfferId",offer.id);part:SetAttribute("PartIndex",d.index)
     CollectionService:AddTag(part,"MFMovingOffer")
     local title,detail=W.label(part,"#"..d.index.." "..d.name,Catalog.tiers[d.tier].name.." | "..d.price.." M | +"..d.rate.."/s",tint)
-    title.Parent.Parent.Size=UDim2.fromOffset(180,62);title.Parent.Parent.MaxDistance=35
+    title.Parent.Parent.Size=UDim2.fromOffset(180,62);title.Parent.Parent.MaxDistance=26
     local prompt=W.prompt(part,"Comprar "..d.price.." M",d.name);prompt.MaxActivationDistance=9
     offerParts[offer.id]=part
-    local tween=TweenService:Create(part,TweenInfo.new(Catalog.config.exposure,Enum.EasingStyle.Linear),{Position=Vector3.new(pos.X,pos.Y,35)});tween:Play()
+    local tween=TweenService:Create(part,TweenInfo.new(Catalog.config.exposure,Enum.EasingStyle.Linear),{Position=Vector3.new(pos.X,pos.Y,Catalog.config.beltEnd)});tween:Play()
     local function remove() if offerParts[offer.id] then offerParts[offer.id]=nil;tween:Cancel();part:Destroy() end end
     prompt.Triggered:Connect(function(player)
         local p=active[player];if not p or not offerParts[offer.id] or not near(player,part,11) or not allow(player,"buy",.35) then return end
@@ -233,7 +239,11 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
     local p=active[player];if not p or type(kind)~="string" or #kind>24 or not allow(player,"remote",.15) then return end
     local index=plots:get(player.UserId);local lab=index and world.labs[index];if not lab then return end
     if kind=="refresh" then publish(player);return end
-    if kind=="evolve" then
+    if kind=="buyTool" then
+        if not store:valid(player.UserId) or not allow(player,"tool",.5) then return end
+        if not near(player,world.counter,12) then notify(player,"Acércate al puesto de Brote");return end
+        local _,msg=S.buyTool(p,a);notify(player,msg);publish(player)
+    elseif kind=="evolve" then
         if not store:valid(player.UserId) or not allow(player,"evolve",1) then return end
         local ok,msg=S.evolve(p,a,time());notify(player,msg);publish(player)
         if ok then update:FireClient(player,"evolved") end
@@ -262,8 +272,12 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         if not rootOf(player) then return end
         -- Only fixed positions; no client-supplied coordinates. Keep pending load meaningful.
         for _,u in p.units do if u.status=="pending" then notify(player,"Deposita primero tu carga");return end end
-        local target=if a=="lab" then lab.spawn elseif a=="market" then Vector3.new(10,4,-43) elseif a=="garden" then Vector3.new(0,4,40) elseif a=="bio" then world.research[1].Position+Vector3.new(0,3,-5) elseif a=="gene" then world.research[2].Position+Vector3.new(0,3,-5) else nil
-        if target then player.Character:PivotTo(CFrame.new(target));notify(player,"Traslado completado") end
+        local target=if a=="lab" then lab.spawn
+            elseif a=="market" then Vector3.new(math.sign(lab.floor.Position.X)*15,4,lab.floor.Position.Z)
+            elseif a=="garden" then lab.garden
+            elseif a=="stand" then world.counter.Position+Vector3.new(0,3,-6)
+            elseif a=="reactor" then world.reactor.Position+Vector3.new(0,3,-6) else nil
+        if target then player.Character:PivotTo(if a=="stand" then CFrame.lookAt(target,target+Vector3.zAxis) else CFrame.new(target));notify(player,"Traslado completado") end
     elseif kind=="equipTheme" then
         if not allow(player,"equipTheme",.5) then return end
         if a=="dorada" then

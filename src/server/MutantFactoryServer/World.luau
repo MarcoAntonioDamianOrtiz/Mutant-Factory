@@ -1,4 +1,5 @@
 local W={}
+local config=require(game.ReplicatedStorage.MutantFactoryShared.Catalog).config
 local Gallery=require(script.Parent.Gallery)
 local Art=require(game:GetService("ReplicatedStorage"):WaitForChild("MutantFactoryShared"):WaitForChild("WorldArt"))
 local teal=Color3.fromRGB(31,198,181); local dark=Color3.fromRGB(36,53,68); local metal=Color3.fromRGB(84,112,132); local pale=Color3.fromRGB(213,231,225); local orange=Color3.fromRGB(255,173,68); local lime=Color3.fromRGB(174,241,96)
@@ -36,30 +37,51 @@ function W.build()
         local p=part(name,pos,size,color,mat,parent);p.CanCollide=false;p.CanTouch=false;p.CanQuery=false
         if shape then p.Shape=shape end;if rotation then p.CFrame*=rotation end;return p
     end
-    part("Foundation",Vector3.new(0,.15,0),Vector3.new(184,.3,304),pale)
-    part("Avenue",Vector3.new(0,.36,0),Vector3.new(44,.2,296),metal)
-    local belt=part("Conveyor",Vector3.new(0,.75,0),Vector3.new(35,.7,76),dark)
-    for i=1,7 do local x=(i-4)*4.7;part("Lane",Vector3.new(x,1.12,0),Vector3.new(4.15,.12,75),i%2==0 and Color3.fromRGB(72,97,109) or Color3.fromRGB(52,76,89)) end
-    for _,x in {-18.2,18.2} do part("BeltEdge",Vector3.new(x,.95,0),Vector3.new(.65,1.1,77),orange) end
+    part("Foundation",Vector3.new(0,.15,0),Vector3.new(184,.3,464),pale)
+    part("Avenue",Vector3.new(0,.36,0),Vector3.new(44,.2,448),metal)
+    local belt=part("Conveyor",Vector3.new(0,.75,0),Vector3.new(35,.7,440),dark)
+    for i=1,7 do local x=(i-4)*4.7;part("Lane",Vector3.new(x,1.12,0),Vector3.new(4.15,.12,440),i%2==0 and Color3.fromRGB(72,97,109) or Color3.fromRGB(52,76,89)) end
+    for _,x in {-18.2,18.2} do part("BeltEdge",Vector3.new(x,.95,0),Vector3.new(.65,1.1,440),orange) end
     -- Industrial toy track: inset bands, guide lights and end-cap rollers.
     for _,x in {-17.6,17.6} do
-        deco(root,"GuideLight",Vector3.new(x,1.55,0),Vector3.new(.22,.18,74),teal,Enum.Material.Neon)
-        for z=-32,32,8 do deco(root,"HazardStripe",Vector3.new(x,1.48,z),Vector3.new(1,.12,1.2),dark,Enum.Material.SmoothPlastic) end
+        deco(root,"GuideLight",Vector3.new(x,1.55,0),Vector3.new(.22,.18,440),teal,Enum.Material.Neon)
+        for z=-216,216,8 do deco(root,"HazardStripe",Vector3.new(x,1.48,z),Vector3.new(1,.12,1.2),dark,Enum.Material.SmoothPlastic) end
     end
-    for _,z in {-37.6,37.6} do deco(root,"Roller",Vector3.new(0,.95,z),Vector3.new(34,.8,.8),metal,Enum.Material.Metal,Enum.PartType.Cylinder) end
-    local entry=part("Entry",Vector3.new(0,1,-45),Vector3.new(35,1,4),teal);W.label(entry,"MUTANT FACTORY","TRANSPORTADOR // compra visible",lime)
-    local exit=part("Exit",Vector3.new(0,1,42),Vector3.new(35,1,4),teal);W.label(exit,"HUERTO","Cosecha y experimenta",lime)
-    Art.place(root,"ConveyorGate",CFrame.new(0,0,-39.5))
+    for _,z in {-219,219} do deco(root,"Roller",Vector3.new(0,.95,z),Vector3.new(34,.8,.8),metal,Enum.Material.Metal,Enum.PartType.Cylinder) end
+    for _,dir in {-1,1} do
+        local tunnel=Instance.new("Model");tunnel.Name=if dir<0 then "Fabricator" else "Recycler";tunnel.Parent=root
+        local tint=if dir<0 then teal else orange
+        part("Roof",Vector3.new(0,13,dir*214),Vector3.new(41,2,22),dark,Enum.Material.Metal,tunnel)
+        part("Depth",Vector3.new(0,6.5,dir*224),Vector3.new(40,13,1),Color3.fromRGB(7,13,25),nil,tunnel)
+        for _,x in {-19,19} do
+            part("Liner",Vector3.new(x,6.4,dir*214),Vector3.new(2,12,22),dark,Enum.Material.Metal,tunnel)
+        end
+        for j=0,3 do
+            local z=dir*(203+j*5)
+            for _,x in {-17.85,17.85} do
+                deco(tunnel,"Light",Vector3.new(x,6.5,z),Vector3.new(.42,11,.54),tint,Enum.Material.Neon)
+            end
+            deco(tunnel,"Light",Vector3.new(0,11.9,z),Vector3.new(36,.38,.54),tint,Enum.Material.Neon)
+        end
+        local board=part("Header",Vector3.new(0,13,dir*202),Vector3.new(21,3,.7),dark,nil,tunnel)
+        local t=W.label(board,if dir<0 then "FUNDICIÓN" else "RECICLAJE",if dir<0 then "Salida de piezas" else "Fin del recorrido",tint)
+        t.Parent.Parent.MaxDistance=95
+    end
+    for z=-192,192,24 do
+        for _,dir in {-1,1} do
+            deco(root,"Direction",Vector3.new(dir*.85,1.21,z),Vector3.new(2.5,.05,.38),orange,Enum.Material.Neon,nil,CFrame.Angles(0,dir*.65,0))
+        end
+    end
     -- Two distinct traffic zones: the central belt and private lab walkways.
     for _,x in {-23,23} do
-        part("Walkway",Vector3.new(x,.48,0),Vector3.new(6,.16,294),pale)
-        for z=-142,142,12 do
+        part("Walkway",Vector3.new(x,.48,0),Vector3.new(6,.16,440),pale)
+        for z=-216,216,12 do
             deco(root,"WalkwayMarker",Vector3.new(x,.58,z),Vector3.new(.34,.06,2.7),teal,Enum.Material.Neon)
         end
     end
     local labs={}
-    for i=1,6 do
-        local side=if i<=3 then -1 else 1; local z=((i-1)%3-1)*120; local center=Vector3.new(side*60,0,z)
+    for i=1,config.plots do
+        local side=if i<=4 then -1 else 1; local z=((i-1)%4-1.5)*120; local center=Vector3.new(side*60,0,z)
         local path=part("LabAccess",Vector3.new(side*30,.56,z),Vector3.new(12,.22,14),dark)
         for _,edge in {-6,6} do
             deco(root,"AccessGuide",path.Position+Vector3.new(0,.15,edge),Vector3.new(12,.12,.27),teal,Enum.Material.Neon)
@@ -129,51 +151,57 @@ function W.build()
             shell:ScaleTo(shell:GetScale()*1.32)
         end
         labs[i]={model=f,floor=floor,sign=nameLabel,signDetail=detailLabel,assembly=assemble,deposit=deposit,machine=machine,collect=collect,contract=contract,balance=balance,spawn=center+Vector3.new(-side*11,4,0),creaturePosition=center+Vector3.new(side*10,2.38,0)}
+        local lab=labs[i]
+        lab.crops={}
+        for k,food in {"chile","baya"} do
+            local x=if k==1 then -7 else 4
+            local bed=lp(food,x,1.45,-19,Vector3.new(9,1,5),Color3.fromRGB(98,68,58))
+            local tint=if k==1 then orange else lime
+            for n=-1,1 do
+                Art.place(f,if k==1 then "ChilePlant" else "BerryPlant",CFrame.new(bed.Position+Vector3.new(n*2.75,.5,0)))
+            end
+            for _,j in {-1,1} do
+                trim("BedRim",x,1.95,-19+j*2.43,Vector3.new(9.2,.32,.28),tint,Enum.Material.Neon)
+            end
+            lab.crops[food]=bed
+        end
+        lab.garden=center+Vector3.new(0,4,-14)
         Gallery.build(labs[i],side,center)
         W.applyTheme(labs[i],"industrial")
     end
-    local stations={}
-    for i,z in {-60,60} do
-        local x=if i==1 then -56 else 56
-        local color=if i==1 then lime else Color3.fromRGB(191,145,255)
-        local site=Instance.new("Model");site.Name="Research"..i;site.Parent=root
-        local function disc(y,d,h,c,mat)
-            return deco(site,"Ring",Vector3.new(x,y,z),Vector3.new(h,d,d),c,mat,Enum.PartType.Cylinder,CFrame.Angles(0,0,math.pi/2))
-        end
-        disc(.36,32,.1,dark,Enum.Material.Metal)
-        disc(.43,30,.1,color,Enum.Material.Neon)
-        disc(.5,29,.1,metal,Enum.Material.Metal)
-        for j=0,7 do
-            local angle=j*math.pi/4
-            local pos=Vector3.new(x+12*math.cos(angle),0,z+12*math.sin(angle))
-            deco(site,"Beacon",pos+Vector3.new(0,2,0),Vector3.new(1,3,1),dark)
-            deco(site,"Signal",pos+Vector3.new(0,4,0),Vector3.new(.7,1,.7),color,Enum.Material.Neon)
-        end
-        Art.place(site,if i==1 then "GenePod" else "HelixBeacon",CFrame.new(x,.56,z))
-        local console=part("Terminal",Vector3.new(x,1.65,z-5),Vector3.new(4,2.3,2),dark,Enum.Material.Metal,site)
-        deco(site,"Screen",console.Position+Vector3.new(0,1.2,0),Vector3.new(3.7,.2,1.8),color,Enum.Material.Neon)
-        W.label(console,if i==1 then "BIOCULTIVO" else "GENÉTICA",if i==1 then "Rango 1 · Chile" else "Rango 3 · Baya",color)
-        stations[i]=console
+    local stand=Instance.new("Model");stand.Name="Brote";stand.Parent=root
+    local function shop(n,x,y,z,w,h,d,c,mat,shape)
+        return deco(stand,n,Vector3.new(-45+x,y,z),Vector3.new(w,h,d),c,mat,shape)
     end
-    local crops={}
-    for index,name in {"chile","baya"} do
-        local x=if index==1 then -10 else 10;local soil=part(name,Vector3.new(x,.8,57),Vector3.new(15,1,14),Color3.fromRGB(107,82,58)); W.label(soil,if name=="chile" then "CHILE BOOM" else "BAYA CHISPA","Cosechar alimento",if name=="chile" then orange else lime)
-        for a=1,3 do for b=1,2 do
-            local pos=Vector3.new(x+(a-2)*4,1.31,53+b*3)
-            Art.place(root,if name=="chile" then "ChilePlant" else "BerryPlant",CFrame.new(pos))
-        end end
-        for _,dx in {-7.3,7.3} do deco(root,"PlanterRim",Vector3.new(x+dx,1.25,57),Vector3.new(.38,.65,14),metal,Enum.Material.SmoothPlastic) end
-        crops[name]=soil
+    local counter=part("Counter",Vector3.new(-45,1.7,-3),Vector3.new(13,2.8,2.6),dark,Enum.Material.Metal,stand)
+    shop("Edge",0,3.17,-3,13.5,.22,3,lime,Enum.Material.Neon)
+    for _,x in {-6,6} do shop("Post",x,4,0,.65,8,.65,metal) end
+    for j=-4,4 do
+        local color=if j%2==0 then teal else pale
+        shop("Canopy",j*1.55,8.65,-1,1.55,.55,9,color)
+        shop("Fringe",j*1.55,8.1,-5.25,1.55,.95,.48,color)
     end
-    local reactor=part("Reactor",Vector3.new(0,1.65,49),Vector3.new(2.6,3.8,3.8),dark,Enum.Material.Metal)
+    local ball=Enum.PartType.Ball
+    shop("Apron",0,3.3,0,3.2,3,2.4,teal,nil,ball)
+    shop("Head",0,5.55,-.4,4,3.3,3.2,lime,nil,ball)
+    shop("Visor",0,5.55,-1.86,3.1,1.62,.72,dark,nil,ball)
+    for _,k in {-1,1} do
+        shop("Eye",k*.65,5.58,-2.23,.32,.6,.2,teal,Enum.Material.Neon,ball)
+        shop("Leaf",k*.65,7.42,-.4,1.9,.64,.86,teal,nil,ball).CFrame*=CFrame.Angles(0,0,k*.55)
+        shop("Glove",k*1.8,3.72,-2,1.12,1.12,1.12,lime,nil,ball)
+        Art.place(stand,if k<0 then "ChilePlant" else "BerryPlant",CFrame.new(-45+k*4.6,3.3,-3))
+    end
+    local tag=W.label(counter,"BROTE","Herramientas de cultivo",lime)
+    tag.Parent.Parent.StudsOffset=Vector3.new(0,9,0)
+    local reactor=part("Reactor",Vector3.new(45,1.65,0),Vector3.new(2.6,3.8,3.8),dark,Enum.Material.Metal)
     reactor.Shape=Enum.PartType.Cylinder;reactor.CFrame*=CFrame.Angles(0,0,math.pi/2)
     reactor.Transparency=1;reactor.CastShadow=false
-    Art.place(root,"Reactor",CFrame.new(0,0,49))
-    local core=deco(root,"ReactorLabelAnchor",Vector3.new(0,3.95,49),Vector3.new(.1,.1,.1),lime,Enum.Material.SmoothPlastic)
+    Art.place(root,"Reactor",CFrame.new(45,0,0))
+    local core=deco(root,"ReactorLabelAnchor",Vector3.new(45,3.95,0),Vector3.new(.1,.1,.1),lime,Enum.Material.SmoothPlastic)
     core.Transparency=1
     W.label(core,"REACTOR","Suerte comunitaria",lime)
-    local spawn=workspace:FindFirstChildOfClass("SpawnLocation"); if spawn then spawn.Position=Vector3.new(0,1,-57);spawn.Size=Vector3.new(9,1,9);spawn.Color=teal;spawn.Material=Enum.Material.SmoothPlastic end
+    local spawn=workspace:FindFirstChildOfClass("SpawnLocation"); if spawn then spawn.Position=Vector3.new(-28,1,0);spawn.Size=Vector3.new(9,1,9);spawn.Color=teal;spawn.Material=Enum.Material.SmoothPlastic end
     local offers=Instance.new("Folder");offers.Name="Offers";offers.Parent=root
-    return {root=root,research=stations,labs=labs,crops=crops,offers=offers,belt=belt,reactor=reactor,reactorCore=core}
+    return {root=root,counter=counter,labs=labs,offers=offers,belt=belt,reactor=reactor,reactorCore=core}
 end
 return W

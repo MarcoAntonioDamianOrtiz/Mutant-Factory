@@ -2,6 +2,14 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.8.0
+
+- Ocho parcelas de 48 x 48 con 72 studs libres entre vecinas y huertos privados.
+- Brote vende tres herramientas permanentes por Mutacoins. La tienda indica las probabilidades de cosecha normal, doble y triple.
+- Biocultivo y Genética aumentan la cosecha base en casa al alcanzar los rangos 1 y 3.
+- Transportador de 440 studs entre los túneles de Fundición y Reciclaje. Cada pieza sin vender recorre 432 studs en 72 segundos.
+- Nuevos destinos de portal. 40 pruebas superadas.
+
 ## 0.7.0
 
 - 72 studs libres entre parcelas vecinas de 48 x 48 y nuevos accesos iluminados.
