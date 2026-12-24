@@ -298,10 +298,42 @@ local function refreshUpgrades()
         enabled(r.buy,cost~=nil and state.coins>=cost)
     end
 end
+local function openEvolution()
+    if not state then return end
+    openPanel("evolution","Evolución científica")
+    local level=state.prestige or 0
+    local current=Progress.rank(state)
+    local nextRank=Progress.ranks[level+1]
+    local card=frame(body,"Research",UDim2.fromScale(.01,.015),UDim2.fromScale(.98,.35),colors.panel)
+    centered(scaled(label(card,"Rank","RANGO "..level.."   ·   "..current.name.."   +"..current.bonus.."%",UDim2.fromScale(.03,.03),UDim2.fromScale(.94,.3),16,colors.teal,true),10,18))
+    centered(scaled(label(card,"Next",if nextRank then nextRank.name.."   +"..nextRank.bonus.."% de producción" else "Rango máximo",UDim2.fromScale(.03,.35),UDim2.fromScale(.94,.55),26,colors.lime,true),12,28))
+    if not nextRank then return end
+    local count=state.contractsDone-state.cycleStart
+    local ready=count>=nextRank.contracts and state.coins>=nextRank.cost
+    local line=count.."/"..nextRank.contracts.." contratos   ·   "..formatNumber(state.coins).." / "..formatNumber(nextRank.cost).." M"
+    centered(scaled(label(body,"Requirements",line,UDim2.fromScale(.02,.38),UDim2.fromScale(.96,.10),17,colors.white,true),9,18))
+    local track=frame(body,"Progress",UDim2.fromScale(.06,.49),UDim2.fromScale(.88,.025),colors.panel)
+    frame(track,"Fill",UDim2.new(),UDim2.fromScale(math.min(1,count/nextRank.contracts,state.coins/nextRank.cost),1),colors.teal)
+    local info=label(body,"Rules","Solo se reinicia el contador del rango. Conservas piezas, mutante, mejoras, estilos, banco y contratos históricos.",UDim2.fromScale(.035,.54),UDim2.fromScale(.93,.21),15,colors.white,true)
+    centered(scaled(info,9,16))
+    local armed=false
+    local confirm
+    confirm=button(body,"Confirm",if ready then "EVOLUCIONAR" else "FALTAN REQUISITOS",UDim2.fromScale(.02,.79),UDim2.fromScale(.6,.18),if ready then colors.lime else colors.muted,function()
+        if not ready or state.prestige~=level then return end
+        if not armed then
+            armed=true;confirm.Text="CONFIRMAR  −"..formatNumber(nextRank.cost).." M";confirm.BackgroundColor3=colors.orange
+            info.Text="Te quedarán "..formatNumber(state.coins-nextRank.cost).." M. El contador del rango volverá a cero. El resto se conserva."
+        else
+            armed=false;action:FireServer("evolve",level+1);close()
+        end
+    end)
+    scaled(confirm,9,17);confirm.Active=ready
+    scaled(button(body,"Cancel","CANCELAR",UDim2.fromScale(.65,.79),UDim2.fromScale(.33,.18),colors.teal,close),9,16)
+end
 local function openUpgrades()
     if not state then return end
     openPanel("upgrades","Taller de mejoras");upgradeCards={}
-    scaled(label(body,"Hint","Instala mejoras permanentes con Mutacoins ganadas jugando.",UDim2.fromScale(.02,0),UDim2.fromScale(.96,.12),15,colors.muted,true),10,16)
+    scaled(button(body,"Evolution","EVOLUCIÓN   ·   "..Progress.rank(state).name.."  +"..Progress.rank(state).bonus.."%   ›",UDim2.fromScale(.02,0),UDim2.fromScale(.96,.12),colors.orange,openEvolution),10,18)
     for i,id in Progress.upgradeOrder do
         local d=Progress.upgrades[id]
         local row=frame(body,"Upgrade_"..id,UDim2.fromScale(.02,.14+(i-1)*.28),UDim2.fromScale(.96,.25),colors.panel);stroke(row,Color3.fromRGB(66,102,113))
@@ -408,20 +440,37 @@ local function refreshRanks()
         for k,v in vals do scaled(label(line,"Stat"..k,v,UDim2.fromScale(x,.06),UDim2.fromScale(widths[k]-.015,.88),13,if k==5 and C.tiers[r.rarity] then C.tiers[r.rarity].color else colors.white,true),8,14);x+=widths[k] end
     end
 end
+local function renderGlobal(data)
+    if mode~="worldTop" then return end
+    clear()
+    local list=scroller(body,UDim2.fromScale(.01,.15),UDim2.fromScale(.98,.83))
+    local msg=data.message
+    if #data.rows==0 and msg=="" then msg="Aún no hay contratos registrados" end
+    if msg~="" then scaled(label(list,"Status",msg,UDim2.new(),UDim2.new(1,-8,0,55),16,colors.muted,true),10,16) end
+    for i,row in data.rows do
+        local t=label(list,"Player",i..".   "..row.name.."    ·    "..formatNumber(row.total).." contratos",UDim2.new(),UDim2.new(1,-10,0,44),17,if i==1 then colors.orange else colors.white,true)
+        t.LayoutOrder=i;scaled(t,10,17)
+    end
+end
 local function openRanks()
     openPanel("ranks","Clasificacion | Este servidor")
-    local h=frame(body,"Columns",UDim2.fromScale(.02,.005),UDim2.fromScale(.96,.11),colors.panel)
+    scaled(button(body,"WorldTop","TOP GLOBAL   ·   CONTRATOS",UDim2.fromScale(.02,0),UDim2.fromScale(.96,.14),colors.orange,function()
+        openPanel("worldTop","Top global de contratos")
+        renderGlobal({rows={},message="Consultando clasificación…"})
+        action:FireServer("worldTop")
+    end),10,16)
+    local h=frame(body,"Columns",UDim2.fromScale(.02,.16),UDim2.fromScale(.96,.11),colors.panel)
     local x=.015;local widths={.31,.17,.20,.12,.20}
     for k,v in {"PERSONAS","M/s","MUTACOINS","LIBRO","RAREZA"} do
         scaled(label(h,"Heading"..k,v,UDim2.fromScale(x,0),UDim2.fromScale(widths[k]-.015,1),12,colors.teal,true),8,13);x+=widths[k]
     end
-    rankList=scroller(body,UDim2.fromScale(.02,.13),UDim2.fromScale(.96,.85));refreshRanks()
+    rankList=scroller(body,UDim2.fromScale(.02,.29),UDim2.fromScale(.96,.69));refreshRanks()
 end
 local function openPortal()
     openPanel("portal","Red de transporte")
     scaled(label(body,"Hint","Traslado gratuito. Deposita las piezas que transportas antes de viajar.",UDim2.fromScale(.02,0),UDim2.fromScale(.96,.15),14,colors.muted,true),10,15)
-    for i,d in {{"lab","Mi laboratorio"},{"market","Transportador central"},{"garden","Huerto y reactor"}} do
-        local b=button(body,"Portal"..i,d[2],UDim2.fromScale(.02,.17+(i-1)*.26),UDim2.fromScale(.96,.22),colors.teal,function() action:FireServer("portal",d[1]);close() end);scaled(b,12,20)
+    for i,d in {{"lab","Mi laboratorio"},{"market","Transportador central"},{"garden","Huerto y reactor"},{"bio","Biocultivo · Rango 1"},{"gene","Genética · Rango 3"}} do
+        local b=button(body,"Portal"..i,d[2],UDim2.fromScale(.02,.17+(i-1)*.165),UDim2.fromScale(.96,.145),colors.teal,function() action:FireServer("portal",d[1]);close() end);scaled(b,12,20)
     end
 end
 local navItems={
@@ -553,7 +602,7 @@ local function refresh(s)
     if chosenFood=="practice" and s.contract==0 then selectFood("practice") end;redrawCatalog();refreshThemes();refreshExtras()
 end
 update.OnClientEvent:Connect(function(kind,data)
-    if kind=="state" then refresh(data) elseif kind=="market" then marketData=data;redrawCatalog();redrawReactor();if data.reactor then local b=navDock:FindFirstChild("NavReactor");if b then b.Glyph.Text=if data.reactor.boost>1 then "x"..data.reactor.boost else "" end end elseif kind=="message" then message(data) elseif kind=="openAssembly" then openAssembly() elseif kind=="openReactor" then openReactor() end
+    if kind=="worldTop" then renderGlobal(data) elseif kind=="state" then refresh(data) elseif kind=="market" then marketData=data;redrawCatalog();redrawReactor();if data.reactor then local b=navDock:FindFirstChild("NavReactor");if b then b.Glyph.Text=if data.reactor.boost>1 then "x"..data.reactor.boost else "" end end elseif kind=="message" then message(data) elseif kind=="openAssembly" then openAssembly() elseif kind=="openReactor" then openReactor() end
 end)
 action:FireServer("refresh")
 print("MF_PROTOTYPE_CLIENT_READY")

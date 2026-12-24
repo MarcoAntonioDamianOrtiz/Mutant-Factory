@@ -10,7 +10,7 @@ local function addUnit(p,part,status)
     local u={id=tostring(p.userId)..":"..tostring(p.serial),part=part,status=status}; p.units[#p.units+1]=u; return u
 end
 function S.new(userId,now)
-    local p={schema=1,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
+    local p={schema=1,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
     for i=1,4 do addUnit(p,i,"stored") end
     return p
 end
@@ -127,5 +127,25 @@ function S.hit(p,name,practice)
         return true,"Inferno activada"
     end
     return true,"Receta "..p.recipe.."/3"
+end
+function S.evolve(p,target,now)
+    local level=p.prestige or 0
+    local rank=P.ranks[level+1]
+    if not rank or target~=level+1 then return false,"Rango no disponible" end
+    if p.contractsDone-(p.cycleStart or 0)<rank.contracts then return false,"Faltan contratos" end
+    if not S.spend(p,rank.cost) then return false,"Faltan Mutacoins" end
+    S.settle(p,now)
+    p.prestige=target;p.cycleStart=p.contractsDone
+    return true,rank.name.." · +"..rank.bonus.."% de producción"
+end
+function S.research(p,i)
+    if i~=1 and i~=2 then return false,"Terminal desconocida" end
+    local need=if i==1 then 1 else 3
+    if (p.prestige or 0)<need then return false,"Requiere rango "..need end
+    local food=if i==1 then "chile" else "baya"
+    local amount=0
+    for _=1,3 do if S.harvest(p,food) then amount+=1 end end
+    if amount==0 then return false,"Almacén de alimentos lleno" end
+    return true,"+"..amount.." "..food
 end
 return S

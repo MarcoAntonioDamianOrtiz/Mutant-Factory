@@ -2,6 +2,14 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.7.0
+
+- 72 studs libres entre parcelas vecinas de 48 x 48 y nuevos accesos iluminados.
+- Evolución científica en Mejoras. Cinco rangos con confirmación, coste fijo y bonificaciones de producción del 10 al 75%.
+- Biocultivo y Genética con portales, requisitos de rango y cosecha de hasta tres unidades.
+- Top global por contratos completados. El servidor registra el máximo después de guardar el perfil.
+- 37 pruebas de reglas en Studio. Ranking probado con almacenamiento simulado, pendiente de verificación en vivo.
+
 ## 0.6.0
 
 - Fachadas por estilo con puertas automáticas y señales luminosas.

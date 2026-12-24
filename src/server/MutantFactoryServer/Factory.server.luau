@@ -21,6 +21,8 @@ local market=Market.new(time())
 local reactor=Reactor.new()
 -- Studio and unpublished places never access the cloud, even if API access is enabled.
 local backend=if RunService:IsStudio() or game.GameId==0 then ProfileStore.memory() else game:GetService("DataStoreService"):GetDataStore("MutantFactoryProfiles_v1")
+local ordered=if RunService:IsStudio() or game.GameId==0 then nil else game:GetService("DataStoreService"):GetOrderedDataStore("MFContracts_v1")
+local board=require(script.Parent.ContractBoard).new(ordered,function(uid) return Players:GetNameFromUserIdAsync(uid) end,time)
 local store=ProfileStore.new(backend,if game.JobId~="" then game.JobId else "local",os.time)
 local active,cooldowns,creatures,offerParts={},{},{},{}
 local loading,saving,leaving={},{},{};local closing=false
@@ -64,7 +66,7 @@ local function state(player)
     S.settle(p,time());syncStats(player,p);local units={};local pending=0
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
-    return {coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function publish(player)
     local data=state(player);if data then
@@ -113,6 +115,13 @@ for i=1,#world.labs do
     station(i,"deposit","Depositar","Inventario seguro",function(player,p) local n=S.deposit(p);notify(player,if n>0 then n.." pieza(s) protegidas" else "No llevas piezas pendientes") end)
     station(i,"collect","Cobrar","Mutacoins",function(player,p) local n=S.collect(p,time());notify(player,"+"..n.." M cobrados") end)
     station(i,"contract","Aceptar","Demostracion Inferno",function(player,p) if S.acceptContract(p) then notify(player,"Contrato activo: 3 aciertos de practica") else notify(player,"Primero descubre Inferno o termina el contrato actual") end end)
+end
+for i,terminal in world.research do
+    W.prompt(terminal,"Cultivar","Investigación").Triggered:Connect(function(player)
+        local p=active[player]
+        if not p or not store:valid(player.UserId) or not near(player,terminal,12) or not allow(player,"research"..i,2) then return end
+        local _,msg=S.research(p,i);notify(player,msg);publish(player)
+    end)
 end
 for name,part in world.crops do
     W.prompt(part,"Cosechar",if name=="chile" then "Chile Boom" else "Baya Chispa").Triggered:Connect(function(player)
@@ -164,7 +173,7 @@ local function leave(player)
     if p then
         local limit=time()+20;while saving[uid] and time()<limit do task.wait(.1) end
         if not saving[uid] then
-            for attempt=1,3 do local ok,reason=store:save(p,true);if ok then break end;warn("MF final save: "..tostring(reason));if reason~="backend" then break end;if attempt<3 then task.wait(1) end end
+            for attempt=1,3 do local ok,reason=store:save(p,true);if ok then board.record(uid,p.contractsDone);break end;warn("MF final save: "..tostring(reason));if reason~="backend" then break end;if attempt<3 then task.wait(1) end end
         else
             warn("MF final save skipped: autosave still in progress")
         end
@@ -181,7 +190,9 @@ task.spawn(function()
             if not saving[uid] then
                 saving[uid]=true;S.settle(p,time())
                 task.spawn(function()
+                    local score=p.contractsDone
                     local ok,reason=store:save(p,false);saving[uid]=nil
+                    if ok then board.record(uid,score) end
                     if not ok then warn("MF autosave: "..tostring(reason)) end
                     if active[player] and not store:valid(uid) then player:Kick("Conexion de guardado perdida. Intenta mas tarde.") end
                 end)
@@ -222,7 +233,15 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
     local p=active[player];if not p or type(kind)~="string" or #kind>24 or not allow(player,"remote",.15) then return end
     local index=plots:get(player.UserId);local lab=index and world.labs[index];if not lab then return end
     if kind=="refresh" then publish(player);return end
-    if kind=="reactorVote" then
+    if kind=="evolve" then
+        if not store:valid(player.UserId) or not allow(player,"evolve",1) then return end
+        local ok,msg=S.evolve(p,a,time());notify(player,msg);publish(player)
+        if ok then update:FireClient(player,"evolved") end
+    elseif kind=="worldTop" then
+        if not allow(player,"worldTop",1) then return end
+        local rows,msg=board.read()
+        if active[player]==p then update:FireClient(player,"worldTop",{rows=rows,message=msg}) end
+    elseif kind=="reactorVote" then
         local _,message=reactor:vote(player.UserId,a,eligible(),time());notify(player,message);return
     elseif kind=="buyUpgrade" then
         if not allow(player,"buyUpgrade",.5) then return end
@@ -243,7 +262,7 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         if not rootOf(player) then return end
         -- Only fixed positions; no client-supplied coordinates. Keep pending load meaningful.
         for _,u in p.units do if u.status=="pending" then notify(player,"Deposita primero tu carga");return end end
-        local target=if a=="lab" then lab.spawn elseif a=="market" then Vector3.new(10,4,-43) elseif a=="garden" then Vector3.new(0,4,40) else nil
+        local target=if a=="lab" then lab.spawn elseif a=="market" then Vector3.new(10,4,-43) elseif a=="garden" then Vector3.new(0,4,40) elseif a=="bio" then world.research[1].Position+Vector3.new(0,3,-5) elseif a=="gene" then world.research[2].Position+Vector3.new(0,3,-5) else nil
         if target then player.Character:PivotTo(CFrame.new(target));notify(player,"Traslado completado") end
     elseif kind=="equipTheme" then
         if not allow(player,"equipTheme",.5) then return end

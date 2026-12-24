@@ -36,8 +36,8 @@ function W.build()
         local p=part(name,pos,size,color,mat,parent);p.CanCollide=false;p.CanTouch=false;p.CanQuery=false
         if shape then p.Shape=shape end;if rotation then p.CFrame*=rotation end;return p
     end
-    part("Foundation",Vector3.new(0,.15,0),Vector3.new(160,.3,166),pale)
-    part("Avenue",Vector3.new(0,.36,0),Vector3.new(44,.2,160),metal)
+    part("Foundation",Vector3.new(0,.15,0),Vector3.new(184,.3,304),pale)
+    part("Avenue",Vector3.new(0,.36,0),Vector3.new(44,.2,296),metal)
     local belt=part("Conveyor",Vector3.new(0,.75,0),Vector3.new(35,.7,76),dark)
     for i=1,7 do local x=(i-4)*4.7;part("Lane",Vector3.new(x,1.12,0),Vector3.new(4.15,.12,75),i%2==0 and Color3.fromRGB(72,97,109) or Color3.fromRGB(52,76,89)) end
     for _,x in {-18.2,18.2} do part("BeltEdge",Vector3.new(x,.95,0),Vector3.new(.65,1.1,77),orange) end
@@ -52,14 +52,18 @@ function W.build()
     Art.place(root,"ConveyorGate",CFrame.new(0,0,-39.5))
     -- Two distinct traffic zones: the central belt and private lab walkways.
     for _,x in {-23,23} do
-        part("Walkway",Vector3.new(x,.48,0),Vector3.new(6,.16,158),pale)
-        for z=-74,74,12 do
+        part("Walkway",Vector3.new(x,.48,0),Vector3.new(6,.16,294),pale)
+        for z=-142,142,12 do
             deco(root,"WalkwayMarker",Vector3.new(x,.58,z),Vector3.new(.34,.06,2.7),teal,Enum.Material.Neon)
         end
     end
     local labs={}
     for i=1,6 do
-        local side=if i<=3 then -1 else 1; local z=((i-1)%3-1)*52; local center=Vector3.new(side*51,0,z)
+        local side=if i<=3 then -1 else 1; local z=((i-1)%3-1)*120; local center=Vector3.new(side*60,0,z)
+        local path=part("LabAccess",Vector3.new(side*30,.56,z),Vector3.new(12,.22,14),dark)
+        for _,edge in {-6,6} do
+            deco(root,"AccessGuide",path.Position+Vector3.new(0,.15,edge),Vector3.new(12,.12,.27),teal,Enum.Material.Neon)
+        end
         local f=Instance.new("Model");f.Name="Lab"..i;f.Parent=root
         local function lp(n,x,y,zz,s,c,m) return part(n,center+Vector3.new(x*side,y,zz),s,c,m,f) end
         local floor=lp("Floor",0,.62,0,Vector3.new(48,.65,48),Color3.fromRGB(158,199,196))
@@ -128,6 +132,29 @@ function W.build()
         Gallery.build(labs[i],side,center)
         W.applyTheme(labs[i],"industrial")
     end
+    local stations={}
+    for i,z in {-60,60} do
+        local x=if i==1 then -56 else 56
+        local color=if i==1 then lime else Color3.fromRGB(191,145,255)
+        local site=Instance.new("Model");site.Name="Research"..i;site.Parent=root
+        local function disc(y,d,h,c,mat)
+            return deco(site,"Ring",Vector3.new(x,y,z),Vector3.new(h,d,d),c,mat,Enum.PartType.Cylinder,CFrame.Angles(0,0,math.pi/2))
+        end
+        disc(.36,32,.1,dark,Enum.Material.Metal)
+        disc(.43,30,.1,color,Enum.Material.Neon)
+        disc(.5,29,.1,metal,Enum.Material.Metal)
+        for j=0,7 do
+            local angle=j*math.pi/4
+            local pos=Vector3.new(x+12*math.cos(angle),0,z+12*math.sin(angle))
+            deco(site,"Beacon",pos+Vector3.new(0,2,0),Vector3.new(1,3,1),dark)
+            deco(site,"Signal",pos+Vector3.new(0,4,0),Vector3.new(.7,1,.7),color,Enum.Material.Neon)
+        end
+        Art.place(site,if i==1 then "GenePod" else "HelixBeacon",CFrame.new(x,.56,z))
+        local console=part("Terminal",Vector3.new(x,1.65,z-5),Vector3.new(4,2.3,2),dark,Enum.Material.Metal,site)
+        deco(site,"Screen",console.Position+Vector3.new(0,1.2,0),Vector3.new(3.7,.2,1.8),color,Enum.Material.Neon)
+        W.label(console,if i==1 then "BIOCULTIVO" else "GENÉTICA",if i==1 then "Rango 1 · Chile" else "Rango 3 · Baya",color)
+        stations[i]=console
+    end
     local crops={}
     for index,name in {"chile","baya"} do
         local x=if index==1 then -10 else 10;local soil=part(name,Vector3.new(x,.8,57),Vector3.new(15,1,14),Color3.fromRGB(107,82,58)); W.label(soil,if name=="chile" then "CHILE BOOM" else "BAYA CHISPA","Cosechar alimento",if name=="chile" then orange else lime)
@@ -147,6 +174,6 @@ function W.build()
     W.label(core,"REACTOR","Suerte comunitaria",lime)
     local spawn=workspace:FindFirstChildOfClass("SpawnLocation"); if spawn then spawn.Position=Vector3.new(0,1,-57);spawn.Size=Vector3.new(9,1,9);spawn.Color=teal;spawn.Material=Enum.Material.SmoothPlastic end
     local offers=Instance.new("Folder");offers.Name="Offers";offers.Parent=root
-    return {root=root,labs=labs,crops=crops,offers=offers,belt=belt,reactor=reactor,reactorCore=core}
+    return {root=root,research=stations,labs=labs,crops=crops,offers=offers,belt=belt,reactor=reactor,reactorCore=core}
 end
 return W

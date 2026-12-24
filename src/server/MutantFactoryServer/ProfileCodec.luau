@@ -40,6 +40,13 @@ function Codec.encode(p,uid)
     if p.carry~=nil and not int(p.carry,0,99) then return nil end
     copy.carry=p.carry or 0
     copy.theme=theme
+    local rank=p.prestige;if rank==nil then rank=0 end
+    local start=p.cycleStart;if start==nil then start=0 end
+    if not int(rank,0,#P.ranks) or not int(start,0,p.contractsDone) then return nil end
+    local minimum=0
+    for i=1,rank do minimum+=P.ranks[i].contracts end
+    if start<minimum or (rank==0 and start~=0) then return nil end
+    copy.prestige=rank;copy.cycleStart=start
     local seen,installed={},0
     for i,u in p.units do
         if type(u)~="table" or type(u.id)~="string" or #u.id>64 or not int(u.part,1,#C.parts) or (u.status~="stored" and u.status~="pending" and u.status~="installed") then return nil end

@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.6.0)
+## Prueba rápida: prototipo (base de versionado 0.7.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -35,7 +35,7 @@ Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar 
 
 El mapa está construido reproduciblemente por `World.luau` y se genera de nuevo al iniciar el servidor; la geometría de edición es una vista generada para revisar el diseño. Las máquinas tienen anclas de juego independientes del arte original, definido por WorldArtData y WorldArt. Las plantillas importadas y verificadas pueden sustituir la representación nativa; editar únicamente una copia visual generada no modifica el generador. El archivo `.rbxl` local se mantiene fuera de Git; para reconstruir desde Git, crear las tres raíces de Script Sync descritas arriba y sincronizar los scripts antes de Play.
 
-**Suite de reglas:** en una sesión Play abrir la barra de comandos del servidor o ejecutar con MCP en el DataModel Server: `print(game:GetService("HttpService"):JSONEncode(require(game.ServerScriptService.MutantFactoryServer.PrototypeTests)()))`. Debe devolver 34/34, sin errores. Usar una sesión nueva al cambiar módulos porque `require` cachea resultados.
+**Suite de reglas:** en una sesión Play abrir la barra de comandos del servidor o ejecutar con MCP en el DataModel Server: `print(game:GetService("HttpService"):JSONEncode(require(game.ServerScriptService.MutantFactoryServer.PrototypeTests)()))`. Debe devolver 37/37, sin errores. Usar una sesión nueva al cambiar módulos porque `require` cachea resultados.
 
 ## Arte modular original
 
@@ -74,3 +74,11 @@ Studio: 33/33 pruebas, seis parcelas sin solapamientos con cuatro interacciones 
 Consulta Archivo y completa seis contratos. Acércate al disco luminoso de tu parcela para subir o bajar. Las puertas son visuales y el servidor comprueba al propietario del ascensor. La galería exhibe dos especímenes y una hélice, sin modificar ingresos. El desbloqueo usa los contratos ya guardados.
 
 [Escena Blender](assets/source/world/gallery/Gallery.blend) y [exportaciones GLB](assets/export/world/gallery). Regenerar con `python tools/gallery_design.py` y `blender --background --factory-startup --offline-mode --python-exit-code 1 --python tools/build_world_blender.py -- --gallery`. En Roblox se usa GalleryData con geometría nativa y cristal añadido por Gallery. No requiere importar GLB.
+
+## Evolución científica v0.7.0
+
+Las seis parcelas de 48 x 48 tienen centros separados 120 studs en ambos ejes. La distancia mínima entre bordes es 72 studs. La plataforma mide 184 x 304. Los portales llevan a las estaciones de Biocultivo (rango 1, chile) y Genética (rango 3, baya). Las terminales permiten cultivar hasta tres alimentos cada dos segundos respetando la capacidad.
+
+En Mejoras, abre Evolución y confirma el gasto. Los costes son 2500, 12000, 45000, 160000 y 500000 M. Se requieren 2, 3, 5, 8 y 12 contratos en el rango correspondiente. El ascenso reinicia el contador del rango y conserva contratos históricos, saldo sobrante, banco, mejoras, mutante, índice y laboratorio. Los bonos de rango 10/20/35/50/75% se sustituyen y se suman a la calibración y al laboratorio sobre la base.
+
+Top global muestra los diez máximos por contratos en MFContracts_v1. Solo recibe totales de perfiles guardados y usa caché de 60 s. En Studio se desactiva la conexión real. Validación local de 37 reglas, distancias de las 15 parejas, bloqueo por requisitos, navegación al ranking y portal de Biocultivo. Faltan las pruebas con cuentas simultáneas y almacenamiento real.

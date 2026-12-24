@@ -11,13 +11,23 @@ P.upgrades={
     bank={name="Bateria auxiliar",description="+5 min de acumulacion por nivel",costs={300,1200,4500}},
     storage={name="Archivo ampliado",description="+4 espacios por nivel",costs={350,1500,6000}},
 }
+P.ranks={
+    {name="Investigador",cost=2500,contracts=2,bonus=10},
+    {name="Genetista",cost=12000,contracts=3,bonus=20},
+    {name="Bioingeniero",cost=45000,contracts=5,bonus=35},
+    {name="Director científico",cost=160000,contracts=8,bonus=50},
+    {name="Maestro de mutaciones",cost=500000,contracts=12,bonus=75},
+}
+function P.rank(p)
+    return P.ranks[p.prestige or 0] or {name="Aprendiz",bonus=0}
+end
 function P.level(p,id) return (p.upgrades and p.upgrades[id]) or 0 end
 function P.cost(p,id)
     local d=P.upgrades[id];return d and d.costs[P.level(p,id)+1]
 end
 function P.capacity(p) return 40+4*P.level(p,"storage") end
 function P.bankSeconds(p) return 600+300*P.level(p,"bank") end
-function P.rate(p,base) return base*(100+10*P.level(p,"efficiency")+Themes.bonus(p))/100 end
+function P.rate(p,base) return base*(100+10*P.level(p,"efficiency")+Themes.bonus(p)+P.rank(p).bonus)/100 end
 function P.day(wall) return math.floor(wall/86400) end
 function P.dailyNext(p) return (p.dailyCount or 0)%#P.daily+1 end
 function P.dailyReady(p,wall) return P.day(wall)>(p.lastDailyDay or -1) end

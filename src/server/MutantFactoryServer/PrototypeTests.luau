@@ -307,6 +307,40 @@ return function()
         local G=require(script.Parent.Gallery)
         assert(not G.unlocked(nil) and not G.unlocked(5) and G.unlocked(6) and G.unlocked(20))
     end)
+    test("35 rank cost and bonus apply once, old earnings unchanged",function()
+        local S=state();local p=S.new(80,0)
+        assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
+        for _,n in {"chile","chile","baya"} do assert(S.hit(p,n,false)) end
+        p.coins=2600;assert(not S.evolve(p,1,0));p.contractsDone=2
+        assert(not S.evolve(p,2,0) and S.evolve(p,1,5))
+        assert(p.bank==50 and p.coins==100 and S.rate(p)==11 and p.discovered and p.cycleStart==2)
+        assert(not S.evolve(p,1,5) and p.coins==100)
+        local Codec=module(script.Parent,"ProfileCodec")
+        local q=assert(Codec.decode(p,80,6));assert(q.prestige==1 and q.contractsDone==2)
+        q.cycleStart=0;assert(not Codec.decode(q,80,6))
+        p.prestige=nil;p.cycleStart=nil;assert(Codec.decode(p,80,6).prestige==0)
+    end)
+    test("36 rank cap, per-cycle contracts and lab access",function()
+        local S=state();local p=S.new(81,0);local P=module(shared,"Progression")
+        assert(not S.research(p,1));p.coins=1000000
+        for i,r in P.ranks do
+            assert(not S.evolve(p,i,0));p.contractsDone+=r.contracts
+            assert(S.evolve(p,i,0) and P.rank(p).bonus==r.bonus)
+            if i==1 then assert(S.research(p,1) and not S.research(p,2)) end
+        end
+        assert(S.research(p,2) and not S.evolve(p,6,0) and P.rate(p,100)==175)
+    end)
+    test("37 global board preserves best, caches and handles failures",function()
+        local fake={};local t=0;local best=0;local calls=0
+        function fake:UpdateAsync(key,fn) best=fn(best) end
+        function fake:GetSortedAsync(desc,n)
+            calls+=1;assert(desc==false and n==10 and calls==1)
+            return {GetCurrentPage=function() return {{key="7",value=best}} end}
+        end
+        local b=module(script.Parent,"ContractBoard").new(fake,function() return "Ada" end,function() return t end)
+        b.record(7,9);b.record(7,3);assert(b.read()[1].total==9 and b.read()[1].name=="Ada" and calls==1)
+        t=70;local rows,msg=b.read();assert(rows[1].total==9 and msg~="")
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}
