@@ -14,6 +14,7 @@ local Plots=require(script.Parent:WaitForChild("Plots"))
 local W=require(script.Parent:WaitForChild("World"))
 local Reactor=require(script.Parent:WaitForChild("Reactor"))
 local ProfileStore=require(script.Parent:WaitForChild("ProfileStore"))
+local Gallery=require(script.Parent.Gallery)
 local world=W.build()
 local plots=Plots.new(Catalog.config.plots)
 local market=Market.new(time())
@@ -67,6 +68,10 @@ local function state(player)
 end
 local function publish(player)
     local data=state(player);if data then
+        local lab=world.labs[data.plot]
+        if lab.progress~=data.contractsDone then
+            Gallery.progress(lab,data.contractsDone);lab.progress=data.contractsDone
+        end
         local char=player.Character;local r=rootOf(player);local carry=char and char:FindFirstChild("MFCarry")
         if data.pending==0 then if carry then carry:Destroy() end
         elseif r and not carry then
@@ -91,6 +96,19 @@ local function station(index,key,verb,title,callback)
     end)
 end
 for i=1,#world.labs do
+    local lab=world.labs[i]
+    station(i,"lift","Subir","Galería de incubación",function(player,p)
+        if not Gallery.unlocked(p.contractsDone) then notify(player,"Completa "..Gallery.required.." contratos para abrir la galería");return end
+        if not store:valid(player.UserId) or not lab.deck.Parent then return end
+        local target=lab.down.Position+Vector3.new(0,3.5,0)
+        player.Character:PivotTo(CFrame.lookAt(target,target+Vector3.new(math.sign(lab.floor.Position.X),0,0)))
+    end)
+    station(i,"down","Bajar","Planta baja",function(player,p)
+        if Gallery.unlocked(p.contractsDone) then player.Character:PivotTo(CFrame.new(lab.lift.Position+Vector3.new(0,3.5,0))) end
+    end)
+    lab.lift.Interact.MaxActivationDistance=5.5
+    lab.down.Interact.MaxActivationDistance=5.5
+    Gallery.progress(lab,0)
     station(i,"assembly","Abrir","Ensamblaje",function(player) publish(player);update:FireClient(player,"openAssembly") end)
     station(i,"deposit","Depositar","Inventario seguro",function(player,p) local n=S.deposit(p);notify(player,if n>0 then n.." pieza(s) protegidas" else "No llevas piezas pendientes") end)
     station(i,"collect","Cobrar","Mutacoins",function(player,p) local n=S.collect(p,time());notify(player,"+"..n.." M cobrados") end)
@@ -141,7 +159,7 @@ local function leave(player)
     local p=active[player]; local index=plots:get(player.UserId)
     if p then leaving[uid]=true;S.disconnect(p,time());active[player]=nil end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
-    if index then local lab=world.labs[index];lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial") end
+    if index then local lab=world.labs[index];lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil end
     plots:release(player.UserId);cooldowns[player.UserId]=nil
     if p then
         local limit=time()+20;while saving[uid] and time()<limit do task.wait(.1) end
@@ -289,6 +307,12 @@ spawnOffer(market:offer(1,time(),false))
 task.spawn(function()
     local nextPublish=0
     while true do
+        local positions={}
+        for player in active do
+            local root=rootOf(player)
+            if root then table.insert(positions,root.Position) end
+        end
+        for _,lab in world.labs do Gallery.animate(lab,positions) end
         local now=time();local view=reactor:view(now,eligible());for _,o in market:step(now,view.boost) do spawnOffer(o) end
         if now>=nextPublish then
             nextPublish=now+1;local odds,remaining=market:odds(now,view.boost),{};for i=1,#Catalog.tiers do remaining[i]=math.ceil(market:remaining(i,now)) end

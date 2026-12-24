@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "assets": [
+    {
+      "asset": "GenePod",
+      "meshes": 14,
+      "triangles": 2644,
+      "nonManifoldEdges": 0,
+      "boundsMeters": [
+        1.2208,
+        1.2208,
+        1.883
+      ],
+      "bytes": 123176
+    },
+    {
+      "asset": "HelixBeacon",
+      "meshes": 28,
+      "triangles": 5192,
+      "nonManifoldEdges": 0,
+      "boundsMeters": [
+        1.064,
+        1.064,
+        1.5666
+      ],
+      "bytes": 197540
+    }
+  ],
+  "totalTriangles": 7836
+}

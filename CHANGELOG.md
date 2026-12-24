@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.6.0
+
+- Fachadas por estilo con puertas automáticas y señales luminosas.
+- Galería de incubación en el segundo piso tras seis contratos, con acceso de ida y vuelta para el propietario.
+- Dos modelos originales de Blender, GenePod y HelixBeacon. Roblox usa la versión de piezas nativas de la misma receta.
+- Apertura y cierre animados de los menús y progreso de la galería en Archivo.
+
 ## 0.5.0
 
 - Seis parcelas de 48 x 48 con tanques de cultivo, pasillos, plataforma circular y estaciones 32% mayores.

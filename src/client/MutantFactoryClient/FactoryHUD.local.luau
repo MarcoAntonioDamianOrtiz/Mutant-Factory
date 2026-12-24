@@ -54,7 +54,29 @@ frame(panel,"Divider",UDim2.new(0,16,0,46),UDim2.new(1,-32,0,2),colors.teal)
 frame(hud,"Rail",UDim2.fromScale(0,.12),UDim2.fromScale(.015,.76),colors.lime)
 frame(objective,"Rail",UDim2.fromScale(0,.15),UDim2.fromScale(.015,.7),colors.orange)
 local state,marketData=nil,nil;local mode=nil;local selected={};local chosenFood=nil
-local function close() panel.Visible=false;mode=nil end
+local TweenService=game:GetService("TweenService")
+local zoom=Instance.new("UIScale");zoom.Parent=panel
+local motion
+local closing=false
+local function animate(scale,duration)
+    if motion then motion:Cancel() end
+    motion=TweenService:Create(zoom,TweenInfo.new(duration,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Scale=scale})
+    motion:Play()
+    return motion
+end
+local function close()
+    if closing then return end
+    closing=true
+    animate(.91,.12).Completed:Once(function(status)
+        closing=false
+        if status==Enum.PlaybackState.Completed then panel.Visible=false;mode=nil;zoom.Scale=1 end
+    end)
+end
+local function reveal()
+    if not panel.Visible then zoom.Scale=.88 end
+    panel.Visible=true
+    animate(1,.19)
+end
 button(panel,"Close","X",UDim2.new(1,-48,0,10),UDim2.fromOffset(36,34),colors.orange,close)
 local body=frame(panel,"Body",UDim2.fromOffset(12,50),UDim2.new(1,-24,1,-62),colors.panel);body.BackgroundTransparency=1
 local function clear() for _,child in body:GetChildren() do child:Destroy() end end
@@ -68,7 +90,7 @@ local function initSelection()
 end
 local function openAssembly()
     if not state then return end
-    mode="assembly";panel.Visible=true;title.Text="Ensamblar mutante";clear();initSelection()
+    mode="assembly";reveal();title.Text="Ensamblar mutante";clear();initSelection()
     local viewport=Instance.new("ViewportFrame");viewport.Name="CreaturePreview";viewport.Size=UDim2.new(.37,-6,.66,0);viewport.Position=UDim2.new(0,0,0,0);viewport.BackgroundColor3=colors.panel;viewport.BorderSizePixel=0;viewport.Ambient=Color3.fromRGB(185,213,220);viewport.LightColor=Color3.new(1,1,1);viewport.Parent=body;rounded(viewport)
     local cam=Instance.new("Camera");cam.CFrame=CFrame.lookAt(Vector3.new(7,5.5,-8),Vector3.new(0,2,0));cam.Parent=viewport;viewport.CurrentCamera=cam
     local model=nil;local slotLabels={}
@@ -152,7 +174,7 @@ local function redrawCatalog()
     end
 end
 local function openCatalog()
-    mode="catalog";panel.Visible=true;title.Text="Libro de descubrimientos";clear();catalogCards={}
+    mode="catalog";reveal();title.Text="Libro de descubrimientos";clear();catalogCards={}
     local tier=C.tiers[catalogPage]
     local book=frame(body,"CollectionBook",UDim2.fromScale(0,0),UDim2.fromScale(1,1),bookColors.cover);stroke(book,bookColors.gold,2)
     local top=label(book,"TierTitle",tier.name,UDim2.fromScale(.03,.015),UDim2.fromScale(.53,.08),18,tier.color,true);scaled(top,10,21)
@@ -202,7 +224,7 @@ local function refreshThemes()
 end
 local function openThemes()
     if not state then return end
-    mode="themes";panel.Visible=true;title.Text="Tienda de laboratorios";clear();themeButtons={};loadPass()
+    mode="themes";reveal();title.Text="Tienda de laboratorios";clear();themeButtons={};loadPass()
     scaled(label(body,"ThemeHint","Solo cuenta el laboratorio equipado. La suerte se mantiene igual.",UDim2.fromScale(0,0),UDim2.fromScale(1,.10),14,colors.muted,true),9,15)
     for i,id in Themes.order do
         local t=Themes.themes[id];local f=frame(body,"Theme_"..id,UDim2.fromScale(0,.115+(i-1)*.222),UDim2.fromScale(1,.205),colors.panel)
@@ -248,7 +270,7 @@ local function redrawReactor()
     end
 end
 local function openReactor()
-    mode="reactor";panel.Visible=true;title.Text="Reactor comunitario";clear();reactorVotes={}
+    mode="reactor";reveal();title.Text="Reactor comunitario";clear();reactorVotes={}
     reactorStatus=label(body,"ReactorStatus","Esperando al servidor...",UDim2.fromScale(0,0),UDim2.fromScale(1,.17),19,colors.lime,true)
     label(body,"Earn","+1 por contrato completado; +2 por descubrir una receta por primera vez. Gratis para todos.",UDim2.fromScale(0,.17),UDim2.fromScale(1,.16),15,colors.white,true)
     for i=1,3 do local boost=i+1;reactorVotes[i]=button(body,"Vote"..boost,"x"..boost,UDim2.fromScale(0,.34+(i-1)*.15),UDim2.fromScale(1,.13),colors.muted,function()
@@ -261,7 +283,7 @@ end
 local upgradeCards={};local dailyCards={};local rewardStatus,claimDaily,communityClaim=nil,nil,nil
 local listSignature=""
 local function openPanel(kind,name)
-    mode=kind;panel.Visible=true;title.Text=name;clear();listSignature=""
+    mode=kind;reveal();title.Text=name;clear();listSignature=""
 end
 local function enabled(b,on)
     b.Active=on;b.AutoButtonColor=on;b.BackgroundColor3=if on then colors.lime else colors.muted
@@ -352,7 +374,7 @@ local inventoryList,rankList,inventoryHeader=nil,nil,nil
 local function refreshInventory()
     if mode~="inventory" or not state then return end
     local keys={};for _,u in state.units do keys[#keys+1]=u.id..":"..u.status end;local sig=table.concat(keys,"|")
-    inventoryHeader.Text=#state.units.." / "..state.capacity.." piezas    |    "..state.pending.." por depositar"
+    inventoryHeader.Text=#state.units.."/"..state.capacity.." piezas  ·  "..state.pending.." en tránsito  ·  Galería "..(if state.contractsDone>=6 then "abierta" else state.contractsDone.."/6 contratos")
     if listSignature==sig then return end;listSignature=sig
     for _,child in inventoryList:GetChildren() do if child:IsA("Frame") then child:Destroy() end end
     for i,u in state.units do
@@ -449,6 +471,13 @@ local function navTile(parent,item,pos,size)
     navIcon(b,item[1],item[3]:Lerp(colors.bg,.48))
     local glyph=centered(scaled(label(b,"Glyph","",UDim2.fromScale(.72,.13),UDim2.fromScale(.25,.24),11,colors.bg,true),8,12))
     centered(scaled(label(b,"Title",item[1],UDim2.fromScale(.02,.67),UDim2.fromScale(.96,.28),14,colors.white,true),9,15))
+    local pop=Instance.new("UIScale");pop.Parent=b
+    local function hover(value)
+        TweenService:Create(pop,TweenInfo.new(.12),{Scale=value}):Play()
+    end
+    b.MouseEnter:Connect(function() hover(1.045) end)
+    b.MouseLeave:Connect(function() hover(1) end)
+    b.Activated:Connect(function() hover(1) end)
     return b
 end
 for i,item in navItems do navTile(navDock,item,UDim2.fromScale(.02+((i-1)%2)*.5,.01+math.floor((i-1)/2)*.25),UDim2.fromScale(.45,.224)) end

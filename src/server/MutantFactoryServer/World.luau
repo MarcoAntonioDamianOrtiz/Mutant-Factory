@@ -1,4 +1,5 @@
 local W={}
+local Gallery=require(script.Parent.Gallery)
 local Art=require(game:GetService("ReplicatedStorage"):WaitForChild("MutantFactoryShared"):WaitForChild("WorldArt"))
 local teal=Color3.fromRGB(31,198,181); local dark=Color3.fromRGB(36,53,68); local metal=Color3.fromRGB(84,112,132); local pale=Color3.fromRGB(213,231,225); local orange=Color3.fromRGB(255,173,68); local lime=Color3.fromRGB(174,241,96)
 function W.part(parent,name,pos,size,color,material)
@@ -13,6 +14,7 @@ function W.applyTheme(lab,id)
         elseif part.Name=="SideWall" or part.Name=="LabWallPanel" then part.Color=t.panel
         elseif part.Name=="Trim" or part.Name=="FloorGuide" or part.Name=="WallSignal" then part.Color=t.accent end
     end end
+    Gallery.theme(lab,id)
     lab.model:SetAttribute("MFTheme",id)
 end
 function W.label(part,title,detail,color)
@@ -122,7 +124,9 @@ function W.build()
             local shell=Art.place(f,spec[2],CFrame.new(station.Position.X,spec[3],station.Position.Z))
             shell:ScaleTo(shell:GetScale()*1.32)
         end
-        labs[i]={model=f,floor=floor,sign=nameLabel,signDetail=detailLabel,assembly=assemble,deposit=deposit,machine=machine,collect=collect,contract=contract,balance=balance,spawn=center+Vector3.new(-side*19,4,0),creaturePosition=center+Vector3.new(side*10,2.38,0)}
+        labs[i]={model=f,floor=floor,sign=nameLabel,signDetail=detailLabel,assembly=assemble,deposit=deposit,machine=machine,collect=collect,contract=contract,balance=balance,spawn=center+Vector3.new(-side*11,4,0),creaturePosition=center+Vector3.new(side*10,2.38,0)}
+        Gallery.build(labs[i],side,center)
+        W.applyTheme(labs[i],"industrial")
     end
     local crops={}
     for index,name in {"chile","baya"} do

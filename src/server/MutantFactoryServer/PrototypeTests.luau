@@ -303,6 +303,10 @@ return function()
         p.upgrades.efficiency=3;assert(S.rate(p)==14.5)
         p.goldOwned=false;assert(S.rate(p)==13)
     end)
+    test("34 gallery eligibility uses completed contracts",function()
+        local G=require(script.Parent.Gallery)
+        assert(not G.unlocked(nil) and not G.unlocked(5) and G.unlocked(6) and G.unlocked(20))
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

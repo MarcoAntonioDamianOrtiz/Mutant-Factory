@@ -12,10 +12,15 @@ from mathutils import Vector, Matrix
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
-from world_design import ASSETS, PALETTE
+gallery='--gallery' in sys.argv
+if gallery:
+    from gallery_design import ASSETS, PALETTE
+else:
+    from world_design import ASSETS, PALETTE
 
 assert not bpy.data.filepath, 'Fresh factory scene required'
 SRC=ROOT/'assets/source/world'; OUT=ROOT/'assets/export/world'
+if gallery: SRC,OUT=SRC/"gallery",OUT/"gallery"
 for p in (SRC,OUT):p.mkdir(parents=True,exist_ok=True)
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene; scene.name='Mutant Factory | Industrial Kit'; scene.unit_settings.system='METRIC'
@@ -75,12 +80,13 @@ for index,(name,shapes) in enumerate(ASSETS.items()):
 
 # Arrange source collections in a browsable gallery after exporting at origin.
 positions=[(0,0,0),(-10,0,15),(0,0,15),(11,0,15),(0,0,27),(-10,0,27),(10,0,27),(-5,0,35),(5,0,35)]
+if gallery: positions=[(-3,0,0),(3,0,0)]
 for (name,objects),offset in zip(groups,positions):
     for o in objects:o.location+=pos(offset)
 bpy.ops.object.select_all(action='DESELECT')
 for area in bpy.context.screen.areas if bpy.context.screen else []:
     if area.type=='VIEW_3D':
-        r=area.spaces.active.region_3d;r.view_location=pos((0,1.5,17));r.view_distance=16
-bpy.ops.wm.save_as_mainfile(filepath=str(SRC/'MutantFactory_WorldKit.blend'),compress=True)
+        r=area.spaces.active.region_3d;r.view_location=pos((0,3,0) if gallery else (0,1.5,17));r.view_distance=5 if gallery else 16
+bpy.ops.wm.save_as_mainfile(filepath=str(SRC/('Gallery.blend' if gallery else 'MutantFactory_WorldKit.blend')),compress=True)
 (SRC/'mesh_report.json').write_text(json.dumps({'schema':1,'assets':report,'totalTriangles':sum(r['triangles'] for r in report)},indent=2)+'\n',encoding='utf8')
 print('MF_WORLD_KIT_READY',len(report),sum(r['triangles'] for r in report))
