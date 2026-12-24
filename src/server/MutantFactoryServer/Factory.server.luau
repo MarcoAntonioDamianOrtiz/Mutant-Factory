@@ -51,7 +51,7 @@ local function syncStats(player,p)
     local folder=player:FindFirstChild("leaderstats")
     if not folder then
         folder=Instance.new("Folder");folder.Name="leaderstats"
-        for _,name in {"Produccion","Mutacoins","Hallazgos","Rareza"} do local v=Instance.new("IntValue");v.Name=name;v.Parent=folder end
+        for _,name in {"Produccion","Mutacoins","Hallazgos","Rareza"} do local v=Instance.new(if name=="Produccion" then "NumberValue" else "IntValue");v.Name=name;v.Parent=folder end
         folder.Parent=player
     end
     local count,rarity=0,0
@@ -121,9 +121,9 @@ local function join(player)
     if p.theme=="dorada" and not p.goldOwned then p.theme="industrial" end
     active[player]=p;cooldowns[player.UserId]={}
     player:SetAttribute("MFPlot",index)
-    local lab=world.labs[index];lab.sign.Text="LAB "..index.." | OCUPADO";lab.signDetail.Text="Parcela asignada";lab.model:SetAttribute("OwnerUserId",player.UserId);W.applyTheme(lab,p.theme)
+    local lab=world.labs[index];lab.sign.Text="LAB "..index.." | OCUPADO";lab.signDetail.Text=player.DisplayName;lab.model:SetAttribute("OwnerUserId",player.UserId);W.applyTheme(lab,p.theme)
     local function spawnCharacter(char)
-        local r=char:WaitForChild("HumanoidRootPart",10);if r and active[player] then char:PivotTo(CFrame.lookAt(lab.spawn,Vector3.new(0,lab.spawn.Y,lab.spawn.Z))) end
+        local r=char:WaitForChild("HumanoidRootPart",10);if r and active[player] then char:PivotTo(CFrame.lookAt(lab.spawn,Vector3.new(lab.machine.Position.X,lab.spawn.Y,lab.spawn.Z))) end
     end
     player.CharacterAdded:Connect(spawnCharacter);if player.Character then task.spawn(spawnCharacter,player.Character) end
     updateCreature(player);publish(player)
@@ -230,10 +230,12 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
     elseif kind=="equipTheme" then
         if not allow(player,"equipTheme",.5) then return end
         if a=="dorada" then
-            p.goldOwned=goldOwned(player)
+            local verified=goldOwned(player)
+            if active[player]~=p then return end
+            S.settle(p,time());p.goldOwned=verified
             if active[player]~=p or not store:valid(player.UserId) then return end
         end
-        if S.equipTheme(p,a,p.goldOwned) then W.applyTheme(lab,p.theme);notify(player,"Estilo equipado");publish(player) else notify(player,"Estilo no desbloqueado");publish(player) end
+        if S.equipTheme(p,a,p.goldOwned,time()) then W.applyTheme(lab,p.theme);notify(player,"Estilo equipado");publish(player) else notify(player,"Estilo no desbloqueado");publish(player) end
     elseif kind=="assemble" then
         if not near(player,lab.assembly,12) or not allow(player,"assemble",.75) then notify(player,"Acercate a tu mesa de ensamblaje");return end
         if type(a)~="table" or #a~=4 then return end
@@ -272,7 +274,7 @@ task.spawn(function()
             if Progress.goldPassId>0 then
                 local owned=goldOwned(player)
                 if active[player]==p and store:valid(player.UserId) then
-                    p.goldOwned=owned
+                    S.settle(p,time());p.goldOwned=owned
                     if p.theme=="dorada" and not owned then
                         p.theme="industrial";local lab=world.labs[plots:get(player.UserId)]
                         if lab then W.applyTheme(lab,p.theme) end

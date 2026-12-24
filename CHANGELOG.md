@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.5.0
+
+- Seis parcelas de 48 x 48 con tanques de cultivo, pasillos, plataforma circular y estaciones 32% mayores.
+- Botones de color, tienda con vistas 3D de los estilos y ajustes para pantallas estrechas.
+- Produccion adicional del 5% con Bioluminiscente y 15% con Aurora (15 contratos) o Dorada (pase fuera de venta). Solo cuenta el laboratorio equipado.
+- Se conservan las fracciones de Mutacoin. 33 pruebas de reglas superadas.
+
 ## 0.4.0
 
 - Consola de operaciones original con tienda, libro, mejoras, inventario, recompensas, portales, reactor y ranking del servidor.

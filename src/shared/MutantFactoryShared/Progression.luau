@@ -1,4 +1,5 @@
 -- Balance values for progression v0.4.0; no paid currency or random purchases.
+local Themes=require(script.Parent.LabThemes)
 local P={}
 P.groupId=0 -- Configure the official community ID before launch.
 P.goldPassId=2132904343 -- Created off sale; see docs/phase6-verification.md.
@@ -16,7 +17,7 @@ function P.cost(p,id)
 end
 function P.capacity(p) return 40+4*P.level(p,"storage") end
 function P.bankSeconds(p) return 600+300*P.level(p,"bank") end
-function P.rate(p,base) return math.floor(base*(100+10*P.level(p,"efficiency"))/100) end
+function P.rate(p,base) return base*(100+10*P.level(p,"efficiency")+Themes.bonus(p))/100 end
 function P.day(wall) return math.floor(wall/86400) end
 function P.dailyNext(p) return (p.dailyCount or 0)%#P.daily+1 end
 function P.dailyReady(p,wall) return P.day(wall)>(p.lastDailyDay or -1) end

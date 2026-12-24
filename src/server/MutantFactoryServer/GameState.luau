@@ -14,8 +14,9 @@ function S.new(userId,now)
     for i=1,4 do addUnit(p,i,"stored") end
     return p
 end
-function S.equipTheme(p,id,goldOwned)
+function S.equipTheme(p,id,goldOwned,now)
     if type(id)~="string" or not Themes.canEquip(id,p.contractsDone,goldOwned) then return false end
+    if now then S.settle(p,now) end
     p.theme=id;return true
 end
 function S.spend(p,n) if not validAmount(n) or n>p.coins then return false end; p.coins-=n; return true end
@@ -64,7 +65,13 @@ end
 function S.settle(p,now)
     if not p.online then return end
     local seconds=math.max(0,math.floor(now-p.last))
-    local rate=S.rate(p); p.bank=math.min(p.bank+rate*seconds,math.max(p.bank,rate*P.bankSeconds(p))); p.last+=seconds
+    -- Keep fractional earnings between collections without rounding each tick.
+    local cents=math.round(S.rate(p)*100)
+    local current=p.bank*100+(p.carry or 0)
+    local total=math.min(current+cents*seconds,math.max(current,cents*P.bankSeconds(p)))
+    p.bank=math.floor(total/100)
+    p.carry=total%100
+    p.last+=seconds
 end
 function S.assemblyCost(p) return if p.creature then G.assemblyCost else 0 end
 function S.assemble(p,ids,now)

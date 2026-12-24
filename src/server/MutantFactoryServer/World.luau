@@ -34,8 +34,8 @@ function W.build()
         local p=part(name,pos,size,color,mat,parent);p.CanCollide=false;p.CanTouch=false;p.CanQuery=false
         if shape then p.Shape=shape end;if rotation then p.CFrame*=rotation end;return p
     end
-    part("Foundation",Vector3.new(0,.15,0),Vector3.new(132,.3,158),pale)
-    part("Avenue",Vector3.new(0,.36,0),Vector3.new(44,.2,140),metal)
+    part("Foundation",Vector3.new(0,.15,0),Vector3.new(160,.3,166),pale)
+    part("Avenue",Vector3.new(0,.36,0),Vector3.new(44,.2,160),metal)
     local belt=part("Conveyor",Vector3.new(0,.75,0),Vector3.new(35,.7,76),dark)
     for i=1,7 do local x=(i-4)*4.7;part("Lane",Vector3.new(x,1.12,0),Vector3.new(4.15,.12,75),i%2==0 and Color3.fromRGB(72,97,109) or Color3.fromRGB(52,76,89)) end
     for _,x in {-18.2,18.2} do part("BeltEdge",Vector3.new(x,.95,0),Vector3.new(.65,1.1,77),orange) end
@@ -50,45 +50,79 @@ function W.build()
     Art.place(root,"ConveyorGate",CFrame.new(0,0,-39.5))
     -- Two distinct traffic zones: the central belt and private lab walkways.
     for _,x in {-23,23} do
-        part("Walkway",Vector3.new(x,.48,0),Vector3.new(5,.16,139),pale)
-        for z=-58,58,12 do
+        part("Walkway",Vector3.new(x,.48,0),Vector3.new(6,.16,158),pale)
+        for z=-74,74,12 do
             deco(root,"WalkwayMarker",Vector3.new(x,.58,z),Vector3.new(.34,.06,2.7),teal,Enum.Material.Neon)
         end
     end
     local labs={}
     for i=1,6 do
-        local side=if i<=3 then -1 else 1; local z=((i-1)%3-1)*38; local center=Vector3.new(side*45,0,z)
+        local side=if i<=3 then -1 else 1; local z=((i-1)%3-1)*52; local center=Vector3.new(side*51,0,z)
         local f=Instance.new("Model");f.Name="Lab"..i;f.Parent=root
         local function lp(n,x,y,zz,s,c,m) return part(n,center+Vector3.new(x*side,y,zz),s,c,m,f) end
-        local floor=lp("Floor",0,.62,0,Vector3.new(32,.65,32),Color3.fromRGB(158,199,196))
-        lp("BackWall",15.5,3,0,Vector3.new(1,5,32),dark)
-        lp("Trim",15.1,4.8,0,Vector3.new(.22,.3,30),teal,Enum.Material.Neon)
-        for _,zz in {-15.5,15.5} do lp("SideWall",9,2,zz,Vector3.new(13,3,.9),metal) end
-        local sign=lp("LabSign",-8,1,-12,Vector3.new(2,2,2),dark); local nameLabel,detailLabel=W.label(sign,"LAB "..i,"Disponible",lime);sign.Sign.MaxDistance=34
-        local assemble=lp("Assembly",-5,1.65,-6,Vector3.new(6,2,5),teal);W.label(assemble,"ENSAMBLAJE","Selecciona cuatro piezas",lime)
-        local deposit=lp("Deposit",-5,1.6,7,Vector3.new(5,1.9,5),orange);W.label(deposit,"DEPOSITO","Protege las compras",orange)
-        local machine=lp("Machine",7,1.2,0,Vector3.new(8,1.1,8),dark)
-        local collect=lp("Collect",7,1.6,-9,Vector3.new(4,2,4),lime);local _,balance=W.label(collect,"COBRAR","0 M acumulados",lime)
-        local contract=lp("Contract",7,1.6,10,Vector3.new(4,2,4),Color3.fromRGB(134,100,220));W.label(contract,"CONTRATO","Demuestra Inferno",Color3.fromRGB(210,185,255))
-        -- Native shell art: all gameplay prompts and positions remain unchanged.
+        local floor=lp("Floor",0,.62,0,Vector3.new(48,.65,48),Color3.fromRGB(158,199,196))
+        lp("BackWall",23.5,4.5,0,Vector3.new(1,8,48),dark)
+        lp("Trim",22.95,8,0,Vector3.new(.22,.35,47),teal,Enum.Material.Neon)
+        for _,zz in {-23.5,23.5} do lp("SideWall",5,2,zz,Vector3.new(37,3,.9),metal) end
+        local sign=lp("LabSign",-21,2,-17,Vector3.new(3,3,3),dark); local nameLabel,detailLabel=W.label(sign,"LAB "..i,"Disponible",lime);sign.Sign.MaxDistance=48
+        local assemble=lp("Assembly",-7,1.95,-10,Vector3.new(6,2,5),teal);W.label(assemble,"ENSAMBLAJE","Selecciona cuatro piezas",lime)
+        local deposit=lp("Deposit",-7,1.9,10,Vector3.new(5,1.9,5),orange);W.label(deposit,"DEPOSITO","Protege las compras",orange)
+        local machine=lp("Machine",10,1.42,0,Vector3.new(8,1.1,8),dark)
+        local collect=lp("Collect",10,1.9,-14,Vector3.new(4,2,4),lime);local _,balance=W.label(collect,"COBRAR","0 M acumulados",lime)
+        local contract=lp("Contract",10,1.9,14,Vector3.new(4,2,4),Color3.fromRGB(134,100,220));W.label(contract,"CONTRATO","Demuestra Inferno",Color3.fromRGB(210,185,255))
+        -- Twin specimen tanks, gantries and inset approach stripes.
+        local function trim(name,x,y,z0,size,color,mat,round)
+            local obj=deco(f,name,center+Vector3.new(side*x,y,z0),size,color,mat,
+                round and Enum.PartType.Cylinder or nil,round and CFrame.Angles(0,0,math.pi/2) or nil)
+            return obj
+        end
+        local neon=Enum.Material.Neon
+        for _,dir in {-1,1} do
+            local edge=dir*22.9
+            for _,x in {-14,3,20} do
+                trim("BackWall",x,4.5,edge,Vector3.new(1.8,7.5,1.8),dark,Enum.Material.Metal)
+                trim("WallSignal",x,6,edge-dir,Vector3.new(.7,3,.2),teal,neon)
+            end
+            trim("SideWall",3,8.4,edge,Vector3.new(36,1,2),metal)
+            trim("Trim",3,8.96,edge,Vector3.new(35,.14,.58),teal,neon)
+            local z0=dir*8
+            for _,y in {1.6,8.6} do
+                trim("BackWall",19,y,z0,Vector3.new(1.2,5,5),dark,Enum.Material.Metal,true)
+                trim("Trim",19,y+.12,z0,Vector3.new(.28,5.12,5.12),teal,neon,true)
+            end
+            trim("Glass",19,5,z0,Vector3.new(6.2,4.4,4.4),teal,Enum.Material.Glass,true).Transparency=.58
+            trim("Trim",19,5,z0,Vector3.new(5.9,1.5,1.5),teal,neon,true)
+            for k=0,3 do
+                trim("Spore",17.65,3+k*1.24,z0+math.sin(k*4),Vector3.one*(.4+.13*k),lime,neon).Shape=Enum.PartType.Ball
+            end
+            trim("FloorGuide",-9,1,dir*4,Vector3.new(28,.06,.18),teal,neon)
+            for k=0,4 do
+                local stripe=trim("Chevron",-21+k*1.6,1,dir*5.1,Vector3.new(.69,.08,1.5),dark)
+                stripe.CFrame*=CFrame.Angles(0,dir*.45,0)
+            end
+        end
+        trim("BackWall",10,.98,0,Vector3.new(.06,14,14),dark,Enum.Material.Metal,true)
+        trim("Trim",10,1.03,0,Vector3.new(.06,13,13),teal,neon,true)
+        trim("SideWall",10,1.08,0,Vector3.new(.06,12.4,12.4),metal,Enum.Material.Metal,true)
         local function detail(key,offset,size,color,mat,shape,rotation) return deco(f,key,offset,size,color,mat,shape,rotation) end
-        for _,zz in {-14.6,14.6} do detail("FloorGuide",center+Vector3.new(0,.99,zz),Vector3.new(30,.08,.28),teal,Enum.Material.Neon) end
-        for _,zz in {-10,0,10} do detail("LabWallPanel",center+Vector3.new(side*14.9,2.75,zz),Vector3.new(.19,2.68,7.8),metal,Enum.Material.SmoothPlastic);detail("WallSignal",center+Vector3.new(side*14.75,3.7,zz),Vector3.new(.10,.18,3.8),teal,Enum.Material.Neon) end
+        for _,zz in {-22,22} do detail("FloorGuide",center+Vector3.new(0,.99,zz),Vector3.new(45,.08,.36),teal,Enum.Material.Neon) end
+        for _,zz in {-14,0,14} do detail("LabWallPanel",center+Vector3.new(side*22.85,4.3,zz),Vector3.new(.19,5.8,11),metal,Enum.Material.SmoothPlastic);detail("WallSignal",center+Vector3.new(side*22.7,6.5,zz),Vector3.new(.1,.25,8),teal,Enum.Material.Neon) end
         -- Each station keeps its existing server-authoritative anchor/collider;
         -- the world-kit shell is a separate purely visual model.
         for _,station in {assemble,deposit,machine,collect,contract} do
-            station.Transparency=1;station.CastShadow=false
+            station.Size*=1.32;station.Transparency=1;station.CastShadow=false
             local label=station:FindFirstChild("Sign")
-            if label then label.Size=UDim2.fromOffset(170,48);label.MaxDistance=20;label.StudsOffset=Vector3.new(0,2.8,0);label.Frame.Title.TextSize=14;label.Frame.Detail.TextSize=11 end
+            if label then label.Size=UDim2.fromOffset(170,48);label.MaxDistance=24;label.StudsOffset=Vector3.new(0,3.5,0);label.Frame.Title.TextSize=14;label.Frame.Detail.TextSize=11 end
         end
         for _,spec in {
             {assemble,"AssemblyBench",.95},{deposit,"StorageVault",.95},
             {machine,"IncubatorStage",1.02},{collect,"Collector",.95},{contract,"ContractTerminal",.95}
         } do
             local station=spec[1]
-            Art.place(f,spec[2],CFrame.new(station.Position.X,spec[3],station.Position.Z))
+            local shell=Art.place(f,spec[2],CFrame.new(station.Position.X,spec[3],station.Position.Z))
+            shell:ScaleTo(shell:GetScale()*1.32)
         end
-        labs[i]={model=f,floor=floor,sign=nameLabel,signDetail=detailLabel,assembly=assemble,deposit=deposit,machine=machine,collect=collect,contract=contract,balance=balance,spawn=center+Vector3.new(-side*13,4,0),creaturePosition=center+Vector3.new(side*7,2,0)}
+        labs[i]={model=f,floor=floor,sign=nameLabel,signDetail=detailLabel,assembly=assemble,deposit=deposit,machine=machine,collect=collect,contract=contract,balance=balance,spawn=center+Vector3.new(-side*19,4,0),creaturePosition=center+Vector3.new(side*10,2.38,0)}
     end
     local crops={}
     for index,name in {"chile","baya"} do

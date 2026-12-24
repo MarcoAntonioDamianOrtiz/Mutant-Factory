@@ -225,14 +225,14 @@ return function()
         assert(migrated.foundParts[1] and not migrated.foundParts[5])
         saved.foundParts={true};assert(Codec.decode(saved,31,100)==nil)
     end)
-    test("24 cosmetics require gameplay unlock and never change production or wallet",function()
+    test("24 lab bonus requires contracts and never changes wallet immediately",function()
         local S=state();local Codec=module(script.Parent,"ProfileCodec");local p=S.new(41,0)
         assert(not S.equipTheme(p,"bioluminescente") and not S.equipTheme(p,"dorada") and not S.equipTheme(p,{}))
         assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
         for _,n in {"chile","chile","baya"} do assert(S.hit(p,n,false)) end
         for _=1,3 do assert(S.acceptContract(p));for __=1,3 do assert(S.hit(p,"practice",true)) end end
         local coins,rate=p.coins,S.rate(p)
-        assert(S.equipTheme(p,"bioluminescente") and p.coins==coins and S.rate(p)==rate)
+        assert(S.equipTheme(p,"bioluminescente") and p.coins==coins and S.rate(p)==rate*1.05)
         assert(not S.equipTheme(p,"dorada"));local q=assert(Codec.decode(assert(Codec.encode(p,41)),41,0));assert(q.theme=="bioluminescente")
     end)
     test("25 daily rewards: one per UTC day, no missed-day penalty, exact credit",function()
@@ -283,6 +283,25 @@ return function()
         p.goldOwned=true;local saved=assert(Codec.encode(p,54));assert(saved.theme=="dorada" and saved.goldOwned==nil)
         local q=assert(Codec.decode(saved,54,0));assert(not S.equipTheme(q,"dorada",q.goldOwned))
         assert(S.equipTheme(q,"industrial"));assert(q.coins==100)
+    end)
+    test("32 bonus timing, cents and reload",function()
+        local S=state();local p=S.new(61,0);p.contractsDone=3
+        assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
+        for _,food in {"chile","chile","baya"} do assert(S.hit(p,food,false)) end
+        assert(S.equipTheme(p,"bioluminescente",false,5))
+        S.settle(p,6);assert(p.bank==60 and p.carry==50)
+        local Codec=module(script.Parent,"ProfileCodec")
+        local q=assert(Codec.decode(assert(Codec.encode(p,61)),61,6))
+        assert(q.carry==50);S.settle(p,7);assert(p.bank==71 and p.carry==0)
+    end)
+    test("33 earned and verified labs have equal capped bonuses",function()
+        local S=state();local p=S.new(62,0);p.contractsDone=14
+        assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
+        assert(not S.equipTheme(p,"aurora"));p.contractsDone=15
+        assert(S.equipTheme(p,"aurora") and S.rate(p)==11.5)
+        p.goldOwned=true;assert(S.equipTheme(p,"dorada",true) and S.rate(p)==11.5)
+        p.upgrades.efficiency=3;assert(S.rate(p)==14.5)
+        p.goldOwned=false;assert(S.rate(p)==13)
     end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end

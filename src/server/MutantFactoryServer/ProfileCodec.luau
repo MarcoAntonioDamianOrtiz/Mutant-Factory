@@ -37,6 +37,8 @@ function Codec.encode(p,uid)
     copy.foundParts=found
     local theme=p.theme or "industrial"
     if not Themes.canEquip(theme,p.contractsDone,theme=="dorada") then return nil end -- preference only; server rechecks ownership before applying
+    if p.carry~=nil and not int(p.carry,0,99) then return nil end
+    copy.carry=p.carry or 0
     copy.theme=theme
     local seen,installed={},0
     for i,u in p.units do
