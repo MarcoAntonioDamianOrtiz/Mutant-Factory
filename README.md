@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.9.0)
+## Prueba rápida: prototipo (base de versionado 0.10.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -98,3 +98,7 @@ Pruebas Play: 40/40, compra de regadera por 250 M, cosecha propia, rechazo de co
 La planta vuelve a crecer en cuatro segundos. La probabilidad de una variante especial es del 10 % y aumenta diez puntos con lluvia y diez con semillas, hasta el 30 %. Las semillas cuestan 350 M por diez cosechas. El dron polinizador cuesta 12 000 M tras la lampara y da rendimientos x1/x2/x3 del 20/50/30 %. El aura es visual.
 
 Para comprobar la interfaz, observa la salida de la cinta desde el frente, acerca el personaje a dos piezas y abre la tienda de Brote tras usar el portal. Verifica que solo hay una oferta activa y que los avisos dejan libre el cierre.
+
+## Animación y entorno v0.10.0
+
+El cliente anima los cuatro módulos cerca de la cámara (90 studs). El servidor marca cada acierto con FedAt. Los efectos son piezas nativas de Roblox sobre los modelos existentes y no requieren comprar recursos. Para comprobarlos, ensambla el mutante, acierta un lanzamiento de práctica y prueba una cosecha especial. Las pruebas 44 y 45 cubren las cuatro órbitas y el equipo de las ocho parcelas.

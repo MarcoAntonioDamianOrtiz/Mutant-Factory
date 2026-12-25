@@ -34,7 +34,7 @@ function V.buildPart(index,origin)
 end
 
 function V.build(indices,mutation,origin)
-    local model=Instance.new("Model");model.Name="Mutante";model:SetAttribute("MFVisualVersion",2)
+    local model=Instance.new("Model");model.Name="Mutante";model:SetAttribute("MFVisualVersion",3)
     local slots={"Cabeza","Torso","Locomocion","Accesorio"}
     for i=1,4 do
         local index=indices[i] or i;assert(C.parts[index] and C.parts[index].slotIndex==i,"Invalid visual slot")
@@ -53,7 +53,29 @@ function V.build(indices,mutation,origin)
         local light=Instance.new("PointLight");light.Color=colors.orange;light.Range=7;light.Brightness=.65;light.Parent=fx
         local cf,size=head:GetBoundingBox();model.Cabeza.Size=size;model.Cabeza.CFrame=cf
     end
+    -- Magnetic shoulders sit outside the four stationary query volumes.
+    local body=model.Slot2
+    for _,side in {-1,1} do
+        local mount=CFrame.new(origin+Vector3.new(side*1.22,2.06,0))
+        part(body,"Pauldron",mount,Vector3.new(.66,.91,.91),colors.ink,Enum.PartType.Cylinder,false)
+        part(body,"Iris",mount*CFrame.new(side*.34,0,0),Vector3.new(.07,.66,.66),if mutation then colors.orange else colors.mint,Enum.PartType.Cylinder,true)
+        part(body,"Bolt",mount*CFrame.new(side*.4,0,0),Vector3.new(.1,.35,.35),colors.metal,Enum.PartType.Cylinder,false)
+    end
+    model:SetAttribute("Ignited",mutation=="Inferno")
     return model
+end
+
+function V.orbit(model,origin,tier,tint)
+    local ring=Instance.new("Model");ring.Name="Orbit"
+    local count=({3,4,5,6})[tier]
+    for k=1,count do
+        local cf=CFrame.new(origin)*CFrame.Angles(0,k*2*math.pi/count,0)*CFrame.new(2.2,0,0)
+        local size=({Vector3.new(.12,.52,.52),Vector3.one*.32,Vector3.new(.26,.8,.26),Vector3.one*.38})[tier]
+        local shape=({Enum.PartType.Cylinder,Enum.PartType.Ball,Enum.PartType.Block,Enum.PartType.Block})[tier]
+        part(ring,"Spark",cf*CFrame.Angles(.78,0,.25),size,tint,shape,true)
+        if tier==4 then part(ring,"Void",cf*CFrame.Angles(.78,0,.25),Vector3.new(.42,.28,.28),colors.ink,shape,false) end
+    end
+    ring.WorldPivot=CFrame.new(origin);ring.Parent=model
 end
 
 -- Scale one catalog module to fit its moving lane. Its anchored local visual

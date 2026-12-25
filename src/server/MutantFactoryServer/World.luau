@@ -105,6 +105,22 @@ function W.build()
             return obj
         end
         local neon=Enum.Material.Neon
+        -- Open-front incubation gantry and two hydroponic grow lamps.
+        for _,signZ in {-1,1} do
+            local zArm=signZ*4.6
+            trim("BackWall",13,4.6,zArm,Vector3.new(1,7.2,1.1),dark,Enum.Material.Metal)
+            trim("WallSignal",12.46,5,zArm,Vector3.new(.1,5,.36),teal,neon)
+            local arm=trim("SideWall",13,9,zArm*.81,Vector3.new(1,2.9,1),metal)
+            arm.CFrame*=CFrame.Angles(-signZ*.78,0,0)
+            trim("Clamp",13,10,signZ*2.77,Vector3.new(1.12,.8,.84),orange)
+        end
+        trim("BackWall",13,10,0,Vector3.new(1,.72,5.4),dark)
+        trim("Trim",13,9.58,0,Vector3.new(.7,.14,4.6),teal,neon)
+        for _,x in {-7,4} do
+            trim("SideWall",x,5.2,-21.9,Vector3.new(.42,8,.5),metal)
+            trim("BackWall",x,8.75,-20.4,Vector3.new(8,.42,3.4),dark)
+            trim("GrowLamp",x,8.48,-19.4,Vector3.new(7,.12,.65),lime,neon)
+        end
         for _,dir in {-1,1} do
             local edge=dir*22.9
             for _,x in {-14,3,20} do

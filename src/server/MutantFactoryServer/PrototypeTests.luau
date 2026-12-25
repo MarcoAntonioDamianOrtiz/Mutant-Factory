@@ -402,6 +402,32 @@ return function()
             assert(m.Brote.Counter.Interact.Exclusivity==Enum.ProximityPromptExclusivity.OneGlobally)
         end
     end)
+    test("44 cosmetic orbits never intercept food",function()
+        local V=module(shared,"CreatureVisual")
+        for tier=1,4 do
+            local creature=V.build({1,2,3,4},"Inferno",Vector3.zero)
+            local size=creature.Cabeza.Size
+            V.orbit(creature,Vector3.new(0,2,0),tier,Color3.new(1,1,1))
+            assert(#creature.Orbit:GetChildren()==({3,4,5,12})[tier])
+            assert(creature.Cabeza.Size==size and creature.Slot2:FindFirstChild("Iris"))
+            for _,part in creature:GetDescendants() do
+                if part:IsA("BasePart") and not part:GetAttribute("Hitbox") then
+                    assert(not part.CanQuery and not part.CanCollide and part.Anchored)
+                end
+            end
+            creature:Destroy()
+        end
+    end)
+    test("45 eight incubators and sixteen lamps",function()
+        for i=1,8 do
+            local lamps,clamps=0,0
+            for _,item in workspace.MutantFactoryMap["Lab"..i]:GetChildren() do
+                if item.Name=="GrowLamp" then lamps+=1;assert(not item.CanQuery) end
+                if item.Name=="Clamp" then clamps+=1;assert(not item.CanCollide) end
+            end
+            assert(lamps==2 and clamps==2)
+        end
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

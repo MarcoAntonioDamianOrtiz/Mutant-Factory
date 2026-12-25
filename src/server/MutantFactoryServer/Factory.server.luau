@@ -95,6 +95,7 @@ local function updateCreature(player)
         glow.FillColor=strain.color;glow.OutlineColor=strain.color;glow.FillTransparency=.55
         glow.DepthMode=Enum.HighlightDepthMode.Occluded;glow.Adornee=model;glow.Parent=model
         model:SetAttribute("Variant",strain.name)
+        Visual.orbit(model,world.labs[plot].creaturePosition+Vector3.new(0,2,0),p.aura,strain.color)
     end
     model.Name="Creature";model:SetAttribute("OwnerUserId",player.UserId);model.Parent=world.labs[plot].model;CollectionService:AddTag(model,"MFAnimatedCreature");creatures[player]=model
 end
@@ -318,6 +319,7 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
             if not discovered and p.discovered then reactor:award("discovery") end
             if p.contractsDone>completed then reactor:award("contract") end
             if p.creature.mutation~=prior or p.aura~=priorAura then updateCreature(player) end
+            creatures[player]:SetAttribute("FedAt",workspace:GetServerTimeNow())
             if p.aura~=priorAura then message=Progress.strains[p.aura].name.." · "..message end
         end
         notify(player,message);publish(player)

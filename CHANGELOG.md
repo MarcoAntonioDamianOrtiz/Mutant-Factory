@@ -2,6 +2,12 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.10.0
+
+- Los mutantes llevan hombreras de reactor y reaccionan a los aciertos con un salto y un gesto de cabeza. Inferno emite luz pulsante.
+- Las variantes de cultivo tienen discos, esferas, cristales o cubos orbitales. Las zonas de impacto permanecen fijas.
+- Cada laboratorio incorpora un arco de incubación abierto y dos lámparas de cultivo. Las mejoras son visuales y conservan el balance.
+
 ## 0.9.0
 
 - Los letreros evitan los paneles y las piezas comparten una sola tarjeta de compra al acercarse.
