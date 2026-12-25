@@ -10,7 +10,7 @@ local function addUnit(p,part,status)
     local u={id=tostring(p.userId)..":"..tostring(p.serial),part=part,status=status}; p.units[#p.units+1]=u; return u
 end
 function S.new(userId,now)
-    local p={schema=1,gardenTool=0,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
+    local p={schema=1,seedUses=0,flavors={chile={},baya={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
     for i=1,4 do addUnit(p,i,"stored") end
     return p
 end
@@ -119,6 +119,8 @@ function S.hit(p,name,practice)
     if name~="chile" and name~="baya" then return false,"Alimento invalido" end
     if p.foods[name]<=0 then return false,"Cosecha mas alimento" end
     p.foods[name]-=1
+    local variant=table.remove(p.flavors[name],1)
+    if variant then p.aura=variant end
     local wanted=({"chile","chile","baya"})[p.recipe+1]
     if name==wanted then p.recipe+=1 else p.recipe=if name=="chile" then 1 else 0 end
     if p.recipe==3 then
@@ -145,7 +147,13 @@ function S.buyTool(p,level)
     p.gardenTool=level
     return true,tool.name.." equipada"
 end
-function S.pick(p,food,owner,roll)
+function S.buySeeds(p)
+    if p.seedUses>0 then return false,"Termina primero tus semillas" end
+    if not S.spend(p,P.seedPrice) then return false,"Faltan Mutacoins" end
+    p.seedUses=P.seedUses
+    return true,"Semillas activadas"
+end
+function S.pick(p,food,owner,roll,variantRoll,rain)
     if owner~=p.userId or (food~="chile" and food~="baya") then return false,"Usa el huerto de tu laboratorio" end
     local room=G.foodLimit-p.foods[food]
     if room<=0 then return false,"Almacén lleno" end
@@ -154,7 +162,12 @@ function S.pick(p,food,owner,roll)
     local mult=P.harvestYield(p.gardenTool or 0,roll)
     local amount=math.min(room,base*mult)
     p.foods[food]+=amount
-    local quality=({"Normal","Abundante x2","Extraordinaria x3"})[mult]
+    local strain=P.strain(variantRoll or 1000,rain,p.seedUses>0)
+    if p.seedUses>0 then p.seedUses-=1 end
+    if strain>0 then
+        for _=1,amount do table.insert(p.flavors[food],strain) end
+    end
+    local quality=if strain>0 then P.strains[strain].name else({"Normal","Abundante x2","Extraordinaria x3"})[mult]
     return true,quality.." · +"..amount.." "..food..(if amount<base*mult then " (límite)" else "")
 end
 return S

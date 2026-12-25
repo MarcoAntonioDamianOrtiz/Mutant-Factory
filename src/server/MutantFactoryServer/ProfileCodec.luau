@@ -42,6 +42,21 @@ function Codec.encode(p,uid)
     if p.gardenTool~=nil and not int(p.gardenTool,0,#P.gardenTools) then return nil end
     copy.gardenTool=p.gardenTool or 0
     copy.theme=theme
+    if p.aura~=nil and not int(p.aura,0,#P.strains) then return nil end
+    if p.seedUses~=nil and not int(p.seedUses,0,P.seedUses) then return nil end
+    copy.aura=p.aura or 0;copy.seedUses=p.seedUses or 0
+    copy.flavors={chile={},baya={}}
+    if p.flavors~=nil then
+        if type(p.flavors)~="table" then return nil end
+        for _,name in {"chile","baya"} do
+            local q=p.flavors[name]
+            if not array(q,0,p.foods[name]) then return nil end
+            for i,variant in q do
+                if not int(variant,1,#P.strains) then return nil end
+                copy.flavors[name][i]=variant
+            end
+        end
+    end
     local rank=p.prestige;if rank==nil then rank=0 end
     local start=p.cycleStart;if start==nil then start=0 end
     if not int(rank,0,#P.ranks) or not int(start,0,p.contractsDone) then return nil end

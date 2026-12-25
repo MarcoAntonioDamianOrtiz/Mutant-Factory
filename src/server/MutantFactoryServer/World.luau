@@ -19,7 +19,7 @@ function W.applyTheme(lab,id)
     lab.model:SetAttribute("MFTheme",id)
 end
 function W.label(part,title,detail,color)
-    local g=Instance.new("BillboardGui");g.Name="Sign";g.Size=UDim2.fromOffset(220,65);g.StudsOffset=Vector3.new(0,3,0);g.AlwaysOnTop=false;g.MaxDistance=55;g.Parent=part
+    local g=Instance.new("BillboardGui");g.Name="Sign";g.Size=UDim2.fromOffset(220,65);g.StudsOffsetWorldSpace=Vector3.new(0,3,0);g.AlwaysOnTop=true;g.MaxDistance=55;g.Parent=part
     local f=Instance.new("Frame");f.Size=UDim2.fromScale(1,1);f.BackgroundColor3=dark;f.BackgroundTransparency=.08;f.BorderSizePixel=0;f.Parent=g
     local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,8);corner.Parent=f
     local t=Instance.new("TextLabel");t.Name="Title";t.Size=UDim2.new(1,-8,.52,0);t.Position=UDim2.fromOffset(4,2);t.BackgroundTransparency=1;t.Font=Enum.Font.GothamBold;t.TextSize=18;t.TextColor3=color or lime;t.Text=title;t.TextWrapped=true;t.Parent=f
@@ -27,7 +27,7 @@ function W.label(part,title,detail,color)
     return t,d
 end
 function W.prompt(part,action,object)
-    local p=Instance.new("ProximityPrompt");p.Name="Interact";p.ActionText=action;p.ObjectText=object;p.MaxActivationDistance=10;p.RequiresLineOfSight=false;p.HoldDuration=0;p.Parent=part;return p
+    local p=Instance.new("ProximityPrompt");p.Name="Interact";p.Style=Enum.ProximityPromptStyle.Custom;p.Exclusivity=Enum.ProximityPromptExclusivity.OneGlobally;p.ActionText=action;p.ObjectText=object;p.MaxActivationDistance=10;p.RequiresLineOfSight=false;p.HoldDuration=0;p.Parent=part;return p
 end
 function W.build()
     local existing=workspace:FindFirstChild("MutantFactoryMap");if existing and existing:GetAttribute("GeneratedByMF") then existing:Destroy() end
@@ -65,7 +65,7 @@ function W.build()
         end
         local board=part("Header",Vector3.new(0,13,dir*202),Vector3.new(21,3,.7),dark,nil,tunnel)
         local t=W.label(board,if dir<0 then "FUNDICIÓN" else "RECICLAJE",if dir<0 then "Salida de piezas" else "Fin del recorrido",tint)
-        t.Parent.Parent.MaxDistance=95
+        t.Parent.Parent.MaxDistance=95;t.Parent.Parent.StudsOffsetWorldSpace=Vector3.new(0,4,0)
     end
     for z=-192,192,24 do
         for _,dir in {-1,1} do
@@ -140,7 +140,7 @@ function W.build()
         for _,station in {assemble,deposit,machine,collect,contract} do
             station.Size*=1.32;station.Transparency=1;station.CastShadow=false
             local label=station:FindFirstChild("Sign")
-            if label then label.Size=UDim2.fromOffset(170,48);label.MaxDistance=24;label.StudsOffset=Vector3.new(0,3.5,0);label.Frame.Title.TextSize=14;label.Frame.Detail.TextSize=11 end
+            if label then label.Size=UDim2.fromOffset(170,48);label.MaxDistance=24;label.StudsOffsetWorldSpace=Vector3.new(0,3.5,0);label.Frame.Title.TextSize=14;label.Frame.Detail.TextSize=11 end
         end
         for _,spec in {
             {assemble,"AssemblyBench",.95},{deposit,"StorageVault",.95},
@@ -158,7 +158,8 @@ function W.build()
             local bed=lp(food,x,1.45,-19,Vector3.new(9,1,5),Color3.fromRGB(98,68,58))
             local tint=if k==1 then orange else lime
             for n=-1,1 do
-                Art.place(f,if k==1 then "ChilePlant" else "BerryPlant",CFrame.new(bed.Position+Vector3.new(n*2.75,.5,0)))
+                local plant=Art.place(f,if k==1 then "ChilePlant" else "BerryPlant",CFrame.new(bed.Position+Vector3.new(n*2.75,.5,0)))
+                plant:SetAttribute("Crop",food)
             end
             for _,j in {-1,1} do
                 trim("BedRim",x,1.95,-19+j*2.43,Vector3.new(9.2,.32,.28),tint,Enum.Material.Neon)
@@ -192,7 +193,7 @@ function W.build()
         Art.place(stand,if k<0 then "ChilePlant" else "BerryPlant",CFrame.new(-45+k*4.6,3.3,-3))
     end
     local tag=W.label(counter,"BROTE","Herramientas de cultivo",lime)
-    tag.Parent.Parent.StudsOffset=Vector3.new(0,9,0)
+    tag.Parent.Parent.StudsOffsetWorldSpace=Vector3.new(0,9,0)
     local reactor=part("Reactor",Vector3.new(45,1.65,0),Vector3.new(2.6,3.8,3.8),dark,Enum.Material.Metal)
     reactor.Shape=Enum.PartType.Cylinder;reactor.CFrame*=CFrame.Angles(0,0,math.pi/2)
     reactor.Transparency=1;reactor.CastShadow=false
@@ -201,6 +202,19 @@ function W.build()
     core.Transparency=1
     W.label(core,"REACTOR","Suerte comunitaria",lime)
     local spawn=workspace:FindFirstChildOfClass("SpawnLocation"); if spawn then spawn.Position=Vector3.new(-28,1,0);spawn.Size=Vector3.new(9,1,9);spawn.Color=teal;spawn.Material=Enum.Material.SmoothPlastic end
+    -- Perimeter planting and alternating light pylons keep the central walkways clear.
+    for _,side in {-1,1} do
+        for z=-216,216,24 do
+            local x=side*89
+            part("Border",Vector3.new(x,1.1,z),Vector3.new(4,1.6,24),dark)
+            deco(root,"LightStrip",Vector3.new(x,2,z),Vector3.new(.5,.2,22),teal,Enum.Material.Neon)
+            for j=1,3 do
+                local y=3+((z/24+j*3)%5)
+                local shard=deco(root,"Crystal",Vector3.new(x,1.9+y/2,z+j*3-6),Vector3.new(1.6,y,1.6),if j==2 then teal else metal,Enum.Material.Glass)
+                shard.CFrame*=CFrame.Angles(.15*j,math.pi/4,0)
+            end
+        end
+    end
     local offers=Instance.new("Folder");offers.Name="Offers";offers.Parent=root
     return {root=root,counter=counter,labs=labs,offers=offers,belt=belt,reactor=reactor,reactorCore=core}
 end

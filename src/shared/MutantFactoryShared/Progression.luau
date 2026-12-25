@@ -4,12 +4,28 @@ local P={}
 P.groupId=0 -- Configure the official community ID before launch.
 P.goldPassId=2132904343 -- Created off sale; see docs/phase6-verification.md.
 P.communityReward=500
+P.strains={
+    {name="Dorada",color=Color3.fromRGB(255,190,46)},
+    {name="Radiactiva",color=Color3.fromRGB(143,255,48)},
+    {name="Cristalina",color=Color3.fromRGB(63,225,255)},
+    {name="Secreta",color=Color3.fromRGB(222,110,255)},
+}
+P.seedPrice=350
+P.seedUses=10
+P.growTime=4
+function P.rain(now) return now%600<90 end
+function P.strain(roll,rain,seed)
+    local scale=1+(if rain then 1 else 0)+(if seed then 1 else 0)
+    if roll<=scale then return 4 elseif roll<=10*scale then return 3 elseif roll<=40*scale then return 2 elseif roll<=100*scale then return 1 end
+    return 0
+end
 -- Cumulative upgrades. Odds are exclusive percentages of each harvest.
 P.gardenTools={
     [0]={name="Sin herramienta",double=10,triple=2},
     {name="Regadera de cobre",price=250,double=20,triple=5},
     {name="Pulverizador de esporas",price=1200,double=32,triple=10},
     {name="Lámpara de plasma",price=5000,double=45,triple=20},
+    {name="Dron polinizador",price=12000,double=50,triple=30},
 }
 function P.harvestYield(level,roll)
     local t=P.gardenTools[level]

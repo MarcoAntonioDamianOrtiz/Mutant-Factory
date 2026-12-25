@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.8.0)
+## Prueba rápida: prototipo (base de versionado 0.9.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -92,3 +92,9 @@ El huerto común y las dos estaciones públicas de cosecha de v0.7.0 se sustituy
 Brote vende mejoras permanentes por niveles. Las probabilidades x1/x2/x3 son 88/10/2 de inicio, 75/20/5 con regadera (250 M), 58/32/10 con pulverizador (1200 M) y 35/45/20 con lámpara (5000 M). Solo cuenta la última herramienta. El servidor comprueba saldo, distancia al puesto y nivel. La banda recorre Z -216 a 216 y conserva los siete carriles, las garantías y la compra exclusiva de cada oferta.
 
 Pruebas Play: 40/40, compra de regadera por 250 M, cosecha propia, rechazo de cosecha ajena y observación de ofertas en tránsito en ambos extremos. Pendiente probar con ocho cuentas y guardado en vivo.
+
+## Cultivos y avisos v0.9.0
+
+La planta vuelve a crecer en cuatro segundos. La probabilidad de una variante especial es del 10 % y aumenta diez puntos con lluvia y diez con semillas, hasta el 30 %. Las semillas cuestan 350 M por diez cosechas. El dron polinizador cuesta 12 000 M tras la lampara y da rendimientos x1/x2/x3 del 20/50/30 %. El aura es visual.
+
+Para comprobar la interfaz, observa la salida de la cinta desde el frente, acerca el personaje a dos piezas y abre la tienda de Brote tras usar el portal. Verifica que solo hay una oferta activa y que los avisos dejan libre el cierre.

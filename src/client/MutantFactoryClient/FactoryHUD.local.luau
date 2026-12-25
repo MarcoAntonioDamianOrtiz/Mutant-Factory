@@ -225,7 +225,10 @@ end
 local function openThemes()
     if not state then return end
     mode="themes";reveal();title.Text="Tienda de laboratorios";clear();themeButtons={};loadPass()
-    scaled(label(body,"ThemeHint","Solo cuenta el laboratorio equipado. La suerte se mantiene igual.",UDim2.fromScale(0,0),UDim2.fromScale(1,.10),14,colors.muted,true),9,15)
+    scaled(button(body,"GardenStore","Cultivo · Visitar a Brote",UDim2.fromScale(0,0),UDim2.fromScale(.47,.10),colors.teal,function()
+        action:FireServer("portal","stand");close()
+    end),9,15)
+    scaled(label(body,"ThemeHint","Solo cuenta el laboratorio equipado.",UDim2.fromScale(.5,0),UDim2.fromScale(.5,.10),14,colors.muted,true),9,15)
     for i,id in Themes.order do
         local t=Themes.themes[id];local f=frame(body,"Theme_"..id,UDim2.fromScale(0,.115+(i-1)*.222),UDim2.fromScale(1,.205),colors.panel)
         local view=Instance.new("ViewportFrame");view.Size=UDim2.fromScale(.19,.86);view.Position=UDim2.fromScale(.015,.07)
@@ -472,6 +475,10 @@ local function refreshGarden()
     local n=state.gardenTool
     local tool=Progress.gardenTools[n]
     body.Current.Text=tool.name.." · x2 "..tool.double.."%  /  x3 "..tool.triple.."%     |     "..formatNumber(state.coins).." M"
+    local seeds=body.Seeds
+    seeds.Text=if state.seedUses>0 then "Semillas · "..state.seedUses.." usos" else "Semillas · 350 M"
+    enabled(seeds,state.seedUses==0 and state.coins>=Progress.seedPrice)
+    body.Help.Text="Variantes: "..(10+(if state.rain then 10 else 0)+(if state.seedUses>0 then 10 else 0)).."% · Semillas +10 puntos durante 10 cosechas"
     for i,b in gardenRows do
         local t=Progress.gardenTools[i]
         local canBuy=i==n+1 and state.coins>=t.price
@@ -485,8 +492,8 @@ local function openGarden()
     gardenRows={}
     centered(scaled(label(body,"Current","",UDim2.fromScale(.01,0),UDim2.fromScale(.98,.12),16,colors.lime,true),9,16))
     for i,t in ipairs(Progress.gardenTools) do
-        local f=frame(body,"Tool"..i,UDim2.fromScale(.01,.13+(i-1)*.245),UDim2.fromScale(.98,.225),colors.panel)
-        local color=({colors.orange,colors.teal,Color3.fromRGB(208,166,255)})[i]
+        local f=frame(body,"Tool"..i,UDim2.fromScale(.01,.13+(i-1)*.182),UDim2.fromScale(.98,.167),colors.panel)
+        local color=({colors.orange,colors.teal,Color3.fromRGB(208,166,255),colors.lime})[i]
         frame(f,"Stripe",UDim2.fromScale(.01,.1),UDim2.fromScale(.012,.8),color)
         scaled(label(f,"Tool",t.name.." · "..formatNumber(t.price).." M",UDim2.fromScale(.05,.05),UDim2.fromScale(.62,.46),17,color,true),9,18)
         scaled(label(f,"Odds","x1  "..(100-t.double-t.triple).."%     x2  "..t.double.."%     x3  "..t.triple.."%",UDim2.fromScale(.05,.51),UDim2.fromScale(.62,.4),14,colors.white,true),9,15)
@@ -494,7 +501,10 @@ local function openGarden()
             if state.gardenTool+1==i and state.coins>=t.price then action:FireServer("buyTool",i) end
         end),8,14)
     end
-    centered(scaled(label(body,"Help","Mejora permanente para ambos cultivos. Se aplica la última herramienta. Capacidad de 12 por alimento.",UDim2.fromScale(.02,.865),UDim2.fromScale(.96,.13),13,colors.muted,true),8,14))
+    scaled(button(body,"Seeds","Semillas",UDim2.fromScale(.01,.87),UDim2.fromScale(.40,.125),colors.lime,function()
+        if state.seedUses==0 and state.coins>=Progress.seedPrice then action:FireServer("buyTool","seeds") end
+    end),8,15)
+    scaled(label(body,"Help","",UDim2.fromScale(.44,.863),UDim2.fromScale(.55,.13),13,colors.muted,true),8,14)
     refreshGarden()
 end
 local function openPortal()
@@ -573,6 +583,7 @@ local function refreshExtras()
 end
 local foodBar=frame(gui,"Foods",UDim2.new(.5,0,1,-25),UDim2.new(.9,0,0,106));foodBar.AnchorPoint=Vector2.new(.5,1);cap(foodBar,470,106)
 local foodStatus=label(foodBar,"Recipe","Receta Inferno: Chile > Chile > Baya",UDim2.fromOffset(10,5),UDim2.new(1,-20,0,25),14,colors.white,true);foodStatus.TextXAlignment=Enum.TextXAlignment.Center
+scaled(foodStatus,9,14)
 local cross=label(gui,"Aim","+",UDim2.fromScale(.5,.5),UDim2.fromOffset(34,34),30,colors.lime,true);cross.AnchorPoint=Vector2.new(.5,.5);cross.TextXAlignment=Enum.TextXAlignment.Center;cross.Visible=false;cross.TextStrokeTransparency=.25
 local foodButtons={}
 local function selectFood(food)
@@ -595,9 +606,31 @@ panel:GetPropertyChangedSignal("Visible"):Connect(function()
     local show=not panel.Visible;pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList,show) end);local size=workspace.CurrentCamera.ViewportSize;local compact=size.Y<540 or size.X<800
     hud.Visible=show;objective.Visible=show and not compact;foodBar.Visible=show;navDock.Visible=show and not compact;mobileNav.Visible=show and compact;cross.Visible=show and chosenFood~=nil
 end)
+local function placeNotice()
+    local w,h=gui.AbsoluteSize.X,gui.AbsoluteSize.Y
+    title.Visible=not (panel.Visible and notice.Visible)
+    noticeText.TextScaled=true
+    if panel.Visible then
+        local pos=panel.AbsolutePosition-gui.AbsolutePosition
+        notice.Size=UDim2.fromOffset(math.min(420,panel.AbsoluteSize.X-80),38)
+        notice.Position=UDim2.fromOffset(pos.X+panel.AbsoluteSize.X/2-22,pos.Y+7)
+    elseif w<h then
+        notice.Position=UDim2.fromOffset(w/2,208)
+        notice.Size=UDim2.fromOffset(w-24,40)
+    else
+        local left=hud.AbsoluteSize.X+24
+        local width=math.min(400,w-left-14)
+        notice.Position=UDim2.fromOffset(left+width/2,56)
+        notice.Size=UDim2.fromOffset(width,40)
+    end
+end
+for _,pair in {{notice,"Visible"},{panel,"Visible"},{panel,"AbsolutePosition"},{hud,"AbsoluteSize"}} do
+    pair[1]:GetPropertyChangedSignal(pair[2]):Connect(placeNotice)
+end
 local function resizeHUD()
     local camera=workspace.CurrentCamera;if not camera then return end
     local size=camera.ViewportSize;local compact=size.Y<540 or size.X<800
+    task.defer(placeNotice)
     hud.Position=UDim2.fromOffset(12,if compact then 46 else 62)
     hud.Size=UDim2.new(.51,0,0,112)
     objective.Visible=not panel.Visible and not compact
@@ -630,6 +663,16 @@ local function refresh(s)
     if s.pending>0 then goal.Text="Lleva tu carga al DEPOSITO de tu laboratorio." elseif not s.hasCreature then goal.Text="Ve a ENSAMBLAJE en tu laboratorio. El primer mutante es gratis." elseif not s.discovered then goal.Text="Apunta al mutante: Chile, Chile, Baya. Cosecha en el huerto." elseif s.contract>0 then goal.Text="Contrato: "..(s.contract-1).."/3 aciertos de practica." elseif s.contractsDone==0 then goal.Text="Inferno descubierta. Acepta el CONTRATO de tu laboratorio." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
     foodButtons.chile.Text="Chile "..s.foods.chile;foodButtons.baya.Text="Baya "..s.foods.baya;foodButtons.practice.Text=if s.contract>0 then "Practica "..(s.contract-1).."/3" else "Practica"
     foodStatus.Text=if s.mutation then "INFERNO | Receta "..s.recipe.."/3" else "Inferno: Chile > Chile > Baya  ("..s.recipe.."/3)"
+    for _,key in {"chile","baya"} do
+        local variant=Progress.strains[s[key.."Variant"]]
+        local b=foodButtons[key]
+        if variant then b.Text=b.Text.." · "..variant.name end
+        b.TextScaled=true
+        if not b:FindFirstChildOfClass("UITextSizeConstraint") then scaled(b,8,14) end
+    end
+    local aura=Progress.strains[s.aura]
+    if aura then foodStatus.Text=aura.name.." · "..foodStatus.Text end
+    if s.rain then foodStatus.Text="Lluvia +10% · "..foodStatus.Text end
     if chosenFood=="practice" and s.contract==0 then selectFood("practice") end;redrawCatalog();refreshThemes();refreshExtras()
 end
 update.OnClientEvent:Connect(function(kind,data)

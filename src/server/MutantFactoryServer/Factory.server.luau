@@ -66,7 +66,7 @@ local function state(player)
     S.settle(p,time());syncStats(player,p);local units={};local pending=0
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
-    return {gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function publish(player)
     local data=state(player);if data then
@@ -88,7 +88,15 @@ local function updateCreature(player)
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
     if not p.creature then return end
     local parts={};for i,id in p.creature.units do parts[i]=S.unit(p,id).part end
-    local model=Visual.build(parts,p.creature.mutation,world.labs[plot].creaturePosition);model.Name="Creature";model:SetAttribute("OwnerUserId",player.UserId);model.Parent=world.labs[plot].model;CollectionService:AddTag(model,"MFAnimatedCreature");creatures[player]=model
+    local model=Visual.build(parts,p.creature.mutation,world.labs[plot].creaturePosition)
+    local strain=Progress.strains[p.aura]
+    if strain then
+        local glow=Instance.new("Highlight")
+        glow.FillColor=strain.color;glow.OutlineColor=strain.color;glow.FillTransparency=.55
+        glow.DepthMode=Enum.HighlightDepthMode.Occluded;glow.Adornee=model;glow.Parent=model
+        model:SetAttribute("Variant",strain.name)
+    end
+    model.Name="Creature";model:SetAttribute("OwnerUserId",player.UserId);model.Parent=world.labs[plot].model;CollectionService:AddTag(model,"MFAnimatedCreature");creatures[player]=model
 end
 local function station(index,key,verb,title,callback)
     local part=world.labs[index][key];local prompt=W.prompt(part,verb,title)
@@ -123,9 +131,12 @@ for i,lab in world.labs do
         prompt.MaxActivationDistance=7
         prompt.Triggered:Connect(function(player)
             local p=active[player]
-            if not p or not store:valid(player.UserId) or not near(player,bed,9) or not allow(player,"pick-"..food,1.5) then return end
+            if not p or not store:valid(player.UserId) or not near(player,bed,9) or not allow(player,"pick-"..food,.25) then return end
             if plots:get(player.UserId)~=i then notify(player,"Usa el huerto de tu parcela");return end
-            local _,msg=S.pick(p,food,lab.model:GetAttribute("OwnerUserId"),harvestRng:NextInteger(1,100))
+            local now=workspace:GetServerTimeNow()
+            if (bed:GetAttribute("ReadyAt") or 0)>now then return end
+            local ok,msg=S.pick(p,food,lab.model:GetAttribute("OwnerUserId"),harvestRng:NextInteger(1,100),harvestRng:NextInteger(1,1000),Progress.rain(os.time()))
+            if ok then bed:SetAttribute("ReadyAt",now+Progress.growTime) end
             notify(player,msg);publish(player)
         end)
     end
@@ -174,7 +185,7 @@ local function leave(player)
     local p=active[player]; local index=plots:get(player.UserId)
     if p then leaving[uid]=true;S.disconnect(p,time());active[player]=nil end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
-    if index then local lab=world.labs[index];lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil end
+    if index then local lab=world.labs[index];lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil;for _,bed in lab.crops do bed:SetAttribute("ReadyAt",nil) end end
     plots:release(player.UserId);cooldowns[player.UserId]=nil
     if p then
         local limit=time()+20;while saving[uid] and time()<limit do task.wait(.1) end
@@ -242,7 +253,8 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
     if kind=="buyTool" then
         if not store:valid(player.UserId) or not allow(player,"tool",.5) then return end
         if not near(player,world.counter,12) then notify(player,"Acércate al puesto de Brote");return end
-        local _,msg=S.buyTool(p,a);notify(player,msg);publish(player)
+        local fn=if a=="seeds" then S.buySeeds else S.buyTool
+        local _,msg=fn(p,a);notify(player,msg);publish(player)
     elseif kind=="evolve" then
         if not store:valid(player.UserId) or not allow(player,"evolve",1) then return end
         local ok,msg=S.evolve(p,a,time());notify(player,msg);publish(player)
@@ -300,12 +312,13 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances={player.Character}
         local hit=workspace:Raycast(origin,ray.Unit*(ray.Magnitude+.8),params);projectile(origin,hit and hit.Position or b,a)
         if not hit or not hit.Instance:IsDescendantOf(target) then notify(player,"Fallo: recuperaste el alimento");return end
-        local prior=p.creature.mutation;local discovered=p.discovered;local completed=p.contractsDone
+        local priorAura=p.aura;local prior=p.creature.mutation;local discovered=p.discovered;local completed=p.contractsDone
         local ok,message=S.hit(p,a,a=="practice")
         if ok then
             if not discovered and p.discovered then reactor:award("discovery") end
             if p.contractsDone>completed then reactor:award("contract") end
-            if p.creature.mutation~=prior then updateCreature(player) end
+            if p.creature.mutation~=prior or p.aura~=priorAura then updateCreature(player) end
+            if p.aura~=priorAura then message=Progress.strains[p.aura].name.." · "..message end
         end
         notify(player,message);publish(player)
     end

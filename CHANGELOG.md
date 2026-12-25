@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.9.0
+
+- Los letreros evitan los paneles y las piezas comparten una sola tarjeta de compra al acercarse.
+- El huerto produce variantes doradas, radiactivas, cristalinas y secretas que dan un aura al mutante.
+- Brote ofrece semillas y un dron polinizador por Mutacoins. Se animan las plantas y el vendedor.
+- La lluvia mejora la probabilidad de variantes durante 90 segundos cada 10 minutos.
+
 ## 0.8.0
 
 - Ocho parcelas de 48 x 48 con 72 studs libres entre vecinas y huertos privados.

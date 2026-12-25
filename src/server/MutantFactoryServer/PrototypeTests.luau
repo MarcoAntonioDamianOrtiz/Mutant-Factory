@@ -360,19 +360,47 @@ return function()
     end)
     test("39 tools charge once, persist and migrate",function()
         local S=state();local p=S.new(84,0);local Codec=module(script.Parent,"ProfileCodec")
-        assert(not S.buyTool(p,1) and not S.buyTool(p,3));p.coins=6450
-        for i=1,3 do assert(S.buyTool(p,i) and not S.buyTool(p,i)) end
-        assert(p.coins==0 and Codec.decode(p,84,0).gardenTool==3)
-        p.gardenTool=4;assert(not Codec.decode(p,84,0));p.gardenTool=nil;assert(Codec.decode(p,84,0).gardenTool==0)
+        assert(not S.buyTool(p,1) and not S.buyTool(p,3));p.coins=18450
+        for i=1,4 do assert(S.buyTool(p,i) and not S.buyTool(p,i)) end
+        assert(p.coins==0 and Codec.decode(p,84,0).gardenTool==4)
+        p.gardenTool=5;assert(not Codec.decode(p,84,0));p.gardenTool=nil;assert(Codec.decode(p,84,0).gardenTool==0)
     end)
     test("40 exact harvest odds and conveyor coverage",function()
         local P=module(shared,"Progression")
-        for i=0,3 do
+        for i=0,#P.gardenTools do
             local n={0,0,0}
             for r=1,100 do local k=P.harvestYield(i,r);n[k]+=1 end
             assert(n[2]==P.gardenTools[i].double and n[3]==P.gardenTools[i].triple)
         end
         assert(catalog().config.beltEnd>180 and catalog().config.exposure==72)
+    end)
+    test("41 harvest variants and rain thresholds",function()
+        local P=module(shared,"Progression")
+        for _,case in {{false,false,100},{true,false,200},{true,true,300}} do
+            local n=0
+            for r=1,1000 do if P.strain(r,case[1],case[2])>0 then n+=1 end end
+            assert(n==case[3])
+        end
+        assert(P.rain(600) and not P.rain(690))
+    end)
+    test("42 seed charges, special throw, save and migration",function()
+        local S=state();local p=S.new(91,0);local codec=module(script.Parent,"ProfileCodec")
+        assert(not S.buySeeds(p));p.coins=700;assert(S.buySeeds(p) and not S.buySeeds(p) and p.coins==350)
+        assert(not S.pick(p,"chile",90,100,1,true) and p.seedUses==10)
+        assert(S.pick(p,"chile",91,100,1,true) and p.seedUses==9)
+        assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
+        local q=assert(codec.decode(p,91,0));assert(q.flavors.chile[1]==4)
+        assert(S.hit(q,"chile",false) and q.aura==4 and q.recipe==1)
+        assert(codec.decode(q,91,0).aura==4)
+        q.flavors.baya={99};assert(not codec.decode(q,91,0))
+        q.flavors=nil;q.aura=nil;q.seedUses=nil;assert(codec.decode(q,91,0).seedUses==0)
+    end)
+    test("43 unobstructed tunnel signs and single interaction",function()
+        local m=workspace.MutantFactoryMap
+        assert(m.Fabricator.Header.Sign.AlwaysOnTop and m.Recycler.Header.Sign.AlwaysOnTop)
+        if m.Brote.Counter:FindFirstChild("Interact") then
+            assert(m.Brote.Counter.Interact.Exclusivity==Enum.ProximityPromptExclusivity.OneGlobally)
+        end
     end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
