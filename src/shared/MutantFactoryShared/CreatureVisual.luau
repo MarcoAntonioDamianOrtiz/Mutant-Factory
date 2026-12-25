@@ -33,7 +33,7 @@ function V.buildPart(index,origin)
     model.WorldPivot=CFrame.new(origin+vector(d.socket));return model
 end
 
-function V.build(indices,mutation,origin)
+function V.build(indices,mutation,origin,level)
     local model=Instance.new("Model");model.Name="Mutante";model:SetAttribute("MFVisualVersion",3)
     local slots={"Cabeza","Torso","Locomocion","Accesorio"}
     for i=1,4 do
@@ -53,12 +53,30 @@ function V.build(indices,mutation,origin)
         local light=Instance.new("PointLight");light.Color=colors.orange;light.Range=7;light.Brightness=.65;light.Parent=fx
         local cf,size=head:GetBoundingBox();model.Cabeza.Size=size;model.Cabeza.CFrame=cf
     end
+    local form=mutation and require(script.Parent.Progression).forms[mutation]
+    local tint=if form then form.color else colors.mint
+    model:SetAttribute("Form",mutation)
+    model:SetAttribute("Stage",level or 1)
+    for _,k in {-1,1} do
+        if mutation=="Flora" then
+            part(model.Slot1,"Leaf",CFrame.new(origin+Vector3.new(k*.66,4.88,-.56))*CFrame.Angles(0,0,-k*.92),Vector3.new(.65,1.72,.41),tint,Enum.PartType.Ball,false)
+            part(model.Slot1,"Bloom",CFrame.new(origin+Vector3.new(k*.25,4.74,-.9)),Vector3.one*.48,Color3.fromRGB(255,123,170),Enum.PartType.Ball,true)
+        elseif mutation=="Volt" then
+            part(model.Slot1,"Antenna",CFrame.new(origin+Vector3.new(k*.98,4.79,-.43))*CFrame.Angles(0,0,-k*.5),Vector3.new(.17,1.36,.17),colors.ink,Enum.PartType.Block,false)
+            part(model.Slot1,"Charge",CFrame.new(origin+Vector3.new(k*1.31,5.39,-.43))*CFrame.Angles(0,0,.78),Vector3.one*.48,tint,Enum.PartType.Block,true)
+        end
+        if form and (level or 1)>=2 then
+            for j=1,level-1 do
+                part(model.Slot2,"Wing",CFrame.new(origin+Vector3.new(k*(1.8+j*.2),2.7-j*.6,.65))*CFrame.Angles(0,0,-k*(.75+j*.35)),Vector3.new(.44,2.3-j*.3,.36),tint,if mutation=="Volt" then Enum.PartType.Block else Enum.PartType.Ball,true)
+            end
+        end
+    end
     -- Magnetic shoulders sit outside the four stationary query volumes.
     local body=model.Slot2
     for _,side in {-1,1} do
         local mount=CFrame.new(origin+Vector3.new(side*1.22,2.06,0))
         part(body,"Pauldron",mount,Vector3.new(.66,.91,.91),colors.ink,Enum.PartType.Cylinder,false)
-        part(body,"Iris",mount*CFrame.new(side*.34,0,0),Vector3.new(.07,.66,.66),if mutation then colors.orange else colors.mint,Enum.PartType.Cylinder,true)
+        part(body,"Iris",mount*CFrame.new(side*.34,0,0),Vector3.new(.07,.66,.66),tint,Enum.PartType.Cylinder,true)
         part(body,"Bolt",mount*CFrame.new(side*.4,0,0),Vector3.new(.1,.35,.35),colors.metal,Enum.PartType.Cylinder,false)
     end
     model:SetAttribute("Ignited",mutation=="Inferno")

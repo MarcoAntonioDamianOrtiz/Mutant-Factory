@@ -2,6 +2,14 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.13.0
+
+- Archivo > Mutantes muestra las formas descubiertas en 3D y permite elegir receta.
+- Inferno desbloquea Flora y Volt. Cada primer descubrimiento otorga 100 M. Repetir una receta permite evolucionar hasta el nivel 3.
+- Tres cápsulas por laboratorio conservan las últimas combinaciones descubiertas. Solo produce el mutante activo.
+- Cada forma tiene su propio movimiento. El ensamblaje y las evoluciones activan un destello.
+- Los perfiles antiguos conservan Inferno, la receta parcial y los contratos.
+
 ## 0.12.0
 
 - Cuatro fachadas con respiraderos, hongos luminosos, prismas o una corona con joyas.

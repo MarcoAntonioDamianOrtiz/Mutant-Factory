@@ -168,6 +168,16 @@ function W.build()
         end
         labs[i]={model=f,floor=floor,sign=nameLabel,signDetail=detailLabel,assembly=assemble,deposit=deposit,machine=machine,collect=collect,contract=contract,balance=balance,spawn=center+Vector3.new(-side*11,4,0),creaturePosition=center+Vector3.new(side*10,2.38,0)}
         local lab=labs[i]
+        lab.capsules={}
+        for j=1,3 do
+            local dz=(j-2)*15
+            local tube=trim("SpecimenGlass",19,4,dz,Vector3.new(4.7,5.1,5.1),pale,Enum.Material.Glass,true)
+            tube.Transparency=.82
+            trim("Pedestal",19,1.38,dz,Vector3.new(.86,5.6,5.6),dark,Enum.Material.Metal,true)
+            trim("Seal",19,6.45,dz,Vector3.new(.44,5.45,5.45),metal,Enum.Material.Metal,true)
+            local rim=trim("Indicator",19,1.85,dz,Vector3.new(.14,5.35,5.35),metal,neon,true)
+            lab.capsules[j]={rim=rim,center=tube.Position,side=side}
+        end
         lab.crops={}
         for k,food in {"chile","baya"} do
             local x=if k==1 then -7 else 4

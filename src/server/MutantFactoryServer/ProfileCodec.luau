@@ -74,11 +74,31 @@ function Codec.encode(p,uid)
     end
     if p.creature~=nil then
         local c=p.creature
-        if type(c)~="table" or c.id~=tostring(uid)..":mutant:1" or not array(c.units,4,4) or installed~=4 or (c.mutation~=nil and c.mutation~="Inferno") or (c.mutation=="Inferno")~=p.discovered then return nil end
+        if type(c)~="table" or c.id~=tostring(uid)..":mutant:1" or not array(c.units,4,4) or installed~=4 or (c.mutation~=nil and (type(c.mutation)~="string" or not P.forms[c.mutation])) or (c.mutation~=nil)~=p.discovered then return nil end
         local ids={};for i,id in c.units do if type(id)~="string" then return nil end;local u=seen[id];if not u or u.status~="installed" or C.parts[u.part].slotIndex~=i then return nil end;ids[i]=id end
         copy.creature={id=c.id,mutation=c.mutation,units=ids}
     elseif installed~=0 or p.discovered or p.recipe~=0 then return nil end
     if not p.discovered and (p.contract~=0 or p.contractsDone~=0) then return nil end
+    copy.album={}
+    copy.targetForm=if p.targetForm==nil then "Inferno" else p.targetForm
+    if type(copy.targetForm)~="string" or not P.forms[copy.targetForm] or (not p.discovered and copy.targetForm~="Inferno") then return nil end
+    if p.album==nil and p.discovered then
+        local parts={}
+        for i,id in copy.creature.units do parts[i]=seen[id].part end
+        copy.album.Inferno={level=1,parts=parts}
+    elseif p.album~=nil then
+        if type(p.album)~="table" then return nil end
+        for id,entry in p.album do
+            if not p.discovered or not P.forms[id] or type(entry)~="table" or not int(entry.level,1,3) or not array(entry.parts,4,4) then return nil end
+            local parts={}
+            for slot,idx in entry.parts do
+                if not int(idx,1,#C.parts) or not found[idx] or C.parts[idx].slotIndex~=slot then return nil end
+                parts[slot]=idx
+            end
+            copy.album[id]={level=entry.level,parts=parts}
+        end
+    end
+    if p.discovered and (not copy.album.Inferno or not copy.album[copy.creature.mutation]) then return nil end
     return copy
 end
 function Codec.decode(saved,uid,now)

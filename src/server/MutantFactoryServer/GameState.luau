@@ -10,7 +10,7 @@ local function addUnit(p,part,status)
     local u={id=tostring(p.userId)..":"..tostring(p.serial),part=part,status=status}; p.units[#p.units+1]=u; return u
 end
 function S.new(userId,now)
-    local p={schema=1,seedUses=0,flavors={chile={},baya={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
+    local p={schema=1,album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
     for i=1,4 do addUnit(p,i,"stored") end
     return p
 end
@@ -105,8 +105,13 @@ function S.harvest(p,name)
     p.foods[name]+=1; return true
 end
 function S.acceptContract(p)
-    if not p.creature or p.creature.mutation~="Inferno" or p.contract>0 then return false end
+    if not p.creature or not p.discovered or p.contract>0 then return false end
     p.contract=1; return true
+end
+function S.selectForm(p,id)
+    if type(id)~="string" or not P.forms[id] or not p.creature or (not p.discovered and id~="Inferno") then return false end
+    if p.targetForm~=id then p.recipe=0;p.targetForm=id end
+    return true
 end
 function S.hit(p,name,practice)
     if not p.creature then return false,"Ensambla tu mutante" end
@@ -121,14 +126,22 @@ function S.hit(p,name,practice)
     p.foods[name]-=1
     local variant=table.remove(p.flavors[name],1)
     if variant then p.aura=variant end
-    local wanted=({"chile","chile","baya"})[p.recipe+1]
-    if name==wanted then p.recipe+=1 else p.recipe=if name=="chile" then 1 else 0 end
+    local id=p.targetForm
+    local foods=P.forms[id].foods
+    if name==foods[p.recipe+1] then p.recipe+=1 else p.recipe=if name==foods[1] then 1 else 0 end
     if p.recipe==3 then
-        p.recipe=0; p.creature.mutation="Inferno"
-        if not p.discovered then p.discovered=true; S.credit(p,G.discoveryReward); return true,"Inferno descubierta +100 M" end
-        return true,"Inferno activada"
+        p.recipe=0;p.creature.mutation=id
+        local prev=p.album[id]
+        local entry={level=math.min(3,if prev then prev.level+1 else 1),parts={}}
+        for i,uid in p.creature.units do entry.parts[i]=S.unit(p,uid).part end
+        p.album[id]=entry
+        if not prev then
+            p.discovered=true;S.credit(p,G.discoveryReward)
+            return true,id.." descubierta +100 M",true
+        end
+        return true,id.."  |  Nivel "..entry.level,true
     end
-    return true,"Receta "..p.recipe.."/3"
+    return true,id.."  |  Receta "..p.recipe.."/3"
 end
 function S.evolve(p,target,now)
     local level=p.prestige or 0

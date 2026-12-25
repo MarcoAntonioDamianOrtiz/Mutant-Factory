@@ -1,6 +1,12 @@
 -- Balance values for progression v0.4.0; no paid currency or random purchases.
 local Themes=require(script.Parent.LabThemes)
 local P={}
+P.formOrder={"Inferno","Flora","Volt"}
+P.forms={
+    Inferno={foods={"chile","chile","baya"},hint="Chile > Chile > Baya",trait="Impulsivo",color=Color3.fromRGB(255,139,68)},
+    Flora={foods={"baya","baya","chile"},hint="Baya > Baya > Chile",trait="Serena",color=Color3.fromRGB(147,243,115)},
+    Volt={foods={"chile","baya","chile"},hint="Chile > Baya > Chile",trait="Inquieto",color=Color3.fromRGB(86,218,255)},
+}
 P.groupId=0 -- Configure the official community ID before launch.
 P.goldPassId=2132904343 -- Created off sale; see docs/phase6-verification.md.
 P.communityReward=500

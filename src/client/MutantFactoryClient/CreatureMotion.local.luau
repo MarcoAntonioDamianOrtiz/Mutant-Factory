@@ -19,7 +19,18 @@ RunService.Heartbeat:Connect(function(dt)
         local root=model.PrimaryPart
         if root and (camera.CFrame.Position-root.Position).Magnitude<90 then
             local t=now+record.phase
+            local form=model:GetAttribute("Form")
             local wave=math.sin(t*math.pi/2)
+            local sway,lift=0,0
+            if form=="Volt" then
+                wave=math.sin(t*7);lift=.19*math.abs(wave);sway=.12*wave
+            elseif form=="Flora" then
+                wave=math.sin(t*1.22);lift=.13*wave;sway=.22*wave
+            elseif form=="Inferno" then
+                wave=math.sin(t*3);lift=.25*math.max(0,wave)^3
+            end
+            local intro=math.clamp((now-(model:GetAttribute("RevealAt") or 0))/1.1,0,1)
+            local bounce=math.sin(intro*math.pi)^2
             local age=math.clamp((now-(model:GetAttribute("FedAt") or 0))/.75,0,1)
             local hop=math.sin(age*math.pi)^2
             local nod=math.sin(age*2*math.pi)*hop
@@ -38,7 +49,7 @@ RunService.Heartbeat:Connect(function(dt)
                     if not cached or cached.instance~=module then cached={instance=module,pivot=module:GetPivot()};record.modules[slot]=cached end
                     local pose=if slot==1 then CFrame.Angles(0,math.rad(4)*wave,0) elseif slot==2 then CFrame.new(0,.075*wave,0) elseif slot==3 then CFrame.Angles(0,0,math.rad(2)*wave) else CFrame.Angles(0,math.rad(7)*wave,0)
                     local reaction=if slot==1 then CFrame.Angles(.38*nod,0,.09*wave) elseif slot==4 then CFrame.Angles(-.45*hop,0,0) else CFrame.identity
-                    module:PivotTo((cached.pivot+Vector3.new(0,.48*hop,0))*pose*reaction)
+                    module:PivotTo((cached.pivot+Vector3.new(0,.48*hop+lift+bounce*.85,0))*pose*reaction*CFrame.Angles(0,if slot==1 then sway else 0,bounce*.14))
                 end
             end
         elseif record.modules[1] then

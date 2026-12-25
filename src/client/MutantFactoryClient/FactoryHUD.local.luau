@@ -99,7 +99,7 @@ local function openAssembly()
         local parts,rate={},0
         for i=1,4 do local u=selectedUnit(selected[i]); local d=u and C.parts[u.part];parts[i]=d and d.index or i;rate+=d and d.rate or 0;slotLabels[i].Text=if d then "#"..d.index.." "..d.name.."  +"..d.rate.."/s" else "Sin pieza disponible" end
         summary.Text="Produccion: "..Progress.rate(state,rate).." M/s   |   Coste exacto: "..state.assemblyCost.." M"
-        if model then model:Destroy() end;model=Visual.build(parts,state.mutation,Vector3.zero);model.Parent=viewport
+        if model then model:Destroy() end;local entry=state.album[state.mutation];model=Visual.build(parts,state.mutation,Vector3.zero,entry and entry.level);model.Parent=viewport
         local cf,size=model:GetBoundingBox();local center=cf.Position;local extent=math.max(size.X,size.Y,size.Z)
         cam.FieldOfView=43;cam.CFrame=CFrame.lookAt(center+Vector3.new(.66,.35,-.98).Unit*extent*2.05,center)
     end
@@ -447,9 +447,53 @@ local function refreshInventory()
         centered(scaled(label(r,"Status",status,UDim2.fromScale(.65,.10),UDim2.fromScale(.33,.80),12,if u.status=="pending" then colors.orange else colors.lime,true),8,13))
     end
 end
-local function openInventory()
+local openInventory
+local function openAlbum()
+    if not state then return end
+    openPanel("album","Colección de mutantes")
+    local pos=UDim2.fromScale
+    local count=0
+    for i,id in Progress.formOrder do
+        local form=Progress.forms[id]
+        local entry=state.album[id]
+        local card=frame(body,"Card"..i,pos(.005+(i-1)*.333,0),pos(.322,.8),colors.panel)
+        local function line(name,txt,y,h,tint)
+            centered(scaled(label(card,name,txt,pos(.025,y),pos(.95,h),15,tint,true),7,16))
+        end
+        line("Name",id..(if entry then "  •  Nv. "..entry.level else ""),.02,.11,form.color)
+        local view=Instance.new("ViewportFrame");view.Size=pos(.91,.405);view.Position=pos(.045,.15)
+        view.BackgroundColor3=Color3.fromRGB(13,25,44);view.Ambient=Color3.fromRGB(199,211,230);view.Parent=card;rounded(view)
+        if entry then
+            count+=1
+            local model=Visual.build(entry.parts,id,Vector3.zero,entry.level);model.Parent=view
+            local cf,size=model:GetBoundingBox()
+            local camera=Instance.new("Camera");camera.FieldOfView=39;camera.Parent=view;view.CurrentCamera=camera
+            local function fit()
+                local aspect=view.AbsoluteSize.X/math.max(1,view.AbsoluteSize.Y)
+                local distance=math.max(size.Y,(size.X+.45*size.Z)/math.max(.15,aspect))*1.62+size.Z*.35
+                camera.CFrame=CFrame.lookAt(cf.Position+Vector3.new(.42,.22,-1).Unit*distance,cf.Position)
+            end
+            view:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit);fit()
+        else
+            centered(scaled(label(view,"Unknown","?",pos(0,0),pos(1,1),60,colors.muted,true),12,60))
+        end
+        line("Trait",if entry then form.trait..(if state.mutation==id then "  •  Activo" else "") else "Sin descubrir",.56,.095,colors.white)
+        local available=state.hasCreature and (id=="Inferno" or state.discovered)
+        line("Hint",if available then form.hint elseif not state.hasCreature then "Ensambla primero" else "Descubre Inferno",.665,.105,form.color)
+        local current=state.targetForm==id
+        local b=scaled(button(card,"Track",if not available then "Bloqueada" elseif current then "En curso "..state.recipe.."/3" else "Usar receta",pos(.05,.79),pos(.9,.18),if available then form.color else colors.muted,function()
+            if available and not current then action:FireServer("targetForm",id);close() end
+        end),7,14)
+        b.Active=available and not current
+    end
+    scaled(button(body,"Back","Volver a piezas",pos(.005,.84),pos(.308,.15),colors.teal,openInventory),8,15)
+    local tip=if state.recipe>0 then "Cambiar receta reinicia el progreso "..state.recipe.."/3." else "Repite la receta para evolucionar hasta el nivel 3."
+    centered(scaled(label(body,"Tip",count.."/3  •  "..tip,pos(.325,.825),pos(.67,.17),14,colors.white,true),8,14))
+end
+openInventory=function()
     openPanel("inventory","Archivo de piezas")
-    inventoryHeader=scaled(label(body,"Summary","Cargando",UDim2.fromScale(.02,0),UDim2.fromScale(.96,.11),15,colors.teal,true),10,15)
+    inventoryHeader=scaled(label(body,"Summary","Cargando",UDim2.fromScale(.02,0),UDim2.fromScale(.62,.12),15,colors.teal,true),8,15)
+    scaled(button(body,"Mutants","Mutantes  >",UDim2.fromScale(.66,0),UDim2.fromScale(.32,.125),colors.lime,openAlbum),8,15)
     inventoryList=scroller(body,UDim2.fromScale(.02,.13),UDim2.fromScale(.96,.85));refreshInventory()
 end
 local function refreshRanks()
@@ -685,9 +729,9 @@ if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal
 resizeHUD()
 local function refresh(s)
     state=s;hud.Brand.Text=if Themes.bonus(s)>0 then "MUTANT FACTORY   +"..Themes.bonus(s).."%" else "MUTANT FACTORY";coins.Text=formatNumber(s.coins).." M";income.Text=s.rate.." M/s  |  "..formatNumber(s.bank).." M acumulados";inventory.Text="LAB "..s.plot.."  |  Piezas "..#s.units.."/"..s.capacity.."  |  Carga "..s.pending
-    if s.pending>0 then goal.Text="Lleva tu carga al DEPOSITO de tu laboratorio." elseif not s.hasCreature then goal.Text="Ve a ENSAMBLAJE en tu laboratorio. El primer mutante es gratis." elseif not s.discovered then goal.Text="Apunta al mutante: Chile, Chile, Baya. Cosecha en el huerto." elseif s.contract>0 then goal.Text="Contrato: "..(s.contract-1).."/3 aciertos de practica." elseif s.contractsDone==0 then goal.Text="Inferno descubierta. Acepta el CONTRATO de tu laboratorio." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
+    if s.pending>0 then goal.Text="Lleva tu carga al DEPOSITO de tu laboratorio." elseif not s.hasCreature then goal.Text="Ve a ENSAMBLAJE en tu laboratorio. El primer mutante es gratis." elseif not s.discovered then goal.Text="Apunta al mutante: Chile, Chile, Baya. Cosecha en el huerto." elseif s.contract>0 then goal.Text="Contrato: "..(s.contract-1).."/3 aciertos de practica." elseif s.contractsDone==0 then goal.Text="Inferno descubierta. Acepta el CONTRATO de tu laboratorio." elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
     foodButtons.chile.Text="Chile "..s.foods.chile;foodButtons.baya.Text="Baya "..s.foods.baya;foodButtons.practice.Text=if s.contract>0 then "Practica "..(s.contract-1).."/3" else "Practica"
-    foodStatus.Text=if s.mutation then "INFERNO | Receta "..s.recipe.."/3" else "Inferno: Chile > Chile > Baya  ("..s.recipe.."/3)"
+    foodStatus.Text=s.targetForm.."  |  "..Progress.forms[s.targetForm].hint.."  ("..s.recipe.."/3)"
     for _,key in {"chile","baya"} do
         local variant=Progress.strains[s[key.."Variant"]]
         local b=foodButtons[key]

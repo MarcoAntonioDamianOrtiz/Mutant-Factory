@@ -473,6 +473,58 @@ return function()
         G.animate(lab,{});assert(not lab.open)
         lab.model:Destroy()
     end)
+    local function starter()
+        local S=state();local p=S.new(114,0)
+        assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
+        return S,p
+    end
+    local function feed(S,p,id)
+        assert(S.selectForm(p,id))
+        for _,food in module(shared,"Progression").forms[id].foods do
+            S.harvest(p,food);assert(S.hit(p,food,false))
+        end
+        assert(p.creature.mutation==id and p.recipe==0)
+    end
+    test("50 form progression, single rewards and contracts",function()
+        local S,p=starter()
+        assert(not S.selectForm(p,"Volt") and not S.selectForm(p,"bad"))
+        for _,id in {"Inferno","Flora","Volt"} do
+            for j=1,4 do feed(S,p,id);assert(p.album[id].level==math.min(j,3)) end
+        end
+        assert(p.coins==400 and S.rate(p)==10 and S.acceptContract(p))
+        local q=assert(module(script.Parent,"ProfileCodec").decode(p,114,50))
+        assert(q.album.Flora.level==3 and q.creature.mutation=="Volt" and q.targetForm=="Volt")
+    end)
+    test("51 migrate old Inferno and validate archived parts",function()
+        local S,p=starter();feed(S,p,"Inferno");p.album=nil;p.targetForm=nil
+        local codec=module(script.Parent,"ProfileCodec")
+        local q=assert(codec.decode(p,114,0));assert(q.album.Inferno.level==1 and q.targetForm=="Inferno")
+        feed(S,q,"Inferno");assert(q.coins==200)
+        q.album.Inferno.level=4;assert(not codec.decode(q,114,0))
+        q.album.Inferno.level=1;q.album.Inferno.parts[1]=2;assert(not codec.decode(q,114,0))
+    end)
+    test("52 preserve partial recipe unless explicitly switched",function()
+        local S,p=starter();feed(S,p,"Inferno");S.harvest(p,"baya")
+        assert(S.selectForm(p,"Flora") and S.hit(p,"baya",false))
+        local q=assert(module(script.Parent,"ProfileCodec").decode(p,114,0))
+        assert(q.recipe==1 and S.selectForm(q,"Flora") and q.recipe==1)
+        assert(S.selectForm(q,"Volt") and q.recipe==0)
+    end)
+    test("53 evolution models and capsule count",function()
+        local V=module(shared,"CreatureVisual")
+        for _,id in {"Flora","Volt","Inferno"} do
+            local model=V.build({1,2,3,4},id,Vector3.zero,3)
+            assert(model:GetAttribute("Form")==id and model.Slot2.Wing and not model.Slot2.Wing.CanQuery)
+            model:Destroy()
+        end
+        for i=1,8 do
+            local n=0
+            for _,item in workspace.MutantFactoryMap["Lab"..i]:GetChildren() do
+                if item.Name=="SpecimenGlass" then n+=1;assert(not item.CanQuery) end
+            end
+            assert(n==3)
+        end
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

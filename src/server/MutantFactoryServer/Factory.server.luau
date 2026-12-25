@@ -66,7 +66,7 @@ local function state(player)
     S.settle(p,time());syncStats(player,p);local units={};local pending=0
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
-    return {aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {album=p.album,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function publish(player)
     local data=state(player);if data then
@@ -83,12 +83,44 @@ local function publish(player)
         update:FireClient(player,"state",data)
     end
 end
-local function updateCreature(player)
+local function exhibit(lab,album)
+    for i,id in Progress.formOrder do
+        local capsule=lab.capsules[i]
+        local entry=album[id]
+        if capsule.entry==entry then continue end
+        capsule.entry=entry
+        if capsule.model then capsule.model:Destroy();capsule.model=nil end
+        capsule.rim.Color=if entry then Progress.forms[id].color else Color3.fromRGB(84,112,132)
+        if not entry then continue end
+        local mini=Visual.build(entry.parts,id,Vector3.zero,entry.level)
+        mini.Name="Exhibit_"..id
+        for _,obj in mini:GetDescendants() do
+            if obj:IsA("BasePart") then obj.CanQuery=false;obj.CastShadow=false end
+            if obj:IsA("PointLight") then obj.Enabled=false end
+        end
+        local _,bounds=mini:GetBoundingBox()
+        mini:ScaleTo(3.65/math.max(bounds.X,bounds.Y,bounds.Z))
+        local center=mini:GetBoundingBox()
+        mini:PivotTo(CFrame.new(capsule.center)*CFrame.Angles(0,capsule.side*math.pi/2,0)*center:ToObjectSpace(mini:GetPivot()))
+        mini.Parent=lab.model;capsule.model=mini
+    end
+end
+local function updateCreature(player,reveal)
     local p=active[player];local plot=plots:get(player.UserId);if not p or not plot then return end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
     if not p.creature then return end
     local parts={};for i,id in p.creature.units do parts[i]=S.unit(p,id).part end
-    local model=Visual.build(parts,p.creature.mutation,world.labs[plot].creaturePosition)
+    exhibit(world.labs[plot],p.album)
+    local entry=p.album[p.creature.mutation]
+    local model=Visual.build(parts,p.creature.mutation,world.labs[plot].creaturePosition,entry and entry.level)
+    if reveal then
+        model:SetAttribute("RevealAt",workspace:GetServerTimeNow())
+        local light=Instance.new("PointLight");light.Range=14;light.Brightness=3
+        light.Color=if entry then Progress.forms[p.creature.mutation].color else Color3.fromRGB(93,240,233)
+        light.Parent=model.PrimaryPart
+        TweenService:Create(light,TweenInfo.new(1.1),{Brightness=0}):Play()
+        game:GetService("Debris"):AddItem(light,1.2)
+    end
     local strain=Progress.strains[p.aura]
     if strain then
         local glow=Instance.new("Highlight")
@@ -186,7 +218,7 @@ local function leave(player)
     local p=active[player]; local index=plots:get(player.UserId)
     if p then leaving[uid]=true;S.disconnect(p,time());active[player]=nil end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
-    if index then local lab=world.labs[index];lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil;for _,bed in lab.crops do bed:SetAttribute("ReadyAt",nil) end end
+    if index then local lab=world.labs[index];exhibit(lab,{});lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil;for _,bed in lab.crops do bed:SetAttribute("ReadyAt",nil) end end
     plots:release(player.UserId);cooldowns[player.UserId]=nil
     if p then
         local limit=time()+20;while saving[uid] and time()<limit do task.wait(.1) end
@@ -252,6 +284,10 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
     local p=active[player];if not p or type(kind)~="string" or #kind>24 or not allow(player,"remote",.15) then return end
     local index=plots:get(player.UserId);local lab=index and world.labs[index];if not lab then return end
     if kind=="refresh" then publish(player);return end
+    if kind=="targetForm" then
+        if not allow(player,"targetForm",.3) or not S.selectForm(p,a) then return end
+        publish(player);notify(player,"Receta activa: "..a);return
+    end
     if kind=="buyTool" then
         if not store:valid(player.UserId) or not allow(player,"tool",.5) then return end
         if not near(player,world.counter,12) then notify(player,"Acércate al puesto de Brote");return end
@@ -304,7 +340,7 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
     elseif kind=="assemble" then
         if not near(player,lab.assembly,12) or not allow(player,"assemble",.75) then notify(player,"Acercate a tu mesa de ensamblaje");return end
         if type(a)~="table" or #a~=4 then return end
-        local ok,message=S.assemble(p,a,time());if ok then updateCreature(player) end;notify(player,message);publish(player)
+        local ok,message=S.assemble(p,a,time());if ok then updateCreature(player,true) end;notify(player,message);publish(player)
     elseif kind=="throw" then
         if not allow(player,"throw",.65) or not finiteVector(b) or (a~="chile" and a~="baya" and a~="practice") then return end
         local root=rootOf(player);local target=creatures[player];if not root or not target or not near(player,lab.machine,28) then notify(player,"Acercate a tu mutante");return end
@@ -315,11 +351,11 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         local hit=workspace:Raycast(origin,ray.Unit*(ray.Magnitude+.8),params);projectile(origin,hit and hit.Position or b,a)
         if not hit or not hit.Instance:IsDescendantOf(target) then notify(player,"Fallo: recuperaste el alimento");return end
         local priorAura=p.aura;local prior=p.creature.mutation;local discovered=p.discovered;local completed=p.contractsDone
-        local ok,message=S.hit(p,a,a=="practice")
+        local ok,message,completedRecipe=S.hit(p,a,a=="practice")
         if ok then
             if not discovered and p.discovered then reactor:award("discovery") end
             if p.contractsDone>completed then reactor:award("contract") end
-            if p.creature.mutation~=prior or p.aura~=priorAura then updateCreature(player) end
+            if completedRecipe or p.creature.mutation~=prior or p.aura~=priorAura then updateCreature(player,completedRecipe) end
             creatures[player]:SetAttribute("FedAt",workspace:GetServerTimeNow())
             if p.aura~=priorAura then message=Progress.strains[p.aura].name.." · "..message end
         end
