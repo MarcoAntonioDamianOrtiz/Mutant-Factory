@@ -37,7 +37,7 @@ function W.build()
         local p=part(name,pos,size,color,mat,parent);p.CanCollide=false;p.CanTouch=false;p.CanQuery=false
         if shape then p.Shape=shape end;if rotation then p.CFrame*=rotation end;return p
     end
-    part("Foundation",Vector3.new(0,.15,0),Vector3.new(184,.3,464),pale)
+    part("Foundation",Vector3.new(0,.15,0),Vector3.new(184,.3,464),Color3.fromRGB(126,165,167),Enum.Material.Concrete)
     part("Avenue",Vector3.new(0,.36,0),Vector3.new(44,.2,448),metal)
     local belt=part("Conveyor",Vector3.new(0,.75,0),Vector3.new(35,.7,440),dark)
     for i=1,7 do local x=(i-4)*4.7;part("Lane",Vector3.new(x,1.12,0),Vector3.new(4.15,.12,440),i%2==0 and Color3.fromRGB(72,97,109) or Color3.fromRGB(52,76,89)) end
@@ -228,6 +228,70 @@ function W.build()
                 local y=3+((z/24+j*3)%5)
                 local shard=deco(root,"Crystal",Vector3.new(x,1.9+y/2,z+j*3-6),Vector3.new(1.6,y,1.6),if j==2 then teal else metal,Enum.Material.Glass)
                 shard.CFrame*=CFrame.Angles(.15*j,math.pi/4,0)
+            end
+        end
+    end
+    -- Basalt valley. Deterministic scenery, independent from the economy RNG.
+    local valley=Instance.new("Folder");valley.Name="SporeValley";valley.Parent=root
+    local rng=Random.new(871)
+    local rgb=Color3.fromRGB
+    local v=Vector3.new
+    local grass=rgb(75,167,119)
+    local function scenery(name,pos,size,tint,mat,shape,rot)
+        return deco(valley,name,pos,size,tint,mat or Enum.Material.SmoothPlastic,shape,rot)
+    end
+    local function bluff(x,z,width,h)
+        local yaw=CFrame.Angles(0,rng:NextNumber(-.55,.55),0)
+        local stone=if h>24 then rgb(72,94,129) else rgb(75,115,133)
+        if h>24 then
+            local ridge=yaw*CFrame.Angles(.12,0,.16)
+            scenery("Peak",v(x,h-1,z),v(width*.65,h*.55,width*.64),stone,Enum.Material.Slate,nil,ridge)
+            scenery("Summit",v(x,h-1,z)+ridge.UpVector*h*.275,v(width*.66,1.3,width*.65),rgb(125,202,154),Enum.Material.Grass,nil,ridge)
+        end
+        scenery("Basalt",v(x,h*.5-3,z),v(width,h+4,width),stone,Enum.Material.Slate,nil,yaw)
+        scenery("Moss",v(x,h-1,z),v(width+.35,2.4,width+.35),grass,Enum.Material.Grass,nil,yaw)
+    end
+    local function tree(x,z,k)
+        local foot=v(x,.36,z)
+        local ball=Enum.PartType.Ball
+        scenery("Bark",foot+v(0,3.7,0)*k,v(1.45,8,1.45)*k,rgb(77,65,71),Enum.Material.Wood)
+        local mint=rng:NextInteger(0,1)==1
+        for j=-1,1 do
+            local tint=if j==0 then (if mint then rgb(87,222,151) else rgb(170,222,83)) else (if mint then rgb(26,152,131) else rgb(83,173,88))
+            scenery("Crown",foot+v(j*2.45,9.6-math.abs(j)*2.3,j*1.1)*k,v(6.6,6.9,6.7)*k,tint,nil,ball)
+        end
+        for _,d in {-1,1} do
+            scenery("Pod",foot+v(2.45*d,4.25,-1.35+d*1.1)*k,v(.88,1.4,.88)*k,if mint then teal else orange,Enum.Material.Neon,ball)
+        end
+    end
+    for _,side in {-1,1} do
+        for j=-7,7 do
+            bluff(side*154,j*37,46,rng:NextInteger(22,53))
+            bluff(side*119,j*36,35,rng:NextInteger(7,19))
+            tree(side*96,j*32,rng:NextNumber(1.1,1.85))
+        end
+        for j=-3,3 do
+            bluff(j*38,side*293,52,rng:NextInteger(25,49))
+            bluff(j*36,side*260,36,rng:NextInteger(8,22))
+            tree(j*30,side*232,rng:NextNumber(1,1.6))
+        end
+        for _,z in {-120,0,120} do
+            for _,dir in {-1,1} do
+                local row=z+dir*23
+                scenery("Garden",v(57*side,.31,row),v(55,.19,19),grass,Enum.Material.Grass)
+                for j=0,3 do
+                    local x=side*(37+j*13)
+                    tree(x,row+rng:NextNumber(-3,3),rng:NextNumber(.75,1.38))
+                    scenery("Shrub",v(x+4,.8,row+3),v(5,3,4),rgb(132,202,80),nil,Enum.PartType.Ball)
+                end
+                local mast=v(side*29,0,row)
+                scenery("LampPost",mast+v(0,4,0),v(.65,8,.65),dark,Enum.Material.Metal)
+                scenery("Beacon",mast+v(0,8,0),v(1.1,2,1.1),orange,Enum.Material.Neon)
+                scenery("Cap",mast+v(0,9.2,0),v(1.6,.45,1.6),dark)
+            end
+            scenery("ServicePath",v(side*54,.34,z),v(56,.14,21),metal,Enum.Material.Concrete)
+            for _,d in {-1,1} do
+                scenery("Route",v(side*54,.43,z+d*9.8),v(56,.06,.35),orange)
             end
         end
     end

@@ -171,7 +171,7 @@ return function()
     test("20 conveyor module centered, scaled and follows authoritative root without collision",function()
         local V=module(shared,"CreatureVisual");local root=Instance.new("Part");root.Anchored=true;root.Position=Vector3.new(12,2,30)
         local model,offset=V.attachOffer(28,root);local cf,size=model:GetBoundingBox()
-        assert((cf.Position-root.Position).Magnitude<.05 and math.max(size.X,size.Y,size.Z)<=2.56)
+        assert((cf.Position-root.Position).Magnitude<.05 and math.abs(math.max(size.X,size.Y,size.Z)-4)<.01)
         root.CFrame=CFrame.new(12,2,38);model:PivotTo(root.CFrame*offset);assert((model:GetBoundingBox().Position-root.Position).Magnitude<.05)
         for _,p in model:GetDescendants() do if p:IsA("BasePart") then assert(p.Anchored and not p.CanCollide and not p.CanQuery) end end
         root:Destroy()
@@ -426,6 +426,27 @@ return function()
                 if item.Name=="Clamp" then clamps+=1;assert(not item.CanCollide) end
             end
             assert(lamps==2 and clamps==2)
+        end
+    end)
+    test("46 all 28 pieces fit the belt at full display scale",function()
+        local V=module(shared,"CreatureVisual")
+        local anchor=Instance.new("Part");anchor.Anchored=true
+        for i=1,28 do
+            local model,offset=V.attachOffer(i,anchor)
+            anchor.CFrame=CFrame.new(14.1,3.65,200-i*12)
+            model:PivotTo(anchor.CFrame*offset)
+            local cf,s=model:GetBoundingBox()
+            assert((cf.Position-anchor.Position).Magnitude<.01)
+            assert(s.X<4.15 and math.abs(math.max(s.X,s.Y,s.Z)-4)<.01,tostring(i))
+            model:Destroy()
+        end
+        anchor:Destroy()
+    end)
+    test("47 scenic props do not interfere with movement or targeting",function()
+        local scene=workspace.MutantFactoryMap.SporeValley
+        assert(scene.Basalt and scene.Beacon and scene.Crown)
+        for _,p in scene:GetChildren() do
+            assert(p.Anchored and not p.CanQuery and not p.CanCollide and not p.CanTouch)
         end
     end)
     local passed, errors=0,{}

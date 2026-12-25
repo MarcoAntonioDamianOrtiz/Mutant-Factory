@@ -84,7 +84,9 @@ end
 function V.attachOffer(index,root)
     local model=V.buildPart(index,Vector3.zero)
     local _,bounds=model:GetBoundingBox();local longest=math.max(bounds.X,bounds.Y,bounds.Z)
-    model:ScaleTo(2.55/longest)
+    -- Blender templates already have a non-unit canonical scale.
+    model:ScaleTo(model:GetScale()*4/longest)
+    model:PivotTo(CFrame.Angles(0,math.pi,0)*model:GetPivot())
     local cf=model:GetBoundingBox();model:PivotTo(model:GetPivot()+root.Position-cf.Position)
     model.Name="OfferVisual";model.Parent=root
     return model,root.CFrame:ToObjectSpace(model:GetPivot())

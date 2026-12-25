@@ -2,6 +2,12 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.11.0
+
+- Valle de Esporas con terrazas de roca, arboledas luminosas y caminos industriales entre las parcelas.
+- Las 28 piezas de la banda conservan la escala de importación y muestran su lado mayor a 4 studs.
+- Plataformas metálicas con un aro de rareza y letreros elevados. Se mantienen los siete carriles, el precio y el tiempo de compra.
+
 ## 0.10.0
 
 - Los mutantes llevan hombreras de reactor y reaccionan a los aciertos con un salto y un gesto de cabeza. Inferno emite luz pulsante.

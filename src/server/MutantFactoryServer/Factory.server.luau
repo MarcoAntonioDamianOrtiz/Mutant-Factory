@@ -226,11 +226,12 @@ end)
 local lastLane={};for i=1,7 do lastLane[i]=-math.huge end
 local function spawnOffer(offer)
     local lane=1;for i=2,7 do if lastLane[i]<lastLane[lane] then lane=i end end;lastLane[lane]=time()
-    local d=offer.part;local tint=Catalog.tiers[d.tier].color;local pos=Vector3.new((lane-4)*4.7,2.55,-Catalog.config.beltEnd)
+    local d=offer.part;local tint=Catalog.tiers[d.tier].color;local pos=Vector3.new((lane-4)*4.7,3.65,-Catalog.config.beltEnd)
     local part=W.part(world.offers,"Offer"..offer.id,pos,Vector3.new(2.6,2.6,2.6),tint);part.CanCollide=false;part.CanTouch=false;part.CanQuery=false;part.Transparency=1;part.CastShadow=false
     part:SetAttribute("OfferId",offer.id);part:SetAttribute("PartIndex",d.index)
     CollectionService:AddTag(part,"MFMovingOffer")
     local title,detail=W.label(part,"#"..d.index.." "..d.name,Catalog.tiers[d.tier].name.." | "..d.price.." M | +"..d.rate.."/s",tint)
+    title.Parent.Parent.StudsOffsetWorldSpace=Vector3.new(0,3.65,0)
     title.Parent.Parent.Size=UDim2.fromOffset(180,62);title.Parent.Parent.MaxDistance=26
     local prompt=W.prompt(part,"Comprar "..d.price.." M",d.name);prompt.MaxActivationDistance=9
     offerParts[offer.id]=part
