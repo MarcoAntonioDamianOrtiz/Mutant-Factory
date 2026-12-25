@@ -449,6 +449,30 @@ return function()
             assert(p.Anchored and not p.CanQuery and not p.CanCollide and not p.CanTouch)
         end
     end)
+    test("48 shared facade previews replace geometry and preserve doors",function()
+        local T=module(shared,"LabThemes")
+        local lab={model=Instance.new("Model")}
+        T.entrance(lab,-1,Vector3.zero)
+        local names={"Vent","Spore","Prism","Crown"}
+        for i,id in T.order do
+            local old=lab.facade:FindFirstChild("Signature")
+            T.finishEntrance(lab,id)
+            assert(not old or not old.Parent)
+            assert(lab.facade.Signature:FindFirstChild(names[i]))
+            assert(lab.facade.Signature.Sill.Welcome.Color==T.themes[id].accent)
+            assert(#lab.doors==2 and not lab.doors[1][1].CanCollide)
+        end
+        lab.model:Destroy()
+    end)
+    test("49 entrance stays open near threshold and closes on departure",function()
+        local T=module(shared,"LabThemes");local G=require(script.Parent.Gallery)
+        local lab={model=Instance.new("Model")}
+        T.entrance(lab,1,Vector3.zero);T.finishEntrance(lab,"industrial")
+        G.animate(lab,{lab.entry});assert(lab.open)
+        G.animate(lab,{lab.entry+Vector3.new(14,0,0)});assert(lab.open)
+        G.animate(lab,{});assert(not lab.open)
+        lab.model:Destroy()
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

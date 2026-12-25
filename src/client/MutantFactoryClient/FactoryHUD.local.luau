@@ -225,38 +225,63 @@ end
 local function openThemes()
     if not state then return end
     mode="themes";reveal();title.Text="Tienda de laboratorios";clear();themeButtons={};loadPass()
-    scaled(button(body,"GardenStore","Cultivo · Visitar a Brote",UDim2.fromScale(0,0),UDim2.fromScale(.47,.10),colors.teal,function()
-        action:FireServer("portal","stand");close()
-    end),9,15)
-    scaled(label(body,"ThemeHint","Solo cuenta el laboratorio equipado.",UDim2.fromScale(.5,0),UDim2.fromScale(.5,.10),14,colors.muted,true),9,15)
-    for i,id in Themes.order do
-        local t=Themes.themes[id];local f=frame(body,"Theme_"..id,UDim2.fromScale(0,.115+(i-1)*.222),UDim2.fromScale(1,.205),colors.panel)
-        local view=Instance.new("ViewportFrame");view.Size=UDim2.fromScale(.19,.86);view.Position=UDim2.fromScale(.015,.07)
-        view.BackgroundColor3=t.wall;view.Ambient=Color3.fromRGB(200,205,230);view.Parent=f;rounded(view)
-        local camera=Instance.new("Camera");camera.Parent=view;view.CurrentCamera=camera
-        camera.FieldOfView=40;camera.CFrame=CFrame.lookAt(Vector3.new(8,10,13),Vector3.new(0,1,0))
-        local function block(x,y,z,w,h,d,color)
-            local part=Instance.new("Part");part.Anchored=true;part.Size=Vector3.new(w,h,d)
-            part.Position=Vector3.new(x,y,z);part.Color=color;part.Parent=view
-        end
-        block(0,0,0,9,.65,8,t.floor);block(0,2,-3.6,9,4,.7,t.panel)
-        block(0,3.5,-3.15,8,.45,.3,t.accent);block(0,.7,0,4,.7,4,t.wall)
-        block(0,1.2,0,3.5,.3,3.5,t.accent)
-        for _,x in {-3,3} do
-            block(x,2,-1.5,1.3,3.6,1.3,t.accent);block(x,3.9,-1.5,1.6,.6,1.6,t.wall)
-            block(x,.85,2,2,1,2,t.panel);block(x,1.5,2,1.7,.3,1.7,t.accent)
-        end
-        scaled(label(f,"Name",t.name,UDim2.fromScale(.23,.06),UDim2.fromScale(.44,.38),17,t.accent,true),10,18)
-        scaled(label(f,"Unlock",t.description,UDim2.fromScale(.23,.45),UDim2.fromScale(.44,.43),13,colors.white,false),8,13)
-        themeButtons[id]=button(f,"Equip","",UDim2.fromScale(.69,.23),UDim2.fromScale(.29,.54),colors.muted,function()
-            if state and Themes.canEquip(id,state.contractsDone,state.goldOwned) then action:FireServer("equipTheme",id)
-            elseif id=="dorada" and Progress.goldPassId>0 and passOffer and not RunService:IsStudio() then
-                local ok=pcall(function() Marketplace:PromptGamePassPurchase(player,Progress.goldPassId) end)
-                if not ok then message("Compra no disponible") end
-            end
-        end);scaled(themeButtons[id],8,13)
+    local view=Instance.new("ViewportFrame")
+    view.Name="LabPreview";view.Size=UDim2.fromScale(.635,.63);view.Position=UDim2.fromScale(.36,0)
+    view.BackgroundColor3=Color3.fromRGB(35,48,71);view.Ambient=Color3.fromRGB(185,192,215)
+    view.LightColor=Color3.fromRGB(255,246,228);view.LightDirection=Vector3.new(-1,-1,.4)
+    view.Parent=body;rounded(view)
+    local camera=Instance.new("Camera");camera.Parent=view;view.CurrentCamera=camera
+    camera.FieldOfView=34
+    local lab={model=view}
+    Themes.entrance(lab,-1,Vector3.new(-23,0,0))
+    local plinth=Instance.new("Part");plinth.Size=Vector3.new(11,1,33);plinth.Position=Vector3.new(0,.43,0)
+    plinth.Anchored=true;plinth.Parent=view
+    plinth.TopSurface=Enum.SurfaceType.Smooth
+    local angle=18
+    local function orbit(delta)
+        angle=math.clamp(angle+delta,-66,66)
+        local target=Vector3.new(0,8,0)
+        local ratio=view.AbsoluteSize.X/math.max(1,view.AbsoluteSize.Y)
+        local distance=math.max(42,64/math.max(.35,ratio))+math.abs(math.sin(math.rad(angle)))*9
+        camera.CFrame=CFrame.lookAt(target+Vector3.new(math.cos(math.rad(angle)),.18,math.sin(math.rad(angle)))*distance,target)
     end
-    refreshThemes()
+    view:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() orbit(0) end)
+    local pos=UDim2.fromScale
+    local function control(name,txt,x,y,w,h,color,fn)
+        return scaled(button(body,name,txt,pos(x,y),pos(w,h),color,fn),8,16)
+    end
+    control("Left","<",.36,.65,.10,.13,colors.teal,function() orbit(-24) end)
+    control("Right",">",.895,.65,.10,.13,colors.teal,function() orbit(24) end)
+    local heading=centered(scaled(label(body,"Selected","",pos(.465,.65),pos(.425,.13),18,colors.white,true),9,20))
+    local info=centered(scaled(label(body,"Requirement","",pos(.36,.80),pos(.32,.19),14,colors.white,true),8,15))
+    local selected=state.theme
+    local equip=control("Equip","",.7,.82,.295,.16,colors.muted,function()
+        local id=selected
+        if state and id~=state.theme and Themes.canEquip(id,state.contractsDone,state.goldOwned) then
+            action:FireServer("equipTheme",id)
+        elseif id=="dorada" and not state.goldOwned and Progress.goldPassId>0 and passOffer and not RunService:IsStudio() then
+            local ok=pcall(function() Marketplace:PromptGamePassPurchase(player,Progress.goldPassId) end)
+            if not ok then message("Compra no disponible") end
+        end
+    end)
+    local tabs={}
+    local function preview(id)
+        selected=id
+        local t=Themes.themes[id]
+        Themes.finishEntrance(lab,id)
+        heading.Text=t.name;heading.TextColor3=t.accent;info.Text=t.description
+        plinth.Color=t.floor;view.BackgroundColor3=t.wall:Lerp(Color3.fromRGB(40,56,86),.65)
+        for key,b in tabs do b.Text=if key==id then ">  "..Themes.themes[key].name else Themes.themes[key].name end
+        themeButtons={[id]=equip};refreshThemes();orbit(0)
+    end
+    for i,id in Themes.order do
+        local t=Themes.themes[id]
+        tabs[id]=control("Theme_"..id,t.name,.005,(i-1)*.2,.33,.175,t.accent,function() preview(id) end)
+    end
+    control("GardenStore","Visitar a Brote",.005,.82,.33,.16,colors.orange,function()
+        action:FireServer("portal","stand");close()
+    end)
+    preview(selected)
 end
 
 local reactorStatus,reactorOdds,reactorVotes=nil,nil,{}

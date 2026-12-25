@@ -15,5 +15,97 @@ function T.bonus(p)
     if p.theme=="bioluminescente" then return 5 end
     return if p.theme=="dorada" or p.theme=="aurora" then 15 else 0
 end
+function T.entrance(lab,side,center)
+    local neon=Enum.Material.Neon
+    local function pos(x,y,z) return center+Vector3.new(side*x,y,z) end
+    local function part(parent,name,x,y,z,w,h,d,role,solid)
+        local p=Instance.new("Part")
+        p.Anchored=true;p.Name=name;p.Position=pos(x,y,z);p.Size=Vector3.new(w,h,d)
+        p.CanCollide=solid==true;p.CanTouch=false;p.CanQuery=solid==true
+        p.Material=if role=="accent" then neon else Enum.Material.Metal
+        p:SetAttribute("Finish",role);p.Color=T.themes.industrial[role];p.Parent=parent
+        return p
+    end
+    lab.side=side
+    local facade=Instance.new("Model");facade.Name="Facade";facade.Parent=lab.model
+    lab.facade=facade;lab.doors={};lab.entry=pos(-23,4,0)
+    for _,k in {-1,1} do
+        part(facade,"Wing",-23,4.6,k*11,1.3,7.4,8,"panel",true)
+        part(facade,"Pillar",-23,5.5,k*7,2,9,1.5,"wall",true)
+        part(facade,"Guide",-24.05,5.5,k*7,.18,7,.4,"accent")
+        local door=part(facade,"Slide",-23,4.9,k*3.2,.55,7.9,6.4,"wall")
+        door.Transparency=.22;door.Material=Enum.Material.Glass
+        table.insert(lab.doors,{door,door.Position,door.Position+Vector3.new(0,0,k*6.25)})
+        for j=1,3 do
+            local slash=part(facade,"Fin",-23.8,4.6,k*(8+j*1.55),.3,4.2,.6,"accent")
+            slash.CFrame*=CFrame.Angles(k*.38,0,0)
+        end
+    end
+    part(facade,"Header",-23,9.9,0,2,2,30,"wall")
+    part(facade,"Strip",-24.1,9.6,0,.25,.26,25,"accent")
+    local badge=part(facade,"Crest",-24.4,10,0,.64,3.3,3.3,"panel")
+    badge.CFrame*=CFrame.Angles(math.pi/4,0,0)
+    lab.badge=part(facade,"Core",-24.85,10,0,.45,1.95,1.95,"accent")
+end
+function T.finishEntrance(lab,id)
+    local t=T.themes[id] or T.themes.industrial
+    local old=lab.facade:FindFirstChild("Signature")
+    if old then old:Destroy() end
+    local group=Instance.new("Model");group.Name="Signature"
+    local function detail(name,x,y,z,w,h,d,role,angle,shape)
+        local p=Instance.new("Part")
+        p.Name=name;p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false
+        p.CFrame=CFrame.new(lab.entry+Vector3.new(-lab.side*x,y-4,z))*CFrame.Angles(angle or 0,0,0)
+        p.Size=Vector3.new(w,h,d);p.Shape=shape or Enum.PartType.Block
+        p.Color=t[role];p.Material=if role=="accent" then Enum.Material.Neon else Enum.Material.Metal
+        p.Parent=group;return p
+    end
+    for _,k in {-1,1} do
+        local lamp=detail("Sill",1.2,1.14,k*6,.8,.24,1.8,"accent")
+        local light=Instance.new("PointLight")
+        light.Name="Welcome";light.Color=t.accent;light.Range=13;light.Brightness=if lab.open then 2 else .85;light.Parent=lamp
+        if id=="bioluminescente" then
+            for j=1,3 do
+                local z=k*(6+j*2.6)
+                local h=2+j*.85
+                detail("Stem",.1,10.8+h/2,z,.65,h,.65,"panel")
+                detail("Spore",.1,10.7+h,z,2.9,1.7,2.9,"accent",0,Enum.PartType.Ball)
+                detail("Cap",.1,11.4+h,z,3.7,1.65,3.9,"floor",k*.2,Enum.PartType.Ball)
+            end
+        elseif id=="aurora" then
+            for j=1,4 do
+                local h=2+j*1.12
+                local z=k*(4+j*2.4)
+                detail("Prism",0,10.6+h/2,z,1.6,h,1.65,"panel",-k*.38)
+                detail("Facet",.85,10.6+h/2,z,.16,h,.6,"accent",-k*.38)
+            end
+        elseif id=="dorada" then
+            detail("Wing",.25,12.4,k*9,1.6,1.4,11,"floor",-k*.22)
+            for j=1,3 do
+                detail("Crown",.4,12+j*.58,k*(4+j*3),1.9,2,2,"panel",math.pi/4)
+                detail("Jewel",1.4,12+j*.58,k*(4+j*3),.25,1.35,1.35,"accent",math.pi/4)
+            end
+        else
+            for j=1,2 do
+                local z=k*(7+j*3.5)
+                local h=2+j*1.6
+                detail("Vent",0,10+h/2,z,2.2,h,2.2,"panel")
+                detail("Band",0,9+h,z,2.4,.45,2.4,"accent")
+                detail("Rim",0,10+h,z,2.7,.6,2.7,"wall")
+            end
+        end
+    end
+    group.Parent=lab.facade
+    for _,p in lab.facade:GetChildren() do
+        local role=p:GetAttribute("Finish")
+        if role then p.Color=t[role] end
+        if p.Name=="Fin" then
+            local tilt=({industrial=.38,bioluminescente=.78,aurora=-.45,dorada=0})[id] or 0
+            p.CFrame=CFrame.new(p.Position)*CFrame.Angles(math.sign(p.Position.Z-lab.entry.Z)*tilt,0,0)
+        end
+    end
+    lab.badge.Shape=if id=="bioluminescente" then Enum.PartType.Ball else Enum.PartType.Block
+    lab.badge.CFrame=CFrame.new(lab.badge.Position)*CFrame.Angles(if id=="industrial" then 0 else math.pi/4,0,0)
+end
 return T
 

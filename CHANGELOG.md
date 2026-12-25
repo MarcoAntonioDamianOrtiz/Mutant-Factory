@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.12.0
+
+- Cuatro fachadas con respiraderos, hongos luminosos, prismas o una corona con joyas.
+- La tienda permite girar cada entrada en 3D sin equiparla y consultar el requisito de desbloqueo.
+- Las luces de acceso aumentan de intensidad al abrirse las puertas. El cierre es más gradual y evita oscilaciones en el umbral.
+- Se conservan las condiciones de acceso y los bonos de producción.
+
 ## 0.11.0
 
 - Valle de Esporas con terrazas de roca, arboledas luminosas y caminos industriales entre las parcelas.

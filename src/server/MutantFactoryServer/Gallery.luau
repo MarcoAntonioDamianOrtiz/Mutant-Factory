@@ -15,25 +15,8 @@ function G.build(lab,side,center)
         p:SetAttribute("Finish",role);p.Color=Themes.themes.industrial[role];p.Parent=parent
         return p
     end
-    local facade=Instance.new("Model");facade.Name="Facade";facade.Parent=lab.model
-    lab.facade=facade;lab.doors={};lab.entry=pos(-23,4,0)
-    for _,k in {-1,1} do
-        part(facade,"Wing",-23,4.6,k*11,1.3,7.4,8,"panel",true)
-        part(facade,"Pillar",-23,5.5,k*7,2,9,1.5,"wall",true)
-        part(facade,"Guide",-24.05,5.5,k*7,.18,7,.4,"accent")
-        local door=part(facade,"Slide",-23,4.9,k*3.2,.55,7.9,6.4,"wall")
-        door.Transparency=.22
-        table.insert(lab.doors,{door,door.Position,door.Position+Vector3.new(0,0,k*6.25)})
-        for j=1,3 do
-            local slash=part(facade,"Fin",-23.8,4.6,k*(8+j*1.55),.3,4.2,.6,"accent")
-            slash.CFrame*=CFrame.Angles(k*.38,0,0)
-        end
-    end
-    part(facade,"Header",-23,9.9,0,2,2,30,"wall")
-    part(facade,"Strip",-24.1,9.6,0,.25,.26,25,"accent")
-    local badge=part(facade,"Crest",-24.4,10,0,.64,3.3,3.3,"panel")
-    badge.CFrame*=CFrame.Angles(math.pi/4,0,0)
-    lab.badge=part(facade,"Core",-24.85,10,0,.45,1.95,1.95,"accent")
+    Themes.entrance(lab,side,center)
+    local facade=lab.facade
     lab.lift=part(facade,"Lift",-14,1.18,16,6,.42,6,"accent",true)
     local deck=Instance.new("Model");deck.Name="ObservationDeck";lab.deck=deck
     part(deck,"Deck",2,11,17,40,.8,11,"panel",true)
@@ -61,18 +44,11 @@ function G.build(lab,side,center)
 end
 function G.theme(lab,id)
     local t=Themes.themes[id] or Themes.themes.industrial
-    for _,group in {lab.facade,lab.deck} do
-        for _,p in group:GetChildren() do
-            local role=p:GetAttribute("Finish")
-            if role then p.Color=t[role] end
-            if p.Name=="Fin" then
-                local tilt=({industrial=.38,bioluminescente=.78,aurora=-.45,dorada=0})[id] or 0
-                p.CFrame=CFrame.new(p.Position)*CFrame.Angles(math.sign(p.Position.Z-lab.entry.Z)*tilt,0,0)
-            end
-        end
+    Themes.finishEntrance(lab,id)
+    for _,p in lab.deck:GetChildren() do
+        local role=p:GetAttribute("Finish")
+        if role then p.Color=t[role] end
     end
-    lab.badge.Shape=if id=="bioluminescente" then Enum.PartType.Ball else Enum.PartType.Block
-    lab.badge.CFrame=CFrame.new(lab.badge.Position)*CFrame.Angles(if id=="industrial" then 0 else math.pi/4,0,0)
 end
 function G.progress(lab,count)
     local unlocked=G.unlocked(count)
@@ -83,12 +59,16 @@ function G.animate(lab,positions)
     local open=false
     for _,p in positions do
         local d=p-lab.entry
-        if math.abs(d.X)<12 and math.abs(d.Y)<6 and math.abs(d.Z)<9 then open=true;break end
+        if math.abs(d.X)<(if lab.open then 16 else 13) and math.abs(d.Y)<6 and math.abs(d.Z)<(if lab.open then 11 else 9) then open=true;break end
     end
     if lab.open==open then return end
     lab.open=open
+    local info=TweenInfo.new(if open then .32 else .55,Enum.EasingStyle.Quad)
+    for _,p in lab.facade.Signature:GetChildren() do
+        if p.Name=="Sill" then Tween:Create(p.Welcome,info,{Brightness=if open then 2 else .85}):Play() end
+    end
     for _,a in lab.doors do
-        Tween:Create(a[1],TweenInfo.new(.36,Enum.EasingStyle.Quad),{Position=a[if open then 3 else 2]}):Play()
+        Tween:Create(a[1],info,{Position=a[if open then 3 else 2]}):Play()
     end
 end
 return G
