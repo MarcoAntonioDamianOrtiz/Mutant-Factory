@@ -298,8 +298,73 @@
       "status": "Approved",
       "operationId": "2daff76c-8ed6-47eb-befb-3a033b7f862f",
       "verifiedInStudio": true
+    },
+    {
+      "name": "p29",
+      "dir": "mutants",
+      "assetId": "74334928213926",
+      "status": "Approved",
+      "operationId": "f40f8f12-3a88-4e79-846a-6ab5de7e2b38",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p30",
+      "dir": "mutants",
+      "assetId": "116289493082018",
+      "status": "Approved",
+      "operationId": "9c57e65e-3563-4d83-b7fd-de1970508616",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p31",
+      "dir": "mutants",
+      "assetId": "117500784249281",
+      "status": "Approved",
+      "operationId": "c3587b6c-c10f-4ff6-9044-a2360fac719e",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p32",
+      "dir": "mutants",
+      "assetId": "113692001520788",
+      "status": "Approved",
+      "operationId": "8952dcc0-b53e-4398-83cf-5b011c2dda5c",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p33",
+      "dir": "mutants",
+      "assetId": "126575137716538",
+      "status": "Approved",
+      "operationId": "f824bd49-c44e-4818-ab18-15a525032d2e",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p34",
+      "dir": "mutants",
+      "assetId": "84313604040797",
+      "status": "Approved",
+      "operationId": "275c75e0-8550-48d8-bb14-13a14f63065b",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p35",
+      "dir": "mutants",
+      "assetId": "97047389765391",
+      "status": "Approved",
+      "operationId": "cf19b7d7-fdcb-4b38-a8e0-ce4058c99426",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p36",
+      "dir": "mutants",
+      "assetId": "88765763147893",
+      "status": "Approved",
+      "operationId": "08fbbaa1-2985-4eab-901d-80c98a807373",
+      "verifiedInStudio": true
     }
   ],
   "placeVersion": 4,
-  "uploadExpectedPriceRobux": 0
+  "uploadExpectedPriceRobux": 0,
+  "latestTemplateUpdate": "p29-p36"
 }
