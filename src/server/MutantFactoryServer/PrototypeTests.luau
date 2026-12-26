@@ -491,7 +491,7 @@ return function()
         for _,id in {"Inferno","Flora","Volt"} do
             for j=1,4 do feed(S,p,id);assert(p.album[id].level==math.min(j,3)) end
         end
-        assert(p.coins==400 and S.rate(p)==10 and S.acceptContract(p))
+        assert(p.coins==400 and S.rate(p)==11 and S.acceptContract(p))
         local q=assert(module(script.Parent,"ProfileCodec").decode(p,114,50))
         assert(q.album.Flora.level==3 and q.creature.mutation=="Volt" and q.targetForm=="Volt")
     end)
@@ -522,8 +522,45 @@ return function()
             for _,item in workspace.MutantFactoryMap["Lab"..i]:GetChildren() do
                 if item.Name=="SpecimenGlass" then n+=1;assert(not item.CanQuery) end
             end
-            assert(n==3)
+            assert(n==5)
         end
+    end)
+    test("54 garden purchases, locked crops and permanent colors",function()
+        local S,p=starter();p.coins=2000
+        assert(not S.pick(p,"sol",114,100) and not S.garden(p,"other"))
+        assert(S.garden(p,"sol") and not S.garden(p,"sol") and p.coins==1400)
+        assert(S.garden(p,"luna") and p.coins==0 and S.garden(p,3))
+        assert(not S.pick(p,"luna",115,100) and S.pick(p,"luna",114,100,1))
+        local q=assert(module(script.Parent,"ProfileCodec").decode(p,114,0))
+        assert(q.seeds.sol and q.seeds.luna and q.gardenColor==3 and q.flavors.luna[1]==4)
+    end)
+    test("55 hybrid gates and active evolution bonus",function()
+        local S,p=starter();p.coins=3000
+        feed(S,p,"Inferno");assert(not S.selectForm(p,"Solara"))
+        S.garden(p,"sol");assert(not S.selectForm(p,"Solara"))
+        feed(S,p,"Flora");feed(S,p,"Solara");feed(S,p,"Solara")
+        assert(S.rate(p)==10.5)
+        feed(S,p,"Volt");assert(S.rate(p)==10 and not S.selectForm(p,"Nebula"))
+        S.garden(p,"luna");feed(S,p,"Nebula")
+        assert(module(script.Parent,"ProfileCodec").decode(p,114,0).album.Nebula)
+    end)
+    test("56 mission payouts survive reload and reset on UTC boundaries",function()
+        local S,p=starter();local codec=module(script.Parent,"ProfileCodec")
+        for _=1,10 do S.mission(p,"daily",3*86400,true);S.mission(p,"weekly",3*86400,true) end
+        assert(p.coins==1850)
+        local q=assert(codec.decode(p,114,0))
+        assert(S.mission(q,"weekly",3*86400,true)==0 and q.coins==1850)
+        for _,id in {"daily","weekly"} do S.mission(q,id,4*86400,true);assert(q.missions[id].count==1) end
+        q.missions.daily.count=7;assert(not codec.decode(q,114,0))
+    end)
+    test("57 legacy food migration and rate change settlement",function()
+        local S,p=starter();feed(S,p,"Inferno")
+        p.seeds=nil;p.gardenColor=nil;p.foods.luna=nil;p.foods.sol=nil;p.missions=nil;p.flavors.sol=nil;p.flavors.luna=nil
+        local q=assert(module(script.Parent,"ProfileCodec").decode(p,114,0))
+        assert(q.foods.sol==0 and q.gardenColor==1)
+        for _,food in {"chile","chile","baya"} do S.harvest(q,food);assert(S.hit(q,food,false,10)) end
+        assert(q.bank==100 and S.rate(q)==10.5)
+        S.settle(q,12);assert(q.bank==121)
     end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end

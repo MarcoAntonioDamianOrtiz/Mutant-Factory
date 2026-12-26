@@ -22,7 +22,11 @@ RunService.Heartbeat:Connect(function(dt)
             local form=model:GetAttribute("Form")
             local wave=math.sin(t*math.pi/2)
             local sway,lift=0,0
-            if form=="Volt" then
+            if form=="Solara" then
+                lift=.22*math.abs(math.sin(t*2));sway=.18*wave
+            elseif form=="Nebula" then
+                lift=.2+.2*math.sin(t*1.4);sway=.3*math.cos(t*1.4)
+            elseif form=="Volt" then
                 wave=math.sin(t*7);lift=.19*math.abs(wave);sway=.12*wave
             elseif form=="Flora" then
                 wave=math.sin(t*1.22);lift=.13*wave;sway=.22*wave

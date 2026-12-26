@@ -10,7 +10,7 @@ local function addUnit(p,part,status)
     local u={id=tostring(p.userId)..":"..tostring(p.serial),part=part,status=status}; p.units[#p.units+1]=u; return u
 end
 function S.new(userId,now)
-    local p={schema=1,album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
+    local p={schema=1,seeds={},gardenColor=1,missions={},album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={},sol={},luna={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1,sol=0,luna=0},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
     for i=1,4 do addUnit(p,i,"stored") end
     return p
 end
@@ -101,7 +101,7 @@ end
 function S.disconnect(p,now) S.settle(p,now); p.online=false end
 function S.reconnect(p,now) p.online=true; p.last=now end
 function S.harvest(p,name)
-    if type(name)~="string" or (name~="chile" and name~="baya") or p.foods[name]>=G.foodLimit then return false end
+    if type(name)~="string" or not P.crops[name] or (P.crops[name].price and not p.seeds[name]) or p.foods[name]>=G.foodLimit then return false end
     p.foods[name]+=1; return true
 end
 function S.acceptContract(p)
@@ -109,11 +109,32 @@ function S.acceptContract(p)
     p.contract=1; return true
 end
 function S.selectForm(p,id)
-    if type(id)~="string" or not P.forms[id] or not p.creature or (not p.discovered and id~="Inferno") then return false end
+    if type(id)~="string" or not p.creature or not P.available(p,id) then return false end
     if p.targetForm~=id then p.recipe=0;p.targetForm=id end
     return true
 end
-function S.hit(p,name,practice)
+function S.mission(p,id,wall,advance)
+    local period=P.period(id,wall)
+    local row=p.missions[id]
+    if not row or row.period<period then
+        row={period=period,count=0};p.missions[id]=row
+    end
+    local spec=P.missions[id]
+    if advance and period==row.period and row.count<spec.goal then
+        row.count+=1
+        if row.count==spec.goal then S.credit(p,spec.reward);return spec.reward end
+    end
+    return 0
+end
+function S.garden(p,key)
+    if type(key)=="number" and P.gardenColors[key] then p.gardenColor=key;return true,"Color aplicado" end
+    local crop=P.crops[key]
+    if not crop or not crop.price or p.seeds[key] then return false,"Semilla no disponible" end
+    if not S.spend(p,crop.price) then return false,"Faltan Mutacoins" end
+    p.seeds[key]=true
+    return true,"Nuevo cultivo: "..crop.name
+end
+function S.hit(p,name,practice,now)
     if not p.creature then return false,"Ensambla tu mutante" end
     if practice then
         if name~="practice" or p.contract<=0 then return false,"Sin contrato activo" end
@@ -121,7 +142,7 @@ function S.hit(p,name,practice)
         if p.contract==4 then p.contract=0; p.contractsDone+=1; S.credit(p,G.contractReward); return true,"Contrato completado +60 M" end
         return true,"Acierto de practica "..(p.contract-1).."/3"
     end
-    if name~="chile" and name~="baya" then return false,"Alimento invalido" end
+    if not P.crops[name] then return false,"Alimento invalido" end
     if p.foods[name]<=0 then return false,"Cosecha mas alimento" end
     p.foods[name]-=1
     local variant=table.remove(p.flavors[name],1)
@@ -130,6 +151,7 @@ function S.hit(p,name,practice)
     local foods=P.forms[id].foods
     if name==foods[p.recipe+1] then p.recipe+=1 else p.recipe=if name==foods[1] then 1 else 0 end
     if p.recipe==3 then
+        if now then S.settle(p,now) end
         p.recipe=0;p.creature.mutation=id
         local prev=p.album[id]
         local entry={level=math.min(3,if prev then prev.level+1 else 1),parts={}}
@@ -167,10 +189,10 @@ function S.buySeeds(p)
     return true,"Semillas activadas"
 end
 function S.pick(p,food,owner,roll,variantRoll,rain)
-    if owner~=p.userId or (food~="chile" and food~="baya") then return false,"Usa el huerto de tu laboratorio" end
+    if owner~=p.userId or not P.crops[food] or (P.crops[food].price and not p.seeds[food]) then return false,"Usa el huerto de tu laboratorio" end
     local room=G.foodLimit-p.foods[food]
     if room<=0 then return false,"Almacén lleno" end
-    local need=if food=="chile" then 1 else 3
+    local need=if food=="chile" then 1 elseif food=="baya" then 3 else 5
     local base=if (p.prestige or 0)>=need then 3 else 1
     local mult=P.harvestYield(p.gardenTool or 0,roll)
     local amount=math.min(room,base*mult)

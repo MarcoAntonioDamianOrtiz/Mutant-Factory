@@ -21,10 +21,36 @@ rain.Texture="rbxasset://textures/particles/sparkles_main.dds"
 rain.Rate=110;rain.Speed=NumberRange.new(20,28);rain.Lifetime=NumberRange.new(1.4,1.7)
 rain.Size=NumberSequence.new(.38);rain.Color=ColorSequence.new(Color3.fromRGB(82,255,218))
 rain.LightEmission=.8;rain.Parent=cloud
+-- A single prompt must follow the nearest bed or workstation, even when
+-- the camera is pointing past the fruit at the collector.
+local player=game:GetService("Players").LocalPlayer
+local function nearestStation()
+    local lab=map:FindFirstChild("Lab"..tostring(player:GetAttribute("MFPlot")))
+    local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    if not lab or not root then return end
+    local nearest,best=nil,math.huge
+    local ranges={}
+    for _,key in {"Collect","Assembly","chile","baya","sol","luna"} do
+        local station=lab:FindFirstChild(key)
+        local prompt=station and station:FindFirstChild("Interact")
+        if not prompt then continue end
+        local range=if P.crops[key] then 7 else 10
+        ranges[prompt]=range
+        local distance=(root.Position-station.Position).Magnitude
+        if prompt.Enabled and distance<=range and distance<best then
+            nearest=prompt;best=distance
+        end
+    end
+    for prompt,range in ranges do
+        local desired=if nearest and nearest~=prompt then 0 else range
+        if prompt.MaxActivationDistance~=desired then prompt.MaxActivationDistance=desired end
+    end
+end
 local elapsed=0
 Run.Heartbeat:Connect(function(dt)
     elapsed+=dt;if elapsed<.05 then return end;elapsed=0
     local cam=workspace.CurrentCamera;if not cam then return end
+    nearestStation()
     local now=workspace:GetServerTimeNow()
     rain.Enabled=P.rain(math.floor(now))
     if rain.Enabled then cloud.Position=cam.CFrame.Position+Vector3.new(0,21,0) end
@@ -39,7 +65,7 @@ Run.Heartbeat:Connect(function(dt)
         local bed=model.Parent and model.Parent:FindFirstChild(model:GetAttribute("Crop"))
         if bed then
             local left=(bed:GetAttribute("ReadyAt") or 0)-now
-            local progress=math.clamp(1-left/P.growTime,.14,1)
+            local progress=math.clamp(1-left/(P.crops[bed.Name].seconds or P.growTime),.14,1)
             if progress~=record.progress then
                 record.progress=progress;model:ScaleTo(record.scale*progress)
             end

@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.13.0)
+## Prueba rápida: prototipo (base de versionado 0.14.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -113,4 +113,10 @@ En Tienda, selecciona un estilo y usa las flechas para examinar la entrada. Equi
 
 ## Colección v0.13.0
 
-Tras ensamblar, acierta Chile / Chile / Baya para descubrir Inferno. En Archivo > Mutantes puedes elegir Flora (Baya / Baya / Chile) o Volt (Chile / Baya / Chile). Cambiar el objetivo reinicia solo la receta parcial. Cada ficha conserva el último diseño completado y su nivel visual. Los contratos siguen disponibles con cualquier forma una vez descubierto Inferno. Las pruebas 50 a 53 cubren migración, validación, recompensas, evolución y cápsulas.
+Tras ensamblar, acierta Chile / Chile / Baya para descubrir Inferno. En Archivo > Mutantes puedes elegir Flora (Baya / Baya / Chile) o Volt (Chile / Baya / Chile). Cambiar el objetivo reinicia solo la receta parcial. Cada ficha conserva el último diseño completado y su nivel. Los contratos siguen disponibles con cualquier forma una vez descubierto Inferno. Las pruebas 50 a 53 cubren migración, validación, recompensas, evolución y cápsulas.
+
+## Huertos e híbridos v0.14.0
+
+En el puesto de Brote, elige Ampliar huerto. Sol vuelve a crecer en 8 segundos y Luna en 12. En Archivo > Mutantes > Híbridos, las pistas se habilitan con la semilla y las dos formas de origen. La receta exacta aparece tras descubrir el híbrido. El bono del nivel activo se suma a los demás porcentajes sobre la producción base.
+
+Los objetivos se reinician a medianoche UTC y los lunes a medianoche UTC. El servidor cuenta cosechas exitosas y recetas terminadas, incluidas las repetidas. Los pagos son automáticos. Las pruebas 54 a 57 cubren el huerto, la progresión híbrida, los cambios de periodo y la migración.

@@ -45,12 +45,30 @@ function Codec.encode(p,uid)
     if p.aura~=nil and not int(p.aura,0,#P.strains) then return nil end
     if p.seedUses~=nil and not int(p.seedUses,0,P.seedUses) then return nil end
     copy.aura=p.aura or 0;copy.seedUses=p.seedUses or 0
-    copy.flavors={chile={},baya={}}
+    copy.seeds={};copy.missions={}
+    if p.seeds~=nil and type(p.seeds)~="table" then return nil end
+    if p.missions~=nil and type(p.missions)~="table" then return nil end
+    copy.gardenColor=if p.gardenColor==nil then 1 else p.gardenColor
+    if not int(copy.gardenColor,1,#P.gardenColors) then return nil end
+    for _,key in {"sol","luna"} do
+        local owned=if p.seeds then p.seeds[key] else nil
+        if owned~=nil and type(owned)~="boolean" then return nil end
+        copy.seeds[key]=owned==true
+        local amount=if p.foods[key]==nil then 0 else p.foods[key]
+        if not int(amount,0,if owned then C.config.foodLimit else 0) then return nil end
+        copy.foods[key]=amount
+    end
+    for key,row in (p.missions or {}) do
+        if not P.missions[key] or type(row)~="table" or not int(row.period,0,MAX) or not int(row.count,0,P.missions[key].goal) then return nil end
+        copy.missions[key]={period=row.period,count=row.count}
+    end
+    copy.flavors={chile={},baya={},sol={},luna={}}
     if p.flavors~=nil then
         if type(p.flavors)~="table" then return nil end
-        for _,name in {"chile","baya"} do
+        for name in P.crops do
             local q=p.flavors[name]
-            if not array(q,0,p.foods[name]) then return nil end
+            if q==nil and P.crops[name].price then q={} end
+            if not array(q,0,copy.foods[name]) then return nil end
             for i,variant in q do
                 if not int(variant,1,#P.strains) then return nil end
                 copy.flavors[name][i]=variant
@@ -99,6 +117,8 @@ function Codec.encode(p,uid)
         end
     end
     if p.discovered and (not copy.album.Inferno or not copy.album[copy.creature.mutation]) then return nil end
+    if not P.available(copy,copy.targetForm) then return nil end
+    for id in copy.album do if not P.available(copy,id) then return nil end end
     return copy
 end
 function Codec.decode(saved,uid,now)

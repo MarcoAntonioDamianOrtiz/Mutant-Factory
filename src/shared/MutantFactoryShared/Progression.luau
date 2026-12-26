@@ -1,8 +1,22 @@
 -- Balance values for progression v0.4.0; no paid currency or random purchases.
 local Themes=require(script.Parent.LabThemes)
 local P={}
-P.formOrder={"Inferno","Flora","Volt"}
+P.formOrder={"Inferno","Flora","Volt","Solara","Nebula"}
+P.crops={
+    chile={name="Chile",tier="Común",color=Color3.fromRGB(255,95,79)},
+    baya={name="Baya",tier="Común",color=Color3.fromRGB(255,176,68)},
+    sol={name="Sol",tier="Rara",price=600,seconds=8,color=Color3.fromRGB(255,222,75)},
+    luna={name="Luna",tier="Épica",price=1400,seconds=12,color=Color3.fromRGB(190,146,255)},
+}
+P.gardenColors={Color3.fromRGB(66,244,202),Color3.fromRGB(255,136,185),Color3.fromRGB(101,176,255)}
+P.missions={daily={goal=5,reward=250},weekly={goal=7,reward=1500}}
+function P.period(id,wall)
+    local day=math.floor(wall/86400)
+    return if id=="daily" then day else math.floor((day+3)/7)
+end
 P.forms={
+    Solara={parents={"Inferno","Flora"},crop="sol",foods={"sol","chile","baya"},hint="Sol > Chile > Baya",clue="Sol, luego picante y dulce",trait="Radiante",color=P.crops.sol.color},
+    Nebula={parents={"Flora","Volt"},crop="luna",foods={"luna","baya","chile"},hint="Luna > Baya > Chile",clue="Luna, luego dulce y picante",trait="Soñadora",color=P.crops.luna.color},
     Inferno={foods={"chile","chile","baya"},hint="Chile > Chile > Baya",trait="Impulsivo",color=Color3.fromRGB(255,139,68)},
     Flora={foods={"baya","baya","chile"},hint="Baya > Baya > Chile",trait="Serena",color=Color3.fromRGB(147,243,115)},
     Volt={foods={"chile","baya","chile"},hint="Chile > Baya > Chile",trait="Inquieto",color=Color3.fromRGB(86,218,255)},
@@ -61,7 +75,18 @@ function P.cost(p,id)
 end
 function P.capacity(p) return 40+4*P.level(p,"storage") end
 function P.bankSeconds(p) return 600+300*P.level(p,"bank") end
-function P.rate(p,base) return base*(100+10*P.level(p,"efficiency")+Themes.bonus(p)+P.rank(p).bonus)/100 end
+function P.available(p,id)
+    local form=P.forms[id]
+    if not form then return false end
+    if not form.parents then return id=="Inferno" or p.discovered end
+    return p.seeds[form.crop] and p.album[form.parents[1]]~=nil and p.album[form.parents[2]]~=nil
+end
+function P.evolution(p)
+    local id=if p.creature then p.creature.mutation else p.mutation
+    local entry=p.album and p.album[id]
+    return if entry then (entry.level-1)*5 else 0
+end
+function P.rate(p,base) return base*(100+P.evolution(p)+10*P.level(p,"efficiency")+Themes.bonus(p)+P.rank(p).bonus)/100 end
 function P.day(wall) return math.floor(wall/86400) end
 function P.dailyNext(p) return (p.dailyCount or 0)%#P.daily+1 end
 function P.dailyReady(p,wall) return P.day(wall)>(p.lastDailyDay or -1) end

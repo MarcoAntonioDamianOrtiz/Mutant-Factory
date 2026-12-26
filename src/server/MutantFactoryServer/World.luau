@@ -169,13 +169,14 @@ function W.build()
         labs[i]={model=f,floor=floor,sign=nameLabel,signDetail=detailLabel,assembly=assemble,deposit=deposit,machine=machine,collect=collect,contract=contract,balance=balance,spawn=center+Vector3.new(-side*11,4,0),creaturePosition=center+Vector3.new(side*10,2.38,0)}
         local lab=labs[i]
         lab.capsules={}
-        for j=1,3 do
-            local dz=(j-2)*15
-            local tube=trim("SpecimenGlass",19,4,dz,Vector3.new(4.7,5.1,5.1),pale,Enum.Material.Glass,true)
+        for j=1,5 do
+            local dz=({-15,0,15,-5,5})[j]
+            local column=if j<=3 then 19 else 14.9
+            local tube=trim("SpecimenGlass",column,4,dz,Vector3.new(4.7,5.1,5.1),pale,Enum.Material.Glass,true)
             tube.Transparency=.82
-            trim("Pedestal",19,1.38,dz,Vector3.new(.86,5.6,5.6),dark,Enum.Material.Metal,true)
-            trim("Seal",19,6.45,dz,Vector3.new(.44,5.45,5.45),metal,Enum.Material.Metal,true)
-            local rim=trim("Indicator",19,1.85,dz,Vector3.new(.14,5.35,5.35),metal,neon,true)
+            trim("Pedestal",column,1.38,dz,Vector3.new(.86,5.6,5.6),dark,Enum.Material.Metal,true)
+            trim("Seal",column,6.45,dz,Vector3.new(.44,5.45,5.45),metal,Enum.Material.Metal,true)
+            local rim=trim("Indicator",column,1.85,dz,Vector3.new(.14,5.35,5.35),metal,neon,true)
             lab.capsules[j]={rim=rim,center=tube.Position,side=side}
         end
         lab.crops={}
@@ -191,6 +192,30 @@ function W.build()
                 trim("BedRim",x,1.95,-19+j*2.43,Vector3.new(9.2,.32,.28),tint,Enum.Material.Neon)
             end
             lab.crops[food]=bed
+        end
+        lab.extensions={}
+        for i,key in {"sol","luna"} do
+            local x=if i==1 then -15.7 else 12.5
+            local bed=lp(key,x,1.45,-19,Vector3.new(6,1,4.8),Color3.fromRGB(80,60,70))
+            bed.CanCollide=false;bed.CanQuery=false;bed.Transparency=1
+            lab.crops[key]=bed
+            local plants={}
+            for _,k in {-1,1} do
+                local plant=Instance.new("Model");plant.Name="Sprout";plant:SetAttribute("Crop",key)
+                local base=bed.Position+Vector3.new(k*1.35,.5,0)
+                local function piece(n,y,size,color,shape,mat)
+                    return deco(plant,n,base+Vector3.new(0,y,0),size,color,mat,shape)
+                end
+                piece("Stem",.86,Vector3.new(.23,1.8,.23),teal)
+                for _,d in {-1,1} do
+                    local leaf=piece("Leaf",.92,Vector3.new(1.32,.38,.58),lime,Enum.PartType.Ball)
+                    leaf.CFrame*=CFrame.new(d*.52,0,0)*CFrame.Angles(0,0,d*.52)
+                end
+                local fruit=piece("Fruit",2,Vector3.one*1.26,if i==1 then Color3.fromRGB(255,190,37) else Color3.fromRGB(168,99,255),if i==1 then Enum.PartType.Ball else Enum.PartType.Block,neon)
+                fruit.CFrame*=CFrame.Angles(.4,.2,.78)
+                plant.WorldPivot=CFrame.new(base);table.insert(plants,plant)
+            end
+            lab.extensions[key]=plants
         end
         lab.garden=center+Vector3.new(0,4,-14)
         Gallery.build(labs[i],side,center)

@@ -66,7 +66,8 @@ local function state(player)
     S.settle(p,time());syncStats(player,p);local units={};local pending=0
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
-    return {album=p.album,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    for id in Progress.missions do S.mission(p,id,os.time(),false) end
+    return {seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function publish(player)
     local data=state(player);if data then
@@ -157,10 +158,26 @@ for i=1,#world.labs do
     station(i,"collect","Cobrar","Mutacoins",function(player,p) local n=S.collect(p,time());notify(player,"+"..n.." M cobrados") end)
     station(i,"contract","Aceptar","Demostracion Inferno",function(player,p) if S.acceptContract(p) then notify(player,"Contrato activo: 3 aciertos de practica") else notify(player,"Primero descubre Inferno o termina el contrato actual") end end)
 end
+local function plantGarden(lab,p)
+    for key,plants in lab.extensions do
+        local owned=p and p.seeds[key]
+        local bed=lab.crops[key]
+        bed.Transparency=if owned then 0 else 1
+        bed.Interact.Enabled=owned==true
+        for _,plant in plants do plant.Parent=if owned then lab.model else nil end
+    end
+    for _,item in lab.model:GetChildren() do
+        if item.Name=="BedRim" or item.Name=="GrowLamp" then
+            item.Color=Progress.gardenColors[if p then p.gardenColor else 1]
+        end
+    end
+end
 local harvestRng=Random.new()
 for i,lab in world.labs do
     for food,bed in lab.crops do
         local prompt=W.prompt(bed,"Cosechar",if food=="chile" then "Chile Boom" else "Baya Chispa")
+        local crop=Progress.crops[food]
+        if crop.price then prompt.Enabled=false;prompt.ObjectText=crop.name.." / "..crop.tier end
         prompt.MaxActivationDistance=7
         prompt.Triggered:Connect(function(player)
             local p=active[player]
@@ -169,7 +186,11 @@ for i,lab in world.labs do
             local now=workspace:GetServerTimeNow()
             if (bed:GetAttribute("ReadyAt") or 0)>now then return end
             local ok,msg=S.pick(p,food,lab.model:GetAttribute("OwnerUserId"),harvestRng:NextInteger(1,100),harvestRng:NextInteger(1,1000),Progress.rain(os.time()))
-            if ok then bed:SetAttribute("ReadyAt",now+Progress.growTime) end
+            if ok then
+                bed:SetAttribute("ReadyAt",now+(crop.seconds or Progress.growTime))
+                local prize=S.mission(p,"daily",os.time(),true)
+                if prize>0 then msg="Misión diaria +"..prize.." M" end
+            end
             notify(player,msg);publish(player)
         end)
     end
@@ -203,7 +224,7 @@ local function join(player)
         local r=char:WaitForChild("HumanoidRootPart",10);if r and active[player] then char:PivotTo(CFrame.lookAt(lab.spawn,Vector3.new(lab.machine.Position.X,lab.spawn.Y,lab.spawn.Z))) end
     end
     player.CharacterAdded:Connect(spawnCharacter);if player.Character then task.spawn(spawnCharacter,player.Character) end
-    updateCreature(player);publish(player)
+    plantGarden(lab,p);updateCreature(player);publish(player)
 end
 local function added(player)
     if player.Presence==Enum.PlayerPresence.Connected then join(player) else
@@ -218,7 +239,7 @@ local function leave(player)
     local p=active[player]; local index=plots:get(player.UserId)
     if p then leaving[uid]=true;S.disconnect(p,time());active[player]=nil end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
-    if index then local lab=world.labs[index];exhibit(lab,{});lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil;for _,bed in lab.crops do bed:SetAttribute("ReadyAt",nil) end end
+    if index then local lab=world.labs[index];plantGarden(lab,nil);exhibit(lab,{});lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil;for _,bed in lab.crops do bed:SetAttribute("ReadyAt",nil) end end
     plots:release(player.UserId);cooldowns[player.UserId]=nil
     if p then
         local limit=time()+20;while saving[uid] and time()<limit do task.wait(.1) end
@@ -277,7 +298,7 @@ local function spawnOffer(offer)
 end
 local function finiteVector(v) return typeof(v)=="Vector3" and math.isfinite(v.X) and math.isfinite(v.Y) and math.isfinite(v.Z) end
 local function projectile(origin,target,name)
-    local ball=W.part(world.root,"FoodProjectile",origin,Vector3.new(.65,.65,.65),if name=="chile" then Color3.fromRGB(255,84,50) elseif name=="baya" then Color3.fromRGB(255,222,62) else Color3.fromRGB(196,124,255),Enum.Material.Neon);ball.Shape=Enum.PartType.Ball;ball.CanCollide=false;ball.CanQuery=false;ball.CanTouch=false
+    local ball=W.part(world.root,"FoodProjectile",origin,Vector3.new(.65,.65,.65),if Progress.crops[name] then Progress.crops[name].color else Color3.fromRGB(196,124,255),Enum.Material.Neon);ball.Shape=Enum.PartType.Ball;ball.CanCollide=false;ball.CanQuery=false;ball.CanTouch=false
     task.spawn(function() for i=1,12 do if not ball.Parent then return end;local t=i/12;ball.Position=origin:Lerp(target,t)+Vector3.new(0,3*4*t*(1-t),0);task.wait(.025) end;ball:Destroy() end)
 end
 action.OnServerEvent:Connect(function(player,kind,a,b)
@@ -291,6 +312,11 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
     if kind=="buyTool" then
         if not store:valid(player.UserId) or not allow(player,"tool",.5) then return end
         if not near(player,world.counter,12) then notify(player,"Acércate al puesto de Brote");return end
+        if a=="sol" or a=="luna" or b=="color" then
+            local ok,msg=S.garden(p,a)
+            if ok then plantGarden(lab,p) end
+            notify(player,msg);publish(player);return
+        end
         local fn=if a=="seeds" then S.buySeeds else S.buyTool
         local _,msg=fn(p,a);notify(player,msg);publish(player)
     elseif kind=="evolve" then
@@ -342,7 +368,7 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         if type(a)~="table" or #a~=4 then return end
         local ok,message=S.assemble(p,a,time());if ok then updateCreature(player,true) end;notify(player,message);publish(player)
     elseif kind=="throw" then
-        if not allow(player,"throw",.65) or not finiteVector(b) or (a~="chile" and a~="baya" and a~="practice") then return end
+        if not allow(player,"throw",.65) or not finiteVector(b) or (type(a)~="string" or (not Progress.crops[a] and a~="practice")) then return end
         local root=rootOf(player);local target=creatures[player];if not root or not target or not near(player,lab.machine,28) then notify(player,"Acercate a tu mutante");return end
         if (a=="practice" and p.contract<=0) or (a~="practice" and p.foods[a]<=0) then notify(player,"Sin alimento disponible");return end
         local head=player.Character:FindFirstChild("Head");if not head then return end
@@ -351,8 +377,12 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         local hit=workspace:Raycast(origin,ray.Unit*(ray.Magnitude+.8),params);projectile(origin,hit and hit.Position or b,a)
         if not hit or not hit.Instance:IsDescendantOf(target) then notify(player,"Fallo: recuperaste el alimento");return end
         local priorAura=p.aura;local prior=p.creature.mutation;local discovered=p.discovered;local completed=p.contractsDone
-        local ok,message,completedRecipe=S.hit(p,a,a=="practice")
+        local ok,message,completedRecipe=S.hit(p,a,a=="practice",time())
         if ok then
+            if completedRecipe then
+                local prize=S.mission(p,"weekly",os.time(),true)
+                if prize>0 then message=message.."  |  Semanal +"..prize.." M" end
+            end
             if not discovered and p.discovered then reactor:award("discovery") end
             if p.contractsDone>completed then reactor:award("contract") end
             if completedRecipe or p.creature.mutation~=prior or p.aura~=priorAura then updateCreature(player,completedRecipe) end

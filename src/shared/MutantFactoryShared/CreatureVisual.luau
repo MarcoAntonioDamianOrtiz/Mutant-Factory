@@ -58,7 +58,15 @@ function V.build(indices,mutation,origin,level)
     model:SetAttribute("Form",mutation)
     model:SetAttribute("Stage",level or 1)
     for _,k in {-1,1} do
-        if mutation=="Flora" then
+        if mutation=="Solara" or mutation=="Nebula" then
+            local solar=mutation=="Solara"
+            for j=1,3 do
+                local angle=k*(.22+j*.34)
+                local cf=CFrame.new(origin+Vector3.new(0,3.65,-.32))*CFrame.Angles(0,0,angle)
+                part(model.Slot1,"Corona",cf*CFrame.new(0,1.65,0),Vector3.new(.36,1.05,.42),tint,if solar then Enum.PartType.Ball else Enum.PartType.Block,true)
+                part(model.Slot1,"Gem",cf*CFrame.new(0,2.22,0),Vector3.one*.34,if solar then colors.orange else Color3.fromRGB(102,231,255),Enum.PartType.Ball,true)
+            end
+        elseif mutation=="Flora" then
             part(model.Slot1,"Leaf",CFrame.new(origin+Vector3.new(k*.66,4.88,-.56))*CFrame.Angles(0,0,-k*.92),Vector3.new(.65,1.72,.41),tint,Enum.PartType.Ball,false)
             part(model.Slot1,"Bloom",CFrame.new(origin+Vector3.new(k*.25,4.74,-.9)),Vector3.one*.48,Color3.fromRGB(255,123,170),Enum.PartType.Ball,true)
         elseif mutation=="Volt" then

@@ -2,6 +2,14 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.14.0
+
+- Brote vende dos semillas permanentes por Mutacoins. Sol cuesta 600 M y Luna cuesta 1 400 M. Hay tres colores de iluminación gratuitos.
+- Dos híbridos secretos con pistas y cápsulas propias en Archivo > Mutantes > Híbridos.
+- La forma activa suma un 5 % de producción en nivel 2 y un 10 % en nivel 3.
+- Regalos muestra dos misiones de pago automático. Cinco cosechas al día dan 250 M y siete recetas a la semana dan 1 500 M.
+- El huerto prioriza la interacción más cercana entre las jardineras y las estaciones contiguas.
+
 ## 0.13.0
 
 - Archivo > Mutantes muestra las formas descubiertas en 3D y permite elegir receta.

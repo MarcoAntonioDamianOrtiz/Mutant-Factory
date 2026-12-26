@@ -381,6 +381,11 @@ local function openUpgrades()
 end
 local function refreshRewards()
     if mode~="rewards" or not state then return end
+    for key,spec in Progress.missions do
+        local n=state.missions[key].count
+        local text=if key=="daily" then "Diaria · cosechas" else "Semanal · recetas"
+        body[key].Text=text.."  "..n.."/"..spec.goal.."   +"..spec.reward.." M"..(if n==spec.goal then " ✓" else "")
+    end
     local nextDay=state.dailyNext
     for i,r in dailyCards do
         local done=(i<nextDay) or (nextDay==1 and state.dailyCount>0 and not state.dailyReady)
@@ -398,7 +403,9 @@ end
 local function openRewards()
     if not state then return end
     openPanel("rewards","Registro de suministros");dailyCards={}
-    scaled(label(body,"DailyHeader","7 entregas diarias | No pierdes el progreso por faltar un dia.",UDim2.fromScale(.02,0),UDim2.fromScale(.96,.08),14,colors.muted,true),10,15)
+    for i,key in {"daily","weekly"} do
+        centered(scaled(label(body,key,"",UDim2.fromScale(.01+(i-1)*.5,0),UDim2.fromScale(.48,.085),14,if i==1 then colors.lime else colors.orange,true),7,15))
+    end
     for i,amount in Progress.daily do
         local x=if i==7 then .74 else .02+((i-1)%3)*.24
         local y=if i==7 then .10 else .10+math.floor((i-1)/3)*.205
@@ -448,23 +455,25 @@ local function refreshInventory()
     end
 end
 local openInventory
-local function openAlbum()
+local function openAlbum(page)
+    local hybrid=page==2
     if not state then return end
     openPanel("album","Colección de mutantes")
     local pos=UDim2.fromScale
     local count=0
+    for _ in state.album do count+=1 end
     for i,id in Progress.formOrder do
+        if (i>3)~=hybrid then continue end
         local form=Progress.forms[id]
         local entry=state.album[id]
-        local card=frame(body,"Card"..i,pos(.005+(i-1)*.333,0),pos(.322,.8),colors.panel)
+        local card=frame(body,"Card"..i,pos(if hybrid then .01+(i-4)*.5 else .005+(i-1)*.333,0),pos(if hybrid then .48 else .322,.8),colors.panel)
         local function line(name,txt,y,h,tint)
             centered(scaled(label(card,name,txt,pos(.025,y),pos(.95,h),15,tint,true),7,16))
         end
-        line("Name",id..(if entry then "  •  Nv. "..entry.level else ""),.02,.11,form.color)
+        line("Name",(if hybrid and not entry then "Híbrido secreto" else id)..(if entry then "  •  Nv. "..entry.level else ""),.02,.11,form.color)
         local view=Instance.new("ViewportFrame");view.Size=pos(.91,.405);view.Position=pos(.045,.15)
         view.BackgroundColor3=Color3.fromRGB(13,25,44);view.Ambient=Color3.fromRGB(199,211,230);view.Parent=card;rounded(view)
         if entry then
-            count+=1
             local model=Visual.build(entry.parts,id,Vector3.zero,entry.level);model.Parent=view
             local cf,size=model:GetBoundingBox()
             local camera=Instance.new("Camera");camera.FieldOfView=39;camera.Parent=view;view.CurrentCamera=camera
@@ -478,8 +487,12 @@ local function openAlbum()
             centered(scaled(label(view,"Unknown","?",pos(0,0),pos(1,1),60,colors.muted,true),12,60))
         end
         line("Trait",if entry then form.trait..(if state.mutation==id then "  •  Activo" else "") else "Sin descubrir",.56,.095,colors.white)
-        local available=state.hasCreature and (id=="Inferno" or state.discovered)
-        line("Hint",if available then form.hint elseif not state.hasCreature then "Ensambla primero" else "Descubre Inferno",.665,.105,form.color)
+        local available=state.hasCreature and Progress.available(state,id)
+        local hint=if entry or not hybrid then form.hint else form.clue
+        if hybrid and not available then
+            hint=table.concat(form.parents," + ").." + semilla "..Progress.crops[form.crop].name
+        end
+        line("Hint",if available or hybrid then hint elseif not state.hasCreature then "Ensambla primero" else "Descubre Inferno",.665,.105,form.color)
         local current=state.targetForm==id
         local b=scaled(button(card,"Track",if not available then "Bloqueada" elseif current then "En curso "..state.recipe.."/3" else "Usar receta",pos(.05,.79),pos(.9,.18),if available then form.color else colors.muted,function()
             if available and not current then action:FireServer("targetForm",id);close() end
@@ -487,8 +500,11 @@ local function openAlbum()
         b.Active=available and not current
     end
     scaled(button(body,"Back","Volver a piezas",pos(.005,.84),pos(.308,.15),colors.teal,openInventory),8,15)
-    local tip=if state.recipe>0 then "Cambiar receta reinicia el progreso "..state.recipe.."/3." else "Repite la receta para evolucionar hasta el nivel 3."
-    centered(scaled(label(body,"Tip",count.."/3  •  "..tip,pos(.325,.825),pos(.67,.17),14,colors.white,true),8,14))
+    scaled(button(body,"AlbumPage",if hybrid then "Formas" else "Híbridos",pos(.33,.84),pos(.22,.15),colors.teal,function()
+        openAlbum(if hybrid then 1 else 2)
+    end),8,15)
+    local tip=if state.recipe>0 then "Cambiar receta reinicia el progreso "..state.recipe.."/3." else "Nivel 2 +5%  |  Nivel 3 +10%"
+    centered(scaled(label(body,"Tip",count.."/5  •  "..tip,pos(.56,.825),pos(.43,.17),14,colors.white,true),8,14))
 end
 openInventory=function()
     openPanel("inventory","Archivo de piezas")
@@ -540,6 +556,19 @@ local function openRanks()
 end
 local gardenRows={}
 local function refreshGarden()
+    if mode=="nursery" and state then
+        body.Balance.Text="Semillas permanentes   •   "..formatNumber(state.coins).." M"
+        for _,key in {"sol","luna"} do
+            local b=body[key];local spec=Progress.crops[key]
+            b.Text=if state.seeds[key] then "Plantada" else formatNumber(spec.price).." M"
+            enabled(b,not state.seeds[key] and state.coins>=spec.price)
+        end
+        for i in Progress.gardenColors do
+            local b=body["Color"..i]
+            b.Text=if state.gardenColor==i then "✓ Activo" else ({"Menta","Rosa","Azul"})[i]
+        end
+        return
+    end
     if mode~="gardenShop" or not state then return end
     local n=state.gardenTool
     local tool=Progress.gardenTools[n]
@@ -555,11 +584,36 @@ local function refreshGarden()
         b.Text=if i==n then "EQUIPADA" elseif i<n then "OBTENIDA" elseif i>n+1 then "NIVEL "..(i-1).." PRIMERO" elseif canBuy then "COMPRAR" else "FALTAN "..formatNumber(t.price-state.coins).." M"
     end
 end
-local function openGarden()
+local openGarden
+local function openNursery()
+    openPanel("nursery","Brote · Ampliar huerto")
+    local pos=UDim2.fromScale
+    scaled(label(body,"Balance","",pos(.02,0),pos(.66,.14),16,colors.lime,true),8,16)
+    scaled(button(body,"Tools","Herramientas",pos(.7,0),pos(.28,.14),colors.teal,openGarden),8,15)
+    for i,key in {"sol","luna"} do
+        local crop=Progress.crops[key]
+        local y=.18+(i-1)*.24
+        local card=frame(body,"Seed"..i,pos(.02,y),pos(.64,.215),colors.panel)
+        scaled(label(card,"Name","Semilla "..crop.name.."  •  "..crop.tier,pos(.05,.05),pos(.91,.47),18,crop.color,true),9,18)
+        scaled(label(card,"Time","Nueva jardinera  |  Cosecha cada "..crop.seconds.." s",pos(.05,.52),pos(.91,.39),14,colors.white,true),8,14)
+        scaled(button(body,key,"",pos(.7,y+.02),pos(.28,.17),colors.lime,function()
+            if not state.seeds[key] then action:FireServer("buyTool",key) end
+        end),8,16)
+    end
+    centered(scaled(label(body,"Light","Luces del huerto · Gratis",pos(.02,.68),pos(.96,.105),15,colors.white,true),8,15))
+    for i,col in Progress.gardenColors do
+        scaled(button(body,"Color"..i,"",pos(.02+(i-1)*.325,.81),pos(.31,.16),col,function()
+            action:FireServer("buyTool",i,"color")
+        end),8,15)
+    end
+    refreshGarden()
+end
+openGarden=function()
     if not state then return end
     openPanel("gardenShop","Brote · Cultivo")
     gardenRows={}
-    centered(scaled(label(body,"Current","",UDim2.fromScale(.01,0),UDim2.fromScale(.98,.12),16,colors.lime,true),9,16))
+    scaled(button(body,"Nursery","Ampliar huerto",UDim2.fromScale(.69,0),UDim2.fromScale(.30,.115),colors.orange,openNursery),8,15)
+    centered(scaled(label(body,"Current","",UDim2.fromScale(.01,0),UDim2.fromScale(.66,.12),16,colors.lime,true),9,16))
     for i,t in ipairs(Progress.gardenTools) do
         local f=frame(body,"Tool"..i,UDim2.fromScale(.01,.13+(i-1)*.182),UDim2.fromScale(.98,.167),colors.panel)
         local color=({colors.orange,colors.teal,Color3.fromRGB(208,166,255),colors.lime})[i]
@@ -657,10 +711,15 @@ local cross=label(gui,"Aim","+",UDim2.fromScale(.5,.5),UDim2.fromOffset(34,34),3
 local foodButtons={}
 local function selectFood(food)
     if chosenFood==food then chosenFood=nil else chosenFood=food end;cross.Visible=chosenFood~=nil
-    for k,b in foodButtons do b.BackgroundColor3=if chosenFood==k then colors.lime else (if k=="chile" then colors.red elseif k=="baya" then colors.orange else colors.teal) end
+    for k,b in foodButtons do b.BackgroundColor3=if chosenFood==k then colors.lime else (if Progress.crops[k] then Progress.crops[k].color else colors.teal) end
 end
 foodButtons.chile=button(foodBar,"Chile","Chile 0",UDim2.new(0,8,0,35),UDim2.new(.25,-10,0,40),colors.red,function() selectFood("chile") end)
 foodButtons.baya=button(foodBar,"Baya","Baya 0",UDim2.new(.25,2,0,35),UDim2.new(.25,-6,0,40),colors.orange,function() selectFood("baya") end)
+for _,key in {"sol","luna"} do
+    local crop=Progress.crops[key]
+    foodButtons[key]=button(foodBar,crop.name,"",UDim2.new(),UDim2.new(),crop.color,function() selectFood(key) end)
+    foodButtons[key].Visible=false
+end
 foodButtons.practice=button(foodBar,"Practice","Practica",UDim2.new(.5,0,0,35),UDim2.new(.25,-6,0,40),colors.teal,function() if state and state.contract>0 then selectFood("practice") else message("Acepta un contrato Inferno") end end)
 button(foodBar,"Throw","LANZAR",UDim2.new(.75,0,0,35),UDim2.new(.25,-8,0,40),colors.lime,function()
     if not chosenFood then message("Selecciona alimento");return end
@@ -731,14 +790,29 @@ local function refresh(s)
     state=s;hud.Brand.Text=if Themes.bonus(s)>0 then "MUTANT FACTORY   +"..Themes.bonus(s).."%" else "MUTANT FACTORY";coins.Text=formatNumber(s.coins).." M";income.Text=s.rate.." M/s  |  "..formatNumber(s.bank).." M acumulados";inventory.Text="LAB "..s.plot.."  |  Piezas "..#s.units.."/"..s.capacity.."  |  Carga "..s.pending
     if s.pending>0 then goal.Text="Lleva tu carga al DEPOSITO de tu laboratorio." elseif not s.hasCreature then goal.Text="Ve a ENSAMBLAJE en tu laboratorio. El primer mutante es gratis." elseif not s.discovered then goal.Text="Apunta al mutante: Chile, Chile, Baya. Cosecha en el huerto." elseif s.contract>0 then goal.Text="Contrato: "..(s.contract-1).."/3 aciertos de practica." elseif s.contractsDone==0 then goal.Text="Inferno descubierta. Acepta el CONTRATO de tu laboratorio." elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
     foodButtons.chile.Text="Chile "..s.foods.chile;foodButtons.baya.Text="Baya "..s.foods.baya;foodButtons.practice.Text=if s.contract>0 then "Practica "..(s.contract-1).."/3" else "Practica"
-    foodStatus.Text=s.targetForm.."  |  "..Progress.forms[s.targetForm].hint.."  ("..s.recipe.."/3)"
-    for _,key in {"chile","baya"} do
+    local form=Progress.forms[s.targetForm]
+    local secret=form.parents and not s.album[s.targetForm]
+    foodStatus.Text=(if secret then form.clue else s.targetForm.." | "..form.hint).."  ("..s.recipe.."/3)"
+    local items={foodButtons.chile,foodButtons.baya}
+    for _,key in {"sol","luna"} do
+        local b=foodButtons[key];b.Visible=s.seeds[key]==true
+        b.Text=Progress.crops[key].name.." "..s.foods[key]
+        if b.Visible then table.insert(items,b) end
+    end
+    table.insert(items,foodButtons.practice);table.insert(items,foodBar.Throw)
+    for i,b in items do
+        b.Position=UDim2.new((i-1)/#items,4,0,35);b.Size=UDim2.new(1/#items,-8,0,40)
+        if not b:FindFirstChildOfClass("UITextSizeConstraint") then scaled(b,7,14) end
+    end
+    for key in Progress.crops do
         local variant=Progress.strains[s[key.."Variant"]]
         local b=foodButtons[key]
         if variant then b.Text=b.Text.." · "..variant.name end
         b.TextScaled=true
         if not b:FindFirstChildOfClass("UITextSizeConstraint") then scaled(b,8,14) end
     end
+    local evo=Progress.evolution(s)
+    if evo>0 then income.Text=income.Text.."  |  Evo +"..evo.."%" end
     local aura=Progress.strains[s.aura]
     if aura then foodStatus.Text=aura.name.." · "..foodStatus.Text end
     if s.rain then foodStatus.Text="Lluvia +10% · "..foodStatus.Text end
