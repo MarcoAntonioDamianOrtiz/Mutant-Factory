@@ -119,6 +119,16 @@ function Codec.encode(p,uid)
     if p.discovered and (not copy.album.Inferno or not copy.album[copy.creature.mutation]) then return nil end
     if not P.available(copy,copy.targetForm) then return nil end
     for id in copy.album do if not P.available(copy,id) then return nil end end
+    local bays=if p.bays==nil then {1,4,3,6} else p.bays
+    local finishes=if p.finishes==nil then {0,0,0} else p.finishes
+    if not array(bays,4,4) or not array(finishes,3,3) then return nil end
+    local seen={}
+    for _,v in bays do
+        if not int(v,1,6) or seen[v] then return nil end
+        seen[v]=true
+    end
+    for _,v in finishes do if not int(v,0,3) then return nil end end
+    copy.bays=table.clone(bays);copy.finishes=table.clone(finishes)
     copy.skins={false,false,false}
     if p.skins~=nil then
         if not array(p.skins,3,3) then return nil end

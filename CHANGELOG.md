@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.16.0
+
+- Seis plataformas por laboratorio para reorganizar el almacén, la prensa de ensamblaje, la caja de cobro y los contratos. Se puede intercambiar dos máquinas o ocupar un espacio libre.
+- Barra de alimentos con casillas separadas, iconos originales y teclas numéricas. Nuevas cabeceras y vistas de los productos en la tienda, Brote, mejoras y recompensas.
+- Personalización del suelo, paredes y luces, retrato del propietario, visitas desde Portal y partículas según la pieza más rara.
+- Guardado de posiciones y acabados compatible con los perfiles anteriores.
+
 ## 0.15.0
 
 - Tres eventos gratuitos con horario UTC compartido, efectos locales y cuenta regresiva junto al saldo.

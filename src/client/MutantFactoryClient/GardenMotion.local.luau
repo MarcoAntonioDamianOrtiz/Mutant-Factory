@@ -30,7 +30,7 @@ local function nearestStation()
     if not lab or not root then return end
     local nearest,best=nil,math.huge
     local ranges={}
-    for _,key in {"Collect","Assembly","chile","baya","sol","luna"} do
+    for _,key in {"Collect","Assembly","Deposit","Contract","chile","baya","sol","luna"} do
         local station=lab:FindFirstChild(key)
         local prompt=station and station:FindFirstChild("Interact")
         if not prompt then continue end

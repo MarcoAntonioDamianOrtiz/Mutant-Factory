@@ -79,7 +79,7 @@ local function state(player)
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
     for id in Progress.missions do S.mission(p,id,os.time(),false) end
-    return {skins=p.skins,skin=p.skin,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {finishes=p.finishes,skins=p.skins,skin=p.skin,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function publish(player)
     local data=state(player);if data then
@@ -126,6 +126,16 @@ local function updateCreature(player,reveal)
     exhibit(world.labs[plot],p.album)
     local entry=p.album[p.creature.mutation]
     local model=Visual.build(parts,p.creature.mutation,world.labs[plot].creaturePosition,entry and entry.level)
+    local tier=1
+    for _,index in parts do tier=math.max(tier,Catalog.parts[index].tier) end
+    if tier>1 then
+        local sparks=Instance.new("ParticleEmitter")
+        sparks.Name="Rarity";sparks.Texture="rbxasset://textures/particles/sparkles_main.dds"
+        sparks.Color=ColorSequence.new(Catalog.tiers[tier].color)
+        sparks.LightEmission=.8;sparks.Rate=tier*2;sparks.Speed=NumberRange.new(2,4)
+        sparks.SpreadAngle=Vector2.new(60,60);sparks.Lifetime=NumberRange.new(.65,1.25)
+        sparks.Size=NumberSequence.new(.12+tier*.046);sparks.Parent=model.PrimaryPart
+    end
     if reveal then
         model:SetAttribute("RevealAt",workspace:GetServerTimeNow())
         local light=Instance.new("PointLight");light.Range=14;light.Brightness=3
@@ -234,7 +244,11 @@ local function join(player)
     active[player]=p;cooldowns[player.UserId]={}
     player:SetAttribute("MFPlot",index)
     local lab=world.labs[index];lab.sign.Text="LAB "..index.." | OCUPADO";lab.signDetail.Text=player.DisplayName;lab.model:SetAttribute("OwnerUserId",player.UserId);W.applyTheme(lab,p.theme)
+    W.layout(lab,p.bays)
+    W.customize(lab,p.finishes)
+    lab.avatar.Image="rbxthumb://type=AvatarHeadShot&id="..player.UserId.."&w=150&h=150"
     local function spawnCharacter(char)
+        player:SetAttribute("CarryingBay",nil)
         local r=char:WaitForChild("HumanoidRootPart",10);if r and active[player] then char:PivotTo(CFrame.lookAt(lab.spawn,Vector3.new(lab.machine.Position.X,lab.spawn.Y,lab.spawn.Z))) end
     end
     player.CharacterAdded:Connect(spawnCharacter);if player.Character then task.spawn(spawnCharacter,player.Character) end
@@ -253,7 +267,7 @@ local function leave(player)
     local p=active[player]; local index=plots:get(player.UserId)
     if p then leaving[uid]=true;S.disconnect(p,time());active[player]=nil end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
-    if index then local lab=world.labs[index];plantGarden(lab,nil);exhibit(lab,{});lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil;for _,bed in lab.crops do bed:SetAttribute("ReadyAt",nil) end end
+    if index then local lab=world.labs[index];W.layout(lab,{1,4,3,6});lab.avatar.Image="";plantGarden(lab,nil);exhibit(lab,{});lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil;for _,bed in lab.crops do bed:SetAttribute("ReadyAt",nil) end end
     plots:release(player.UserId);cooldowns[player.UserId]=nil
     if p then
         local limit=time()+20;while saving[uid] and time()<limit do task.wait(.1) end
@@ -318,6 +332,45 @@ end
 action.OnServerEvent:Connect(function(player,kind,a,b)
     local p=active[player];if not p or type(kind)~="string" or #kind>24 or not allow(player,"remote",.15) then return end
     local index=plots:get(player.UserId);local lab=index and world.labs[index];if not lab then return end
+    if kind=="relocate" then
+        if not store:valid(player.UserId) or not allow(player,"relocate",.35) then return end
+        local root=rootOf(player)
+        if not root then return end
+        local carried=player:GetAttribute("CarryingBay")
+        local function release()
+            local crate=player.Character:FindFirstChild("StationCargo")
+            if crate then crate:Destroy() end
+            player:SetAttribute("CarryingBay",nil)
+        end
+        if carried and (a==0 or a==carried) then release();notify(player,"Traslado cancelado");return end
+        if type(a)~="number" or a%1~=0 or a<1 or a>6 or not near(player,lab.pads[a],7) then return end
+        if carried then
+            if S.relocate(p,carried,a) then
+                W.layout(lab,p.bays);release();publish(player);notify(player,"Máquina instalada en "..a)
+            end
+        else
+            local name=lab.pads[a]:GetAttribute("Station")
+            if not name then return end
+            local crate=lab.shells[name]:Clone()
+            crate.Name="StationCargo";crate:ScaleTo(crate:GetScale()*.43)
+            local cf=crate:GetBoundingBox()
+            crate:PivotTo(root.CFrame*CFrame.new(0,4.15,0)*cf:ToObjectSpace(crate:GetPivot()))
+            for _,part in crate:GetDescendants() do
+                if part:IsA("BasePart") then
+                    part.Anchored=false;part.CanCollide=false;part.CanTouch=false;part.CanQuery=false;part.Massless=true
+                    local joint=Instance.new("WeldConstraint");joint.Part0=root;joint.Part1=part;joint.Parent=part
+                end
+            end
+            crate.Parent=player.Character;player:SetAttribute("CarryingBay",a)
+            notify(player,"Camina a otra plataforma para colocarla")
+        end
+        return
+    elseif kind=="finishLab" then
+        if not store:valid(player.UserId) or not allow(player,"finishLab",.25) or type(a)~="number" or a%1~=0 or a<1 or a>3 then return end
+        p.finishes[a]=(p.finishes[a]+1)%4
+        W.applyTheme(lab,p.theme);W.customize(lab,p.finishes);publish(player)
+        return
+    end
     if kind=="refresh" then publish(player);return end
     if kind=="eventSkin" then
         if allow(player,"eventSkin",.5) and p.skin~=a and S.equipSkin(p,a) then
@@ -373,6 +426,19 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
             elseif a=="garden" then lab.garden
             elseif a=="stand" then world.counter.Position+Vector3.new(0,3,-6)
             elseif a=="reactor" then world.reactor.Position+Vector3.new(0,3,-6) else nil
+        if a=="visit" then
+            local start=player:GetAttribute("Visiting") or index
+            for offset=1,#world.labs do
+                local n=(start+offset-1)%#world.labs+1
+                local other=world.labs[n]
+                if n~=index and other.model:GetAttribute("OwnerUserId") then
+                    player:SetAttribute("Visiting",n)
+                    player.Character:PivotTo(CFrame.lookAt(other.spawn,other.machine.Position))
+                    notify(player,"Visita a "..other.signDetail.Text);return
+                end
+            end
+            notify(player,"No hay otros laboratorios ocupados");return
+        end
         if target then player.Character:PivotTo(if a=="stand" then CFrame.lookAt(target,target+Vector3.zAxis) else CFrame.new(target));notify(player,"Traslado completado") end
     elseif kind=="equipTheme" then
         if not allow(player,"equipTheme",.5) then return end
@@ -382,7 +448,7 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
             S.settle(p,time());p.goldOwned=verified
             if active[player]~=p or not store:valid(player.UserId) then return end
         end
-        if S.equipTheme(p,a,p.goldOwned,time()) then W.applyTheme(lab,p.theme);notify(player,"Estilo equipado");publish(player) else notify(player,"Estilo no desbloqueado");publish(player) end
+        if S.equipTheme(p,a,p.goldOwned,time()) then p.finishes={0,0,0};W.applyTheme(lab,p.theme);notify(player,"Estilo equipado");publish(player) else notify(player,"Estilo no desbloqueado");publish(player) end
     elseif kind=="assemble" then
         if not near(player,lab.assembly,12) or not allow(player,"assemble",.75) then notify(player,"Acercate a tu mesa de ensamblaje");return end
         if type(a)~="table" or #a~=4 then return end

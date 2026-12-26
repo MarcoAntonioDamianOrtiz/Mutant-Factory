@@ -600,6 +600,21 @@ return function()
         assert(q.skin==0 and q.eventSlot==-1)
         q.skin=2;assert(not codec.decode(q,114,0))
     end)
+    test("62 move and exchange bays without losing inventory",function()
+        local S=state();local p=S.new(114,0)
+        assert(not S.relocate(p,2,1) and not S.relocate(p,1,7))
+        assert(S.relocate(p,1,2) and S.relocate(p,2,4))
+        local q=assert(module(script.Parent,"ProfileCodec").decode(p,114,0))
+        assert(q.bays[1]==4 and q.bays[2]==2 and #q.units==4 and q.coins==100)
+    end)
+    test("63 reject duplicates and migrate finishes",function()
+        local codec=module(script.Parent,"ProfileCodec")
+        local p=state().new(114,0)
+        p.bays=nil;p.finishes=nil
+        local q=assert(codec.decode(p,114,0));assert(q.bays[3]==3 and q.finishes[1]==0)
+        q.finishes[3]=4;assert(not codec.decode(q,114,0))
+        q.finishes[3]=2;q.bays[4]=3;assert(not codec.decode(q,114,0))
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

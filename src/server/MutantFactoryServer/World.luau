@@ -6,6 +6,30 @@ local teal=Color3.fromRGB(31,198,181); local dark=Color3.fromRGB(36,53,68); loca
 function W.part(parent,name,pos,size,color,material)
     local p=Instance.new("Part"); p.Name=name;p.Anchored=true;p.Size=size;p.Position=pos;p.Color=color;p.Material=material or Enum.Material.SmoothPlastic;p.TopSurface=Enum.SurfaceType.Smooth;p.BottomSurface=Enum.SurfaceType.Smooth;p.Parent=parent;return p
 end
+function W.layout(lab,bays)
+    for _,pad in lab.pads do
+        pad:SetAttribute("Station",nil)
+        pad.Color=Color3.fromRGB(39,118,112)
+        pad.Face.Number.Text=string.format("%02d   +",pad:GetAttribute("Bay"))
+    end
+    for i,key in {"assembly","deposit","collect","contract"} do
+        local anchor=lab[key]
+        local pad=lab.pads[bays[i]]
+        local shift=(pad.Position-anchor.Position)*Vector3.new(1,0,1)
+        local shell=lab.shells[anchor.Name]
+        shell:PivotTo(shell:GetPivot()+shift)
+        anchor.Position+=shift
+        pad:SetAttribute("Station",anchor.Name)
+        pad.Color=dark;pad.Face.Number.Text=""
+    end
+end
+function W.customize(lab,values)
+    local tones={Color3.fromRGB(72,177,187),Color3.fromRGB(161,117,222),Color3.fromRGB(248,137,86)}
+    for _,obj in lab.model:GetChildren() do
+        local i=if obj.Name=="Floor" then 1 elseif obj.Name=="SideWall" or obj.Name=="BackWall" or obj.Name=="LabWallPanel" then 2 elseif obj.Name=="Trim" or obj.Name=="FloorGuide" or obj.Name=="WallSignal" then 3 else nil
+        if i and tones[values[i]] then obj.Color=tones[values[i]]:Lerp(dark,if i==2 then .55 elseif i==1 then .22 else 0) end
+    end
+end
 function W.applyTheme(lab,id)
     local T=require(game.ReplicatedStorage.MutantFactoryShared.LabThemes)
     local t=T.themes[id] or T.themes.industrial
@@ -94,7 +118,7 @@ function W.build()
         for _,zz in {-23.5,23.5} do lp("SideWall",5,2,zz,Vector3.new(37,3,.9),metal) end
         local sign=lp("LabSign",-21,2,-17,Vector3.new(3,3,3),dark); local nameLabel,detailLabel=W.label(sign,"LAB "..i,"Disponible",lime);sign.Sign.MaxDistance=48
         local assemble=lp("Assembly",-7,1.95,-10,Vector3.new(6,2,5),teal);W.label(assemble,"ENSAMBLAJE","Selecciona cuatro piezas",lime)
-        local deposit=lp("Deposit",-7,1.9,10,Vector3.new(5,1.9,5),orange);W.label(deposit,"DEPOSITO","Protege las compras",orange)
+        local deposit=lp("Deposit",-7,1.9,10,Vector3.new(5,1.9,5),orange);W.label(deposit,"ALMACÉN","Protege las compras",orange)
         local machine=lp("Machine",10,1.42,0,Vector3.new(8,1.1,8),dark)
         local collect=lp("Collect",10,1.9,-14,Vector3.new(4,2,4),lime);local _,balance=W.label(collect,"COBRAR","0 M acumulados",lime)
         local contract=lp("Contract",10,1.9,14,Vector3.new(4,2,4),Color3.fromRGB(134,100,220));W.label(contract,"CONTRATO","Demuestra Inferno",Color3.fromRGB(210,185,255))
@@ -158,6 +182,7 @@ function W.build()
             local label=station:FindFirstChild("Sign")
             if label then label.Size=UDim2.fromOffset(170,48);label.MaxDistance=24;label.StudsOffsetWorldSpace=Vector3.new(0,3.5,0);label.Frame.Title.TextSize=14;label.Frame.Detail.TextSize=11 end
         end
+        local shells={}
         for _,spec in {
             {assemble,"AssemblyBench",.95},{deposit,"StorageVault",.95},
             {machine,"IncubatorStage",1.02},{collect,"Collector",.95},{contract,"ContractTerminal",.95}
@@ -165,9 +190,55 @@ function W.build()
             local station=spec[1]
             local shell=Art.place(f,spec[2],CFrame.new(station.Position.X,spec[3],station.Position.Z))
             shell:ScaleTo(shell:GetScale()*1.32)
+            shells[station.Name]=shell
+            local function extra(name,x,y,z,w,h,d,color,glow)
+                return deco(shell,name,station.Position*Vector3.new(1,0,1)+Vector3.new(x,y,z),Vector3.new(w,h,d),color,if glow then neon else Enum.Material.Metal)
+            end
+            if station==deposit then
+                for _,x in {-2.85,2.85} do
+                    for _,z in {-1.55,1.55} do extra("Upright",x,3.28,z,.22,4.58,.22,metal) end
+                end
+                for _,y in {3.3,5.55} do extra("Shelf",0,y,0,6.2,.23,3.6,dark) end
+                for j=-1,1 do
+                    extra("Cargo",j*1.82,4.36,0,1.68,1.7,2.9,if j==0 then metal else orange)
+                    extra("Band",j*1.82,4.36,0,.31,1.74,2.94,dark)
+                    for _,z in {-1.48,1.48} do extra("Label",j*1.82+.43,4.56,z,.45,.28,.04,pale) end
+                end
+                extra("Beacon",0,5.72,0,5.8,.13,.35,orange,true)
+                deposit.Sign.StudsOffsetWorldSpace=Vector3.new(0,5,0)
+            elseif station==assemble then
+                for _,x in {-2.65,2.65} do extra("Press",x,3.3,0,.42,4.3,.7,metal) end
+                extra("Bridge",0,5.43,0,5.75,.5,.83,dark)
+                extra("Laser",0,4.6,0,.24,1.2,.24,teal,true)
+                assemble.Sign.StudsOffsetWorldSpace=Vector3.new(0,5,0)
+            elseif station==collect or station==contract then
+                local tint=if station==collect then lime else Color3.fromRGB(185,145,255)
+                extra("Screen",0,3.85,0,3.1,1.92,.38,dark)
+                for j=-1,1 do
+                    if station==collect then extra("Graph",j*.72,3.85+j*.16,0,.42,1+j*.35,.41,tint,true)
+                    else extra("Task",0,3.85+j*.43,0,2-j*.35,.16,.41,tint,true) end
+                end
+            end
         end
         labs[i]={model=f,floor=floor,sign=nameLabel,signDetail=detailLabel,assembly=assemble,deposit=deposit,machine=machine,collect=collect,contract=contract,balance=balance,spawn=center+Vector3.new(-side*11,4,0),creaturePosition=center+Vector3.new(side*10,2.38,0)}
         local lab=labs[i]
+        lab.shells=shells;lab.pads={}
+        for n=1,6 do
+            local x=-8+9*((n-1)%3)
+            local z=if n<=3 then -11 else 11
+            local pad=trim("Bay"..n,x,1.04,z,Vector3.new(8,.16,8),dark,Enum.Material.Metal)
+            pad:SetAttribute("Bay",n)
+            local face=Instance.new("SurfaceGui");face.Name="Face";face.Face=Enum.NormalId.Top;face.CanvasSize=Vector2.new(400,400);face.Parent=pad
+            local num=Instance.new("TextLabel");num.Name="Number";num.BackgroundTransparency=1;num.Size=UDim2.fromScale(1,1);num.TextSize=88;num.TextColor3=pale;num.Font=Enum.Font.GothamBlack;num.Parent=face
+            for _,dir in {-1,1} do
+                trim("Trim",x+dir*3.92,1.14,z,Vector3.new(.13,.1,7.9),teal,neon)
+                trim("Trim",x,1.14,z+dir*3.92,Vector3.new(8,.1,.13),teal,neon)
+            end
+            lab.pads[n]=pad
+        end
+        W.layout(lab,{1,4,3,6})
+        local avatar=Instance.new("ImageLabel");avatar.Name="Portrait";avatar.Size=UDim2.fromOffset(42,42);avatar.Position=UDim2.new(.5,-21,0,-44);avatar.BackgroundTransparency=1;avatar.Parent=sign.Sign.Frame
+        lab.avatar=avatar
         lab.capsules={}
         for j=1,5 do
             local dz=({-15,0,15,-5,5})[j]

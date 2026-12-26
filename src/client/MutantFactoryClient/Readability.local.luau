@@ -128,6 +128,14 @@ Run.RenderStepped:Connect(function(dt)
             view.Position=UDim2.fromOffset(x,y);view.Size=UDim2.fromOffset(sx,sy)
             view.Title.Text=f.Title.Text;view.Title.TextColor3=f.Title.TextColor3
             view.Detail.Text=f.Detail.Text
+            if view:FindFirstChild("Portrait") then
+                view.Portrait.Image=f.Portrait.Image
+                view.Portrait.Position=UDim2.fromOffset(4,10)
+                for _,line in {view.Title,view.Detail} do
+                    line.Position=UDim2.new(0,49,line.Position.Y.Scale,line.Position.Y.Offset)
+                    line.Size=UDim2.new(1,-53,line.Size.Y.Scale,line.Size.Y.Offset)
+                end
+            end
             reserve(x,y,sx,sy);if item.offer then offers+=1 end
         end
         if entry.view then entry.view.Visible=visible==true end

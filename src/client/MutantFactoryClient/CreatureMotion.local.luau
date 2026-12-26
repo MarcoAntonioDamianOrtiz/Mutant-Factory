@@ -35,6 +35,7 @@ RunService.Heartbeat:Connect(function(dt)
             end
             local intro=math.clamp((now-(model:GetAttribute("RevealAt") or 0))/1.1,0,1)
             local bounce=math.sin(intro*math.pi)^2
+            local unfurl=math.sin(intro*math.pi)*.38
             local age=math.clamp((now-(model:GetAttribute("FedAt") or 0))/.75,0,1)
             local hop=math.sin(age*math.pi)^2
             local nod=math.sin(age*2*math.pi)*hop
@@ -53,7 +54,7 @@ RunService.Heartbeat:Connect(function(dt)
                     if not cached or cached.instance~=module then cached={instance=module,pivot=module:GetPivot()};record.modules[slot]=cached end
                     local pose=if slot==1 then CFrame.Angles(0,math.rad(4)*wave,0) elseif slot==2 then CFrame.new(0,.075*wave,0) elseif slot==3 then CFrame.Angles(0,0,math.rad(2)*wave) else CFrame.Angles(0,math.rad(7)*wave,0)
                     local reaction=if slot==1 then CFrame.Angles(.38*nod,0,.09*wave) elseif slot==4 then CFrame.Angles(-.45*hop,0,0) else CFrame.identity
-                    module:PivotTo((cached.pivot+Vector3.new(0,.48*hop+lift+bounce*.85,0))*pose*reaction*CFrame.Angles(0,if slot==1 then sway else 0,bounce*.14))
+                    module:PivotTo((cached.pivot+Vector3.new(0,.48*hop+lift+bounce*.85,0))*pose*reaction*CFrame.Angles(0,if slot==1 then sway else 0,bounce*.14)*CFrame.Angles(0,if slot==4 then unfurl elseif slot==1 then -unfurl*.45 else 0,0))
                 end
             end
         elseif record.modules[1] then

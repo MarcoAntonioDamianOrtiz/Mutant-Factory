@@ -64,6 +64,9 @@ local function animate(scale,duration)
     motion:Play()
     return motion
 end
+local sectionColors={themes=colors.orange,upgrades=colors.lime,catalog=Color3.fromRGB(193,159,255),rewards=colors.red,gardenShop=colors.lime,events=Color3.fromRGB(180,159,255)}
+local header=frame(panel,"Header",UDim2.new(0,6,0,5),UDim2.new(1,-12,0,39),colors.teal)
+header.ZIndex=1;title.ZIndex=2;title.TextColor3=colors.white;title.TextStrokeColor3=colors.bg;title.TextStrokeTransparency=.08
 local function close()
     if closing then return end
     closing=true
@@ -74,10 +77,14 @@ local function close()
 end
 local function reveal()
     if not panel.Visible then zoom.Scale=.88 end
+    local accent=sectionColors[mode] or colors.teal
+    header.BackgroundColor3=accent:Lerp(colors.bg,.49)
+    panel.Divider.BackgroundColor3=accent
+    panel.UIStroke.Color=accent
     panel.Visible=true
     animate(1,.19)
 end
-button(panel,"Close","X",UDim2.new(1,-48,0,10),UDim2.fromOffset(36,34),colors.orange,close)
+button(panel,"Close","X",UDim2.new(1,-46,0,8),UDim2.fromOffset(34,32),colors.red,close).ZIndex=3
 local body=frame(panel,"Body",UDim2.fromOffset(12,50),UDim2.new(1,-24,1,-62),colors.panel);body.BackgroundTransparency=1
 local function clear() for _,child in body:GetChildren() do child:Destroy() end end
 local function formatNumber(n) return tostring(math.floor(n or 0)):reverse():gsub("(%d%d%d)","%1,"):reverse():gsub("^,","") end
@@ -204,6 +211,136 @@ end
 local Themes=require(shared:WaitForChild("LabThemes"))
 local themeButtons={}
 local passOffer=nil;local passLoading=false
+-- Layered vector emblems stay crisp at phone and desktop sizes.
+local function emblem(parent,name,pos,size)
+    local f=frame(parent,"Icon",pos,size,colors.bg)
+    f.BackgroundTransparency=1;f.AnchorPoint=Vector2.new(.5,.5)
+    local ratio=Instance.new("UIAspectRatioConstraint");ratio.Parent=f
+    local rgb=Color3.fromRGB
+    local ink,white,gold,rose,blue,mint=rgb(16,12,45),rgb(255,255,242),rgb(255,193,23),rgb(255,66,108),rgb(53,175,255),rgb(76,255,182)
+    local function part(x,y,w,h,c,angle,r,outline)
+        local o=frame(f,"Layer",UDim2.fromScale(x,y),UDim2.fromScale(w,h),c)
+        o.AnchorPoint=Vector2.new(.5,.5);o.Rotation=angle or 0
+        o.UICorner.CornerRadius=UDim.new(r or .14,0)
+        if outline then stroke(o,ink,outline) end
+        if c~=ink and c~=white then
+            local g=Instance.new("UIGradient");g.Rotation=82;g.Color=ColorSequence.new(white,rgb(182,170,230));g.Parent=o
+        end
+    end
+    local function dot(x,y,d,c,outline) part(x,y,d,d,c,0,.5,outline) end
+    if Themes.themes[name] then
+        local t=Themes.themes[name]
+        part(.5,.58,.86,.56,t.wall,0,.12,2)
+        part(.5,.8,.94,.12,t.floor,0,.14,1)
+        part(.5,.57,.41,.47,t.accent,0,.09,2)
+        part(.5,.62,.28,.37,ink)
+        for _,k in {-1,1} do
+            part(.5+k*.335,.48,.18,.6,t.panel,0,.18,1.5)
+            part(.5+k*.335,.52,.085,.32,t.accent)
+        end
+        part(.5,.26,.84,.16,t.accent,0,.12,1.5)
+        part(.5,.23,.25,.25,t.accent,45,.14,1.5)
+        dot(.5,.23,.11,white)
+    elseif name=="chile" then
+        f.Rotation=-24
+        part(.52,.18,.10,.23,mint,24,.35,1.5)
+        part(.6,.11,.16,.08,mint,0,.4)
+        local red=rgb(255,54,65)
+        for j=0,1 do
+            for i=0,8 do
+                dot(.44+.005*i*i,.41+i*.055,.43-i*.043+.06*(1-j),if j==0 then ink else red)
+            end
+        end
+        part(.44,.27,.35,.13,colors.lime,-5,.45)
+        part(.35,.44,.065,.18,white,9,.45)
+    elseif name=="baya" then
+        for _,k in {-1,1} do
+            part(.5+k*.14,.21,.4,.2,mint,k*-26,.48,1.5)
+            dot(.5+k*.185,.51,.46,if k==1 then gold else colors.orange,2)
+            dot(.43+k*.185,.43,.095,white)
+        end
+        dot(.49,.69,.46,rgb(255,135,41),2);dot(.41,.61,.11,white)
+    elseif name=="practice" then
+        for i,c in {rose,white,rose,white,rose} do dot(.5,.5,1-i*.166,c,if i==1 then 2 else nil) end
+    elseif name=="throw" then
+        f.Rotation=38
+        part(.5,.59,.2,.69,colors.lime,0,.17,2)
+        for _,k in {-1,1} do part(.5+k*.15,.34,.56,.23,ink,k*45) end
+        for _,k in {-1,1} do part(.5+k*.15,.34,.5,.15,colors.lime,k*45) end
+    elseif name=="sol" or name=="luna" then
+        local t=Progress.crops[name].color
+        part(.58,.23,.48,.22,mint,-30,.5,1)
+        part(.5,.6,.56,.56,t,45,if name=="sol" then .5 else .15,2)
+        dot(.42,.5,.14,white)
+    elseif name=="can" then
+        dot(.77,.51,.38,colors.orange,1);dot(.77,.51,.22,ink)
+        part(.26,.53,.15,.55,colors.orange,-39,.18,1)
+        part(.12,.32,.26,.12,white,-34,.15,1)
+        part(.55,.58,.48,.54,colors.orange,0,.19,2)
+        part(.55,.36,.56,.13,gold,0,.23,1)
+    elseif name=="spray" then
+        part(.51,.65,.55,.54,mint,0,.35,2)
+        part(.52,.36,.19,.27,blue,0,.18,1)
+        part(.33,.22,.57,.16,mint,0,.22,1)
+        part(.5,.62,.34,.14,white)
+    elseif name=="lamp" then
+        dot(.5,.41,.67,rgb(184,112,255),2);dot(.42,.31,.18,white)
+        part(.5,.76,.42,.27,blue,0,.22,1.5);part(.5,.73,.43,.07,white)
+    elseif name=="drone" then
+        for _,k in {-1,1} do
+            part(.5+k*.28,.4,.07,.26,white)
+            part(.5+k*.28,.31,.42,.12,mint,0,.44,1)
+        end
+        part(.5,.57,.77,.37,colors.lime,0,.4,2);dot(.5,.57,.24,ink);dot(.5,.57,.13,blue)
+    elseif name=="Libro" then
+        f.Rotation=-13
+        part(.5,.56,.77,.73,rgb(99,55,194),0,.12,2)
+        part(.52,.77,.66,.16,white)
+        part(.5,.42,.77,.65,rgb(178,101,255),0,.12,2)
+        part(.24,.42,.06,.6,ink);part(.57,.37,.27,.27,gold,45,.15,1.5)
+        part(.68,.84,.13,.24,rose)
+    elseif name=="Tienda" then
+        part(.5,.61,.8,.54,rose,0,.22,2)
+        for k=-1,1 do part(.5+k*.19,.65,.075,.26,ink) end
+        part(.5,.37,.94,.16,rgb(255,128,151),0,.25,2)
+        for _,k in {-1,1} do part(.5+k*.2,.23,.10,.42,white,k*34,.45,1.5) end
+    elseif name=="Mejoras" or name=="efficiency" then
+        f.Rotation=9
+        for _,y in {.35,.71} do
+            for _,k in {-1,1} do part(.5+k*.17,y,.58,.24,ink,k*38,.13) end
+            for _,k in {-1,1} do part(.5+k*.16,y-.02,.5,.15,if y<.5 then mint else colors.lime,k*38,.15) end
+        end
+    elseif name=="Regalos" then
+        for _,k in {-1,1} do part(.5+k*.17,.25,.36,.24,gold,k*-34,.49,2) end
+        part(.5,.64,.74,.54,rose,0,.11,2);part(.5,.41,.86,.21,rgb(255,113,153),0,.14,2)
+        part(.5,.61,.17,.6,gold);dot(.5,.28,.22,gold,1)
+    elseif name=="Archivo" or name=="storage" then
+        part(.5,.46,.68,.67,blue,0,.35,2);part(.5,.23,.4,.19,rgb(139,236,255))
+        part(.5,.68,.8,.43,rgb(48,119,248),0,.23,2);part(.5,.59,.64,.065,white)
+        part(.5,.69,.16,.19,gold,0,.13,1)
+    elseif name=="Portal" then
+        f.Rotation=19
+        for i,c in {ink,rgb(178,88,255),blue,ink,mint,blue} do
+            local d=1.08-i*.135;part(.5,.5,d*.76,d,c,0,.5)
+        end
+        part(.8,.2,.26,.08,gold);part(.8,.2,.08,.31,gold)
+    elseif name=="Reactor" then
+        part(.5,.5,.65,.65,rgb(49,137,195),45,.15,2)
+        dot(.5,.5,.6,ink);dot(.5,.5,.47,mint);dot(.45,.43,.18,white)
+    elseif name=="bank" then
+        f.Rotation=14
+        part(.5,.16,.26,.19,white,0,.1,2);part(.5,.54,.56,.75,blue,0,.14,2)
+        for j=0,2 do part(.5,.33+j*.2,.4,.14,mint) end
+    elseif name=="coins" then
+        dot(.5,.54,.86,rgb(243,129,24),1.5);dot(.5,.46,.85,gold,1.5);dot(.5,.46,.64,rgb(235,134,15))
+        part(.5,.46,.33,.33,gold,45,.12);part(.28,.22,.22,.07,white,-40)
+    else
+        for _,x in {.21,.79} do dot(x,.37,.31,gold,1.5);dot(x,.37,.16,ink) end
+        part(.5,.68,.14,.32,gold);part(.5,.86,.57,.14,gold,0,.18,2)
+        part(.5,.4,.56,.55,gold,0,.42,2);part(.5,.18,.67,.12,white,0,.2,1)
+        part(.5,.4,.21,.21,white,45)
+    end
+end
 local function loadPass()
     if Progress.goldPassId<=0 or passLoading or RunService:IsStudio() then return end
     passLoading=true
@@ -215,6 +352,11 @@ local function loadPass()
 end
 local function refreshThemes()
     if mode~="themes" or not state then return end
+    for i,n in state.finishes do
+        local b=body["Finish"..i]
+        b.Text=({"Suelo","Pared","Luz"})[i].." · "..({"Base","Jade","Lila","Coral"})[n+1]
+        b.BackgroundColor3=({colors.teal,Color3.fromRGB(72,177,187),Color3.fromRGB(175,140,240),Color3.fromRGB(248,137,86)})[n+1]
+    end
     for id,b in themeButtons do
         local unlocked=Themes.canEquip(id,state.contractsDone,state.goldOwned)
         local eq=state.theme==id;local sale=id=="dorada" and passOffer~=nil and not unlocked
@@ -247,11 +389,12 @@ local function openThemes()
     end
     view:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() orbit(0) end)
     local pos=UDim2.fromScale
+    local set3D
     local function control(name,txt,x,y,w,h,color,fn)
         return scaled(button(body,name,txt,pos(x,y),pos(w,h),color,fn),8,16)
     end
-    control("Left","<",.36,.65,.10,.13,colors.teal,function() orbit(-24) end)
-    control("Right",">",.895,.65,.10,.13,colors.teal,function() orbit(24) end)
+    control("Left","<",.36,.65,.10,.13,colors.teal,function() set3D(true);orbit(-24) end)
+    control("Right",">",.895,.65,.10,.13,colors.teal,function() set3D(true);orbit(24) end)
     local heading=centered(scaled(label(body,"Selected","",pos(.465,.65),pos(.425,.13),18,colors.white,true),9,20))
     local info=centered(scaled(label(body,"Requirement","",pos(.36,.80),pos(.32,.19),14,colors.white,true),8,15))
     local selected=state.theme
@@ -264,11 +407,28 @@ local function openThemes()
             if not ok then message("Compra no disponible") end
         end
     end)
+    local art=frame(body,"Illustration",pos(.36,0),pos(.635,.48),colors.bg)
+    local artRim=Instance.new("UIStroke");artRim.Thickness=2;artRim.Parent=art
+    set3D=function(on)
+        view.Visible=on;art.Visible=not on
+        body.ViewMode.Text=if on then "Ver dibujo" else "Ver 3D"
+    end
+    control("ViewMode","Ver 3D",.79,.014,.19,.104,colors.white,function() set3D(not view.Visible) end).ZIndex=2
     local tabs={}
     local function preview(id)
         selected=id
         local t=Themes.themes[id]
         Themes.finishEntrance(lab,id)
+        art.BackgroundColor3=t.wall:Lerp(colors.bg,.43);artRim.Color=t.accent
+        for _,o in art:GetChildren() do if o:IsA("Frame") then o:Destroy() end end
+        for _,side in {-1,1} do
+            for j=1,3 do
+                local beam=frame(art,"Signal",pos(.5+side*(.23+j*.035),.49),pos(.014,.31-j*.05),t.accent)
+                beam.AnchorPoint=Vector2.new(.5,.5);beam.Rotation=side*24;beam.BackgroundTransparency=j*.21
+            end
+        end
+        emblem(art,id,pos(.5,.5),pos(.46,.96))
+        set3D(false)
         heading.Text=t.name;heading.TextColor3=t.accent;info.Text=t.description
         plinth.Color=t.floor;view.BackgroundColor3=t.wall:Lerp(Color3.fromRGB(40,56,86),.65)
         for key,b in tabs do b.Text=if key==id then ">  "..Themes.themes[key].name else Themes.themes[key].name end
@@ -276,11 +436,18 @@ local function openThemes()
     end
     for i,id in Themes.order do
         local t=Themes.themes[id]
-        tabs[id]=control("Theme_"..id,t.name,.005,(i-1)*.2,.33,.175,t.accent,function() preview(id) end)
+        local y=(i-1)*.2
+        local tile=frame(body,"Card_"..id,pos(.005,y),pos(.33,.18),colors.panel)
+        emblem(tile,id,pos(.181,.5),pos(.32,.92))
+        tabs[id]=scaled(button(tile,"Theme_"..id,t.name,pos(.37,.1),pos(.6,.8),t.accent,function() preview(id) end),7,16)
     end
     control("GardenStore","Visitar a Brote",.005,.82,.33,.16,colors.orange,function()
         action:FireServer("portal","stand");close()
     end)
+    view.Size=pos(.635,.48)
+    for i,name in {"Suelo","Pared","Luz"} do
+        control("Finish"..i,name,.36+(i-1)*.214,.495,.204,.13,colors.teal,function() action:FireServer("finishLab",i) end)
+    end
     preview(selected)
 end
 
@@ -374,7 +541,8 @@ local function refreshUpgrades()
         local level=Progress.level(state,id);local cost=Progress.cost(state,id)
         r.level.Text="Nivel "..level.." / "..#Progress.upgrades[id].costs
         for k,f in r.bars do f.BackgroundColor3=if k<=level then colors.teal else colors.bg end
-        r.buy.Text=if cost then formatNumber(cost).." M" else "MAXIMO"
+        r.buy.Parent.Price.Text=if cost then formatNumber(cost).." M" else "Completada"
+        r.buy.Text=if not cost then "MÁXIMO" elseif state.coins>=cost then "COMPRAR" else "Faltan "..formatNumber(cost-state.coins).." M"
         enabled(r.buy,cost~=nil and state.coins>=cost)
     end
 end
@@ -416,15 +584,21 @@ local function openUpgrades()
     scaled(button(body,"Evolution","EVOLUCIÓN   ·   "..Progress.rank(state).name.."  +"..Progress.rank(state).bonus.."%   ›",UDim2.fromScale(.02,0),UDim2.fromScale(.96,.12),colors.orange,openEvolution),10,18)
     for i,id in Progress.upgradeOrder do
         local d=Progress.upgrades[id]
-        local row=frame(body,"Upgrade_"..id,UDim2.fromScale(.02,.14+(i-1)*.28),UDim2.fromScale(.96,.25),colors.panel);stroke(row,Color3.fromRGB(66,102,113))
-        local edge=frame(row,"Accent",UDim2.fromScale(0,0),UDim2.fromScale(.015,1),colors.teal)
-        local glyph=frame(row,"Module",UDim2.fromScale(.035,.17),UDim2.fromScale(.13,.66),colors.bg)
-        centered(scaled(label(glyph,"Symbol",({"%","+","[]"})[i],UDim2.fromScale(0,0),UDim2.fromScale(1,1),26,colors.teal,true),15,32))
-        scaled(label(row,"Name",d.name,UDim2.fromScale(.19,.04),UDim2.fromScale(.51,.28),20,colors.white,true),12,20)
-        scaled(label(row,"Effect",d.description,UDim2.fromScale(.19,.34),UDim2.fromScale(.51,.24),13,colors.muted),9,14)
-        local level=scaled(label(row,"Level","",UDim2.fromScale(.19,.61),UDim2.fromScale(.22,.32),12,colors.lime,true),8,12)
-        local bars={};for k=1,#d.costs do bars[k]=frame(row,"Level"..k,UDim2.fromScale(.42+(k-1)*.06,.72),UDim2.fromScale(.052,.13),colors.bg) end
-        local buy=button(row,"Upgrade","",UDim2.fromScale(.73,.22),UDim2.fromScale(.24,.56),colors.lime,function()
+        local pos=UDim2.fromScale
+        local tint=({colors.lime,colors.teal,Color3.fromRGB(191,155,255)})[i]
+        local row=frame(body,"Upgrade_"..id,pos(.016+(i-1)*.33,.16),pos(.308,.816),colors.bg:Lerp(tint,.095))
+        stroke(row,tint,2)
+        centered(scaled(label(row,"Name",({"Calibración","Batería","Archivo"})[i],pos(.03,.025),pos(.94,.11),20,colors.white,true),9,20))
+        local level=centered(scaled(label(row,"Level","",pos(.04,.14),pos(.92,.075),14,tint,true),7,14))
+        local disc=frame(row,"Module",pos(.5,.393),pos(.64,.31),colors.bg)
+        disc.AnchorPoint=Vector2.new(.5,.5);disc.UICorner.CornerRadius=UDim.new(.5,0)
+        Instance.new("UIAspectRatioConstraint",disc);stroke(disc,tint,2)
+        emblem(disc,id,pos(.5,.5),pos(.82,.82))
+        local bars={}
+        for k=1,#d.costs do bars[k]=frame(row,"Level"..k,pos(.14+(k-1)*.25,.58),pos(.22,.022),colors.bg) end
+        centered(scaled(label(row,"Effect",({"+10% de producción","+5 min de reserva","+4 espacios"})[i],pos(.025,.627),pos(.95,.09),16,colors.white,true),7,16))
+        centered(scaled(label(row,"Price","",pos(.03,.72),pos(.94,.08),16,colors.orange,true),7,16))
+        local buy=button(row,"Upgrade","",pos(.065,.827),pos(.87,.135),colors.lime,function()
             local cost=state and Progress.cost(state,id);if cost and state.coins>=cost then action:FireServer("buyUpgrade",id) end
         end);scaled(buy,9,16)
         upgradeCards[id]={level=level,bars=bars,buy=buy}
@@ -446,15 +620,15 @@ local function refreshRewards()
         r.status.TextColor3=if ready then colors.lime elseif done then colors.teal else colors.muted
         r.card.BackgroundColor3=if ready then Color3.fromRGB(43,76,61) elseif i==7 then Color3.fromRGB(75,56,35) else colors.panel
     end
-    rewardStatus.Text=if state.dailyReady then "Tu siguiente recompensa esta lista." else "Siguiente recompensa al cambiar el dia (UTC)."
+    rewardStatus.Text=if state.dailyReady then "Tu siguiente recompensa está lista." else "Siguiente recompensa al cambiar el día (UTC)."
     claimDaily.Text=if state.dailyReady then "RECLAMAR +"..formatNumber(Progress.daily[nextDay]).." M" else "RECLAMADA HOY"
     enabled(claimDaily,state.dailyReady)
-    communityClaim.Text=if state.communityClaimed then "RECIBIDA" elseif Progress.groupId<=0 then "PROXIMAMENTE" else "VERIFICAR Y RECLAMAR"
+    communityClaim.Text=if state.communityClaimed then "RECIBIDA" elseif Progress.groupId<=0 then "PRÓXIMAMENTE" else "VERIFICAR Y RECLAMAR"
     enabled(communityClaim,not state.communityClaimed and Progress.groupId>0)
 end
 local function openRewards()
     if not state then return end
-    openPanel("rewards","Registro de suministros");dailyCards={}
+    openPanel("rewards","Suministros diarios");dailyCards={}
     for i,key in {"daily","weekly"} do
         centered(scaled(label(body,key,"",UDim2.fromScale(.01+(i-1)*.5,0),UDim2.fromScale(.48,.085),14,if i==1 then colors.lime else colors.orange,true),7,15))
     end
@@ -463,15 +637,16 @@ local function openRewards()
         local y=if i==7 then .10 else .10+math.floor((i-1)/3)*.205
         local card=frame(body,"Day"..i,UDim2.fromScale(x,y),UDim2.fromScale(if i==7 then .24 else .22,if i==7 then .40 else .19),colors.panel)
         stroke(card,if i==7 then colors.orange else Color3.fromRGB(71,95,106),1.5)
-        centered(scaled(label(card,"Day","DIA "..i,UDim2.fromScale(.04,.03),UDim2.fromScale(.92,.22),14,if i==7 then colors.orange else colors.teal,true),8,15))
-        centered(scaled(label(card,"Reward","+"..formatNumber(amount).." M",UDim2.fromScale(.03,.27),UDim2.fromScale(.94,.45),22,colors.white,true),10,24))
+        emblem(card,"coins",UDim2.fromScale(.17,.485),UDim2.fromScale(.29,.51))
+        centered(scaled(label(card,"Day","DÍA "..i,UDim2.fromScale(.04,.03),UDim2.fromScale(.92,.22),14,if i==7 then colors.orange else colors.teal,true),8,15))
+        centered(scaled(label(card,"Reward","+"..formatNumber(amount).." M",UDim2.fromScale(.29,.27),UDim2.fromScale(.69,.45),22,colors.white,true),10,24))
         local status=centered(scaled(label(card,"Status","",UDim2.fromScale(.025,.73),UDim2.fromScale(.95,.25),11,colors.muted,true),7,12))
         dailyCards[i]={card=card,status=status}
     end
     rewardStatus=scaled(label(body,"DailyStatus","",UDim2.fromScale(.02,.515),UDim2.fromScale(.55,.10),13,colors.muted,true),9,14)
     claimDaily=button(body,"ClaimDaily","",UDim2.fromScale(.59,.52),UDim2.fromScale(.39,.10),colors.lime,function() if state and state.dailyReady then action:FireServer("claimDaily") end end);scaled(claimDaily,9,14)
     local community=frame(body,"Community",UDim2.fromScale(.02,.65),UDim2.fromScale(.96,.33),Color3.fromRGB(36,63,77));stroke(community,colors.teal)
-    scaled(label(community,"Name","COMUNIDAD DE LA FABRICA",UDim2.fromScale(.03,.03),UDim2.fromScale(.94,.25),17,colors.teal,true),10,17)
+    scaled(label(community,"Name","COMUNIDAD DE LA FÁBRICA",UDim2.fromScale(.03,.03),UDim2.fromScale(.94,.25),17,colors.teal,true),10,17)
     scaled(label(community,"Reward","+"..Progress.communityReward.." M | Una vez por cuenta",UDim2.fromScale(.03,.28),UDim2.fromScale(.55,.31),14,colors.white,true),8,14)
     local join=button(community,"Join",if Progress.groupId>0 then "UNIRME" else "SIN GRUPO",UDim2.fromScale(.03,.63),UDim2.fromScale(.39,.29),colors.orange,function()
         if Progress.groupId<=0 then return end
@@ -646,8 +821,9 @@ local function openNursery()
         local crop=Progress.crops[key]
         local y=.18+(i-1)*.24
         local card=frame(body,"Seed"..i,pos(.02,y),pos(.64,.215),colors.panel)
-        scaled(label(card,"Name","Semilla "..crop.name.."  •  "..crop.tier,pos(.05,.05),pos(.91,.47),18,crop.color,true),9,18)
-        scaled(label(card,"Time","Nueva jardinera  |  Cosecha cada "..crop.seconds.." s",pos(.05,.52),pos(.91,.39),14,colors.white,true),8,14)
+        emblem(card,key,pos(.10,.5),pos(.17,.9))
+        scaled(label(card,"Name","Semilla "..crop.name.."  •  "..crop.tier,pos(.21,.05),pos(.77,.47),18,crop.color,true),9,18)
+        scaled(label(card,"Time","Nueva jardinera  |  Cosecha cada "..crop.seconds.." s",pos(.21,.52),pos(.77,.39),14,colors.white,true),8,14)
         scaled(button(body,key,"",pos(.7,y+.02),pos(.28,.17),colors.lime,function()
             if not state.seeds[key] then action:FireServer("buyTool",key) end
         end),8,16)
@@ -670,8 +846,9 @@ openGarden=function()
         local f=frame(body,"Tool"..i,UDim2.fromScale(.01,.13+(i-1)*.182),UDim2.fromScale(.98,.167),colors.panel)
         local color=({colors.orange,colors.teal,Color3.fromRGB(208,166,255),colors.lime})[i]
         frame(f,"Stripe",UDim2.fromScale(.01,.1),UDim2.fromScale(.012,.8),color)
-        scaled(label(f,"Tool",t.name.." · "..formatNumber(t.price).." M",UDim2.fromScale(.05,.05),UDim2.fromScale(.62,.46),17,color,true),9,18)
-        scaled(label(f,"Odds","x1  "..(100-t.double-t.triple).."%     x2  "..t.double.."%     x3  "..t.triple.."%",UDim2.fromScale(.05,.51),UDim2.fromScale(.62,.4),14,colors.white,true),9,15)
+        emblem(f,({"can","spray","lamp","drone"})[i],UDim2.fromScale(.10,.5),UDim2.fromScale(.13,.88))
+        scaled(label(f,"Tool",t.name.." · "..formatNumber(t.price).." M",UDim2.fromScale(.18,.05),UDim2.fromScale(.49,.46),17,color,true),9,18)
+        scaled(label(f,"Odds","x1  "..(100-t.double-t.triple).."%     x2  "..t.double.."%     x3  "..t.triple.."%",UDim2.fromScale(.18,.51),UDim2.fromScale(.49,.4),14,colors.white,true),9,15)
         gardenRows[i]=scaled(button(f,"Buy","",UDim2.fromScale(.69,.18),UDim2.fromScale(.29,.64),colors.lime,function()
             if state.gardenTool+1==i and state.coins>=t.price then action:FireServer("buyTool",i) end
         end),8,14)
@@ -685,8 +862,8 @@ end
 local function openPortal()
     openPanel("portal","Red de transporte")
     scaled(label(body,"Hint","Traslado gratuito. Deposita las piezas que transportas antes de viajar.",UDim2.fromScale(.02,0),UDim2.fromScale(.96,.15),14,colors.muted,true),10,15)
-    for i,d in {{"lab","Mi laboratorio"},{"market","Banda de mi parcela"},{"garden","Mi huerto"},{"stand","Brote · Herramientas"},{"reactor","Reactor comunitario"}} do
-        local b=button(body,"Portal"..i,d[2],UDim2.fromScale(.02,.17+(i-1)*.165),UDim2.fromScale(.96,.145),colors.teal,function() action:FireServer("portal",d[1]);close() end);scaled(b,12,20)
+    for i,d in {{"lab","Mi laboratorio"},{"market","Banda de mi parcela"},{"garden","Mi huerto"},{"stand","Brote · Herramientas"},{"reactor","Reactor comunitario"},{"visit","Visitar otro laboratorio"}} do
+        local b=button(body,"Portal"..i,d[2],UDim2.fromScale(.02+((i-1)%2)*.49,.17+math.floor((i-1)/2)*.275),UDim2.fromScale(.47,.24),colors.teal,function() action:FireServer("portal",d[1]);close() end);scaled(b,12,20)
     end
 end
 local navItems={
@@ -701,41 +878,25 @@ local navItems={
 }
 local navDock=frame(gui,"Navigation",UDim2.fromOffset(12,264),UDim2.fromOffset(310,132),colors.bg)
 navDock.BackgroundTransparency=1;navDock.UIStroke.Enabled=false
-local function navIcon(parent,name,tint)
-    local f=frame(parent,"Icon",UDim2.fromScale(.5,.04),UDim2.fromScale(.73,.62),colors.panel);f.AnchorPoint=Vector2.new(.5,0);f.BackgroundTransparency=1
-    local ratio=Instance.new("UIAspectRatioConstraint");ratio.AspectRatio=1;ratio.Parent=f
-    local dark=colors.bg;local light=Color3.fromRGB(225,236,236)
-    local function shape(x,y,w,h,c,rotation,r)
-        local q=frame(f,"Shape",UDim2.fromScale(x,y),UDim2.fromScale(w,h),c);q.Rotation=rotation or 0;q:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(r or .1,0);return q
-    end
-    if name=="Libro" then
-        shape(.12,.19,.76,.65,dark,-8);shape(.16,.12,.69,.64,tint,-8);shape(.21,.19,.10,.52,dark,-8);shape(.35,.24,.38,.07,light,-8);shape(.35,.38,.29,.06,light,-8);shape(.30,.73,.17,.15,colors.orange,-8)
-    elseif name=="Tienda" then
-        shape(.15,.29,.70,.53,dark);shape(.19,.25,.62,.52,tint);shape(.19,.25,.62,.15,light);shape(.45,.26,.10,.50,dark);shape(.34,.43,.32,.17,dark);shape(.40,.46,.20,.11,tint)
-    elseif name=="Mejoras" then
-        shape(.38,.39,.25,.45,tint);shape(.23,.20,.22,.42,tint,45);shape(.55,.20,.22,.42,tint,-45);shape(.22,.76,.56,.11,light)
-    elseif name=="Regalos" then
-        shape(.18,.37,.64,.45,tint);shape(.13,.28,.74,.16,light);shape(.43,.28,.15,.54,colors.orange);shape(.25,.10,.22,.26,tint,35);shape(.54,.10,.22,.26,tint,-35)
-    elseif name=="Archivo" then
-        shape(.16,.14,.70,.70,dark);shape(.21,.14,.58,.70,tint);shape(.30,.20,.40,.24,dark);shape(.51,.24,.10,.16,light);shape(.31,.56,.37,.24,light)
-    elseif name=="Portal" then
-        shape(.11,.10,.78,.78,tint,0,.5);shape(.22,.21,.56,.56,dark,0,.5);shape(.31,.30,.38,.38,light,0,.5);shape(.37,.36,.26,.26,tint,0,.5)
-    elseif name=="Reactor" then
-        shape(.14,.14,.72,.72,dark,45);shape(.25,.25,.50,.50,tint,45);shape(.39,.39,.22,.22,light,45);shape(.42,.07,.16,.12,light);shape(.42,.81,.16,.12,light)
-    else
-        shape(.12,.54,.21,.29,tint);shape(.40,.31,.21,.52,light);shape(.68,.16,.21,.67,tint);shape(.10,.85,.80,.08,dark)
-    end
-end
 local function navTile(parent,item,pos,size)
-    local b=button(parent,"Nav"..item[1],"",pos,size,item[3],item[4])
-    b.UIStroke.Thickness=3
+    local b=button(parent,"Nav"..item[1],"",pos,size,item[3]:Lerp(colors.bg,.72),item[4])
+    b.UIStroke.Thickness=2;b.UIStroke.Color=item[3]
     b.UIGradient.Color=ColorSequence.new(Color3.new(1,1,1),Color3.fromRGB(144,155,204))
     local shine=frame(b,"Shine",UDim2.fromScale(.06,.05),UDim2.fromScale(.88,.035),colors.white)
-    shine.BackgroundTransparency=.38
-    frame(b,"Caption",UDim2.fromScale(.035,.64),UDim2.fromScale(.93,.32),colors.bg)
-    navIcon(b,item[1],item[3]:Lerp(colors.bg,.48))
+    shine.BackgroundTransparency=.68
+    frame(b,"Caption",UDim2.fromScale(.025,.65),UDim2.fromScale(.95,.33),colors.bg)
+    emblem(b,item[1],UDim2.fromScale(.5,.335),UDim2.fromScale(.74,.62))
     local glyph=centered(scaled(label(b,"Glyph","",UDim2.fromScale(.72,.13),UDim2.fromScale(.25,.24),11,colors.bg,true),8,12))
     centered(scaled(label(b,"Title",item[1],UDim2.fromScale(.02,.67),UDim2.fromScale(.96,.28),14,colors.white,true),9,15))
+    glyph.TextColor3=colors.white
+    glyph.BackgroundColor3=colors.red
+    glyph:GetPropertyChangedSignal("Text"):Connect(function() glyph.BackgroundTransparency=if glyph.Text=="" then 1 else 0 end)
+    rounded(glyph,7)
+    local shortcut=({Tienda="F",Portal="T"})[item[1]]
+    if shortcut and parent==navDock then
+        local hotkey=centered(scaled(label(b,"Hotkey",shortcut,UDim2.fromScale(.76,.07),UDim2.fromScale(.2,.24),12,colors.bg,true),8,13))
+        hotkey.BackgroundColor3=colors.white;hotkey.BackgroundTransparency=0;rounded(hotkey,4)
+    end
     local pop=Instance.new("UIScale");pop.Parent=b
     local function hover(value)
         TweenService:Create(pop,TweenInfo.new(.12),{Scale=value}):Play()
@@ -748,7 +909,11 @@ end
 for i,item in navItems do navTile(navDock,item,UDim2.fromScale(.02+((i-1)%2)*.5,.01+math.floor((i-1)/2)*.25),UDim2.fromScale(.45,.224)) end
 local function openNav()
     openPanel("nav","Consola de operaciones")
-    for i,item in navItems do navTile(body,item,UDim2.fromScale(.018+((i-1)%2)*.49,.02+math.floor((i-1)/2)*.245),UDim2.fromScale(.47,.225)) end
+    local cols=if gui.AbsoluteSize.X>gui.AbsoluteSize.Y then 4 else 2
+    local rows=8/cols
+    for i,item in navItems do
+        navTile(body,item,UDim2.fromScale(.015+((i-1)%cols)/cols,.035+math.floor((i-1)/cols)/rows),UDim2.fromScale(1/cols-.03,1/rows-.07))
+    end
 end
 local mobileNav=button(gui,"OpenConsole","CONSOLA",UDim2.fromOffset(12,166),UDim2.fromOffset(145,40),colors.teal,openNav)
 local function refreshExtras()
@@ -756,14 +921,18 @@ local function refreshExtras()
     local gifts=navDock:FindFirstChild("NavRegalos")
     if gifts and state then gifts.Glyph.Text=if state.dailyReady then "!" else "" end
 end
-local foodBar=frame(gui,"Foods",UDim2.new(.5,0,1,-25),UDim2.new(.9,0,0,106));foodBar.AnchorPoint=Vector2.new(.5,1);cap(foodBar,470,106)
+local foodBar=frame(gui,"Foods",UDim2.new(.5,0,1,-25),UDim2.new(.9,0,0,106));foodBar.AnchorPoint=Vector2.new(.5,1);cap(foodBar,500,120)
+foodBar.BackgroundTransparency=1;foodBar.UIStroke.Enabled=false
 local foodStatus=label(foodBar,"Recipe","Receta Inferno: Chile > Chile > Baya",UDim2.fromOffset(10,5),UDim2.new(1,-20,0,25),14,colors.white,true);foodStatus.TextXAlignment=Enum.TextXAlignment.Center
 scaled(foodStatus,9,14)
 local cross=label(gui,"Aim","+",UDim2.fromScale(.5,.5),UDim2.fromOffset(34,34),30,colors.lime,true);cross.AnchorPoint=Vector2.new(.5,.5);cross.TextXAlignment=Enum.TextXAlignment.Center;cross.Visible=false;cross.TextStrokeTransparency=.25
 local foodButtons={}
 local function selectFood(food)
     if chosenFood==food then chosenFood=nil else chosenFood=food end;cross.Visible=chosenFood~=nil
-    for k,b in foodButtons do b.BackgroundColor3=if chosenFood==k then colors.lime else (if Progress.crops[k] then Progress.crops[k].color else colors.teal) end
+    for k,b in foodButtons do
+        b.BackgroundColor3=if chosenFood==k then Color3.fromRGB(45,106,87) else colors.bg
+        b.UIStroke.Thickness=if chosenFood==k then 4 else 2
+    end
 end
 foodButtons.chile=button(foodBar,"Chile","Chile 0",UDim2.new(0,8,0,35),UDim2.new(.25,-10,0,40),colors.red,function() selectFood("chile") end)
 foodButtons.baya=button(foodBar,"Baya","Baya 0",UDim2.new(.25,2,0,35),UDim2.new(.25,-6,0,40),colors.orange,function() selectFood("baya") end)
@@ -781,11 +950,99 @@ button(foodBar,"Throw","LANZAR",UDim2.new(.75,0,0,35),UDim2.new(.25,-8,0,40),col
     if not head or (point-head.Position).Magnitude>36 then message("Apunta al mutante cercano con la cruz");return end
     action:FireServer("throw",chosenFood,point)
 end)
+foodStatus.BackgroundTransparency=.08;foodStatus.BackgroundColor3=colors.bg;rounded(foodStatus,7)
+local function tileFood(b,key,tint)
+    b.TextTransparency=1;b.BackgroundColor3=colors.bg
+    centered(scaled(label(b,"Key","",UDim2.fromScale(.02,.03),UDim2.fromScale(.2,.21),11,tint,true),6,12))
+    b.UIStroke.Color=tint
+    emblem(b,key,UDim2.fromScale(.5,.357),UDim2.fromScale(.8,.62))
+    local caption=centered(scaled(label(b,"Caption",b.Text,UDim2.fromScale(.025,.68),UDim2.fromScale(.95,.28),12,colors.white,true),6,13))
+    b:GetPropertyChangedSignal("Text"):Connect(function() caption.Text=b.Text end)
+end
+for key,b in foodButtons do tileFood(b,key,if Progress.crops[key] then Progress.crops[key].color else colors.teal) end
+tileFood(foodBar.Throw,"throw",colors.lime)
+local function layoutFoods()
+    local items={foodButtons.chile,foodButtons.baya}
+    for _,key in {"sol","luna"} do if foodButtons[key].Visible then table.insert(items,foodButtons[key]) end end
+    table.insert(items,foodButtons.practice);table.insert(items,foodBar.Throw)
+    local w=foodBar.AbsoluteSize.X
+    local side=math.max(1,math.floor(math.min(foodBar.AbsoluteSize.Y-33,w/#items-8)))
+    local width=(side+8)*#items-8
+    for i,b in items do
+        b.Key.Text=if b==foodBar.Throw then "" else tostring(i)
+        b.Position=UDim2.fromOffset(math.floor((w-width)/2)+(i-1)*(side+8),31)
+        b.Size=UDim2.fromOffset(side,side)
+    end
+    foodStatus.Size=UDim2.fromOffset(math.max(width,math.min(310,w)),24)
+    foodStatus.AnchorPoint=Vector2.new(.5,0);foodStatus.Position=UDim2.fromScale(.5,0)
+end
+foodBar:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutFoods)
+layoutFoods()
 local tip=label(foodBar,"AimTip","Selecciona alimento y alinea la cruz con tu mutante",UDim2.fromOffset(8,78),UDim2.new(1,-16,0,23),12,colors.muted,false);tip.TextXAlignment=Enum.TextXAlignment.Center
 panel:GetPropertyChangedSignal("Visible"):Connect(function()
     local show=not panel.Visible;pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList,show) end);local size=workspace.CurrentCamera.ViewportSize;local compact=size.Y<540 or size.X<800
     hud.Visible=show;objective.Visible=show and not compact;foodBar.Visible=show;navDock.Visible=show and not compact;mobileNav.Visible=show and compact;cross.Visible=show and chosenFood~=nil
 end)
+do
+    local input=game:GetService("UserInputService")
+    local target=nil
+    local function move()
+        if not panel.Visible and target then action:FireServer("relocate",target) end
+    end
+    local moveButton=scaled(button(gui,"MoveStation","",UDim2.new(1,-12,0,59),UDim2.fromOffset(168,42),colors.orange,move),8,14)
+    moveButton.AnchorPoint=Vector2.new(1,0);moveButton.Visible=false
+    input.InputBegan:Connect(function(key,processed)
+        if processed then return end
+        if not panel.Visible then
+            if key.KeyCode==Enum.KeyCode.F then openThemes();return end
+            if key.KeyCode==Enum.KeyCode.T then openPortal();return end
+            local index=table.find({Enum.KeyCode.One,Enum.KeyCode.Two,Enum.KeyCode.Three,Enum.KeyCode.Four,Enum.KeyCode.Five},key.KeyCode)
+            if index then
+                for _,k in {"chile","baya","sol","luna","practice"} do
+                    if foodButtons[k].Visible then
+                        index-=1
+                        if index==0 then
+                            if k~="practice" or (state and state.contract>0) then selectFood(k) else message("Acepta un contrato Inferno") end
+                            return
+                        end
+                    end
+                end
+            end
+        end
+        if key.KeyCode==Enum.KeyCode.R or key.KeyCode==Enum.KeyCode.ButtonY then move() end
+        if key.KeyCode==Enum.KeyCode.X and player:GetAttribute("CarryingBay") then action:FireServer("relocate",0) end
+    end)
+    local elapsed=0
+    RunService.Heartbeat:Connect(function(dt)
+        elapsed+=dt;if elapsed<.1 then return end;elapsed=0
+        local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        local map=workspace:FindFirstChild("MutantFactoryMap")
+        local lab=map and state and map:FindFirstChild("Lab"..state.plot)
+        local source=player:GetAttribute("CarryingBay")
+        local best=6.85
+        target=nil;moveButton.Visible=false
+        if not root or not lab or panel.Visible then return end
+        for n=1,6 do
+            local pad=lab:FindFirstChild("Bay"..n)
+            if not pad then continue end
+            local distance=(pad.Position-root.Position).Magnitude
+            if distance<best then best=distance;target=n end
+        end
+        local station=target and lab["Bay"..target]:GetAttribute("Station")
+        local verb
+        if source then
+            if not target or source==target then target=0;verb="Cancelar traslado"
+            else verb=(if station then "Intercambiar " else "Colocar en ")..target end
+        elseif station then
+            verb="Mover "..({Assembly="ensamblaje",Deposit="almacén",Collect="cobro",Contract="contratos"})[station]
+        else target=nil;return end
+        local narrow=gui.AbsoluteSize.X<gui.AbsoluteSize.Y
+        moveButton.Position=UDim2.new(1,-12,0,if narrow then 160 else 59)
+        moveButton.Size=UDim2.fromOffset(if narrow then math.clamp(gui.AbsoluteSize.X-187,104,160) elseif gui.AbsoluteSize.Y<540 then 128 else 168,42)
+        moveButton.Visible=true
+        moveButton.Text=(if input.PreferredInput==Enum.PreferredInput.Touch then "" elseif input.PreferredInput==Enum.PreferredInput.Gamepad then "Y  " else "R  ")..verb
+    end)
+end
 local function placeNotice()
     local w,h=gui.AbsoluteSize.X,gui.AbsoluteSize.Y
     title.Visible=not (panel.Visible and notice.Visible)
@@ -799,7 +1056,7 @@ local function placeNotice()
         notice.Size=UDim2.fromOffset(w-24,40)
     else
         local left=hud.AbsoluteSize.X+24
-        local width=math.min(400,w-left-14)
+        local width=math.clamp(w-left-(if h<540 then 152 else 190),80,400)
         notice.Position=UDim2.fromOffset(left+width/2,56)
         notice.Size=UDim2.fromOffset(width,40)
     end
@@ -818,8 +1075,8 @@ local function resizeHUD()
     mobileNav.Position=UDim2.fromOffset(12,164)
     navDock.Size=UDim2.fromOffset(182,math.clamp(size.Y-280,256,372))
     panel.Position=UDim2.fromScale(.5,if compact then .555 else .52)
-    tip.Visible=not compact
-    foodBar.Size=UDim2.new(if compact then .78 else .9,0,0,if compact then 82 else 106)
+    tip.Visible=false
+    foodBar.Size=UDim2.new(if compact then .78 else .9,0,0,if compact then 88 else 110)
     if compact then
         hud.Position=UDim2.fromOffset(12,56)
         hud.Size=UDim2.new(.62,0,0,96)
@@ -840,22 +1097,16 @@ if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal
 resizeHUD()
 local function refresh(s)
     state=s;hud.Brand.Text=if Themes.bonus(s)>0 then "MUTANT FACTORY   +"..Themes.bonus(s).."%" else "MUTANT FACTORY";coins.Text=formatNumber(s.coins).." M";income.Text=s.rate.." M/s  |  "..formatNumber(s.bank).." M acumulados";inventory.Text="LAB "..s.plot.."  |  Piezas "..#s.units.."/"..s.capacity.."  |  Carga "..s.pending
-    if s.pending>0 then goal.Text="Lleva tu carga al DEPOSITO de tu laboratorio." elseif not s.hasCreature then goal.Text="Ve a ENSAMBLAJE en tu laboratorio. El primer mutante es gratis." elseif not s.discovered then goal.Text="Apunta al mutante: Chile, Chile, Baya. Cosecha en el huerto." elseif s.contract>0 then goal.Text="Contrato: "..(s.contract-1).."/3 aciertos de practica." elseif s.contractsDone==0 then goal.Text="Inferno descubierta. Acepta el CONTRATO de tu laboratorio." elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
+    if s.pending>0 then goal.Text="Lleva tu carga al ALMACÉN de tu laboratorio." elseif not s.hasCreature then goal.Text="Ve a ENSAMBLAJE en tu laboratorio. El primer mutante es gratis." elseif not s.discovered then goal.Text="Apunta al mutante: Chile, Chile, Baya. Cosecha en el huerto." elseif s.contract>0 then goal.Text="Contrato: "..(s.contract-1).."/3 aciertos de practica." elseif s.contractsDone==0 then goal.Text="Inferno descubierta. Acepta el CONTRATO de tu laboratorio." elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
     foodButtons.chile.Text="Chile "..s.foods.chile;foodButtons.baya.Text="Baya "..s.foods.baya;foodButtons.practice.Text=if s.contract>0 then "Practica "..(s.contract-1).."/3" else "Practica"
     local form=Progress.forms[s.targetForm]
     local secret=form.parents and not s.album[s.targetForm]
     foodStatus.Text=(if secret then form.clue else s.targetForm.." | "..form.hint).."  ("..s.recipe.."/3)"
-    local items={foodButtons.chile,foodButtons.baya}
     for _,key in {"sol","luna"} do
         local b=foodButtons[key];b.Visible=s.seeds[key]==true
         b.Text=Progress.crops[key].name.." "..s.foods[key]
-        if b.Visible then table.insert(items,b) end
     end
-    table.insert(items,foodButtons.practice);table.insert(items,foodBar.Throw)
-    for i,b in items do
-        b.Position=UDim2.new((i-1)/#items,4,0,35);b.Size=UDim2.new(1/#items,-8,0,40)
-        if not b:FindFirstChildOfClass("UITextSizeConstraint") then scaled(b,7,14) end
-    end
+    layoutFoods()
     for key in Progress.crops do
         local variant=Progress.strains[s[key.."Variant"]]
         local b=foodButtons[key]

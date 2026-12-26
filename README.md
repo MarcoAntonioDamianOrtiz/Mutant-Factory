@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.15.0)
+## Prueba rápida: prototipo (base de versionado 0.16.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -134,3 +134,13 @@ Pulsa el reloj junto a las Mutacoins. Cada diez minutos UTC empieza un evento de
 Los tiros de práctica quedan fuera del marcador. En cada ronda ganas 200 M a los 5 puntos y otros 400 M a los 12. También desbloqueas el aspecto de esa ronda a los 12 puntos. El aspecto equipado se conserva entre sesiones y no afecta a la producción.
 
 Pruebas 58 a 61. En Play, desde el servidor de Studio, asigna al atributo numérico MFEventTestTime de Workspace los valores 1800000010, 1800000610 y 1800001210 en orden. Suma 180 para probar la pausa. Elimina el atributo o reinicia Play para volver al reloj normal. El servidor en producción ignora el atributo.
+
+## Distribución y taller v0.16.0
+
+Acércate a una estación propia y pulsa R, Y en mando o el botón de traslado en pantalla. Camina a una plataforma y repite para colocar o intercambiar. X cancela. También puedes cancelar desde el origen. Hasta confirmar se conserva la distribución anterior. La incubadora, el huerto, las cápsulas y el ascensor son fijos. La distribución inicial usa las bases 1, 4, 3 y 6 para ensamblaje, almacén, cobro y contratos.
+
+Elige alimento con los números de la barra y pulsa Lanzar. En Tienda puedes cambiar por separado suelo, pared y luz. Equipar otro tema devuelve los tres acabados a los colores del tema. En Portal, Visitar otro laboratorio recorre las demás parcelas ocupadas sin transferir permisos.
+
+Pruebas 62 y 63 cubren traslados, intercambio, migración y rechazo de posiciones duplicadas. Para validar visitas, usa dos jugadores y comprueba que el visitante solo puede reorganizar su propia parcela.
+
+Con los menús cerrados, F abre la tienda y T abre los portales. La tienda muestra una ilustración por tema y ofrece una vista 3D giratoria.
