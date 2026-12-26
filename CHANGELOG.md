@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.20.0
+
+- Traslado e intercambio de creaciones entre 13 tanques con posiciones persistentes.
+- Editor de piezas con categorías, vistas 3D y producción por pieza.
+- Construcción progresiva de pisos, iluminación interior y paneles modulares.
+- Tutorial ilustrado con capítulos interactivos y nuevos suministros diarios.
+
 ## 0.19.0
 
 - Tablero de Entrenamiento, Botánica y Logística con avisos por etapa y reposición individual.

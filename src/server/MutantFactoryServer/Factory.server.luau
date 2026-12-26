@@ -87,7 +87,7 @@ local function state(player)
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
     for id in Progress.missions do S.mission(p,id,os.time(),false) end
-    return {job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function publish(player)
     local data=state(player);if data then
@@ -120,12 +120,17 @@ local function publish(player)
         update:FireClient(player,"state",data)
     end
 end
-local function exhibit(lab,album,archive)
+local function exhibit(lab,p)
     for i=1,13 do
         local upper=i>5
         local capsule=if upper then lab.pods[i-5] else lab.capsules[i]
-        local entry=if upper then archive and archive[tostring(i-5)] else album[Progress.formOrder[i]]
-        local id=entry and (entry.form or Progress.formOrder[i])
+        local entry,id
+        if p then entry,id=S.specimen(p,i) end
+        local prompt=lab["tank"..i].Interact
+        local moving=p and p.moving
+        prompt.ObjectText="Tanque "..i.." · "..(if entry then id else "Vacío")
+        prompt.ActionText=if moving==i then "Cancelar" elseif moving then (if entry then "Intercambiar" else "Colocar") elseif entry then "Recoger" elseif p and p.tankOrder[i]>5 then "Guardar diseño" else "Ver reserva"
+        if moving==i then entry=nil end
         if capsule.entry==entry then continue end
         capsule.entry=entry
         if capsule.model then capsule.model:Destroy();capsule.model=nil end
@@ -148,7 +153,7 @@ end
 local function updateCreature(player,reveal)
     local p=active[player];local plot=plots:get(player.UserId);if not p or not plot then return end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
-    exhibit(world.labs[plot],p.album,p.archive)
+    exhibit(world.labs[plot],p)
     if not p.creature then return end
     local parts={};for i,id in p.creature.units do parts[i]=S.unit(p,id).part end
     local entry=p.album[p.creature.mutation]
@@ -241,13 +246,54 @@ for i=1,#world.labs do
         end)
         bed.Interact.MaxActivationDistance=6
     end
-    for j=1,8 do
-        local key="pod"..j
-        station(i,key,"Guardar diseño","Vitrina "..j,function(player,p)
-            if not p.loft or not p.creature or not p.album[p.creature.mutation] then notify(player,"Activa una mutación primero");return end
-            update:FireClient(player,"preserve",{slot=j,old=p.archive[tostring(j)] and p.archive[tostring(j)].form})
+    for j=1,13 do
+        local key="tank"..j
+        station(i,key,"Recoger","Tanque "..j,function(player,p)
+            if p.contractsDone<6 or (j>5 and not p.loft) then return end
+            local entry=S.specimen(p,j)
+            if p.moving then
+                local from=p.moving
+                if not S.moveSpecimen(p,from,j) then return end
+                p.moving=nil
+                local held=player.Character:FindFirstChild("HeldSpecimen")
+                if held then held:Destroy() end
+                notify(player,if from==j then "Traslado cancelado" elseif entry then "Creaciones intercambiadas" else "Creación colocada")
+                if from==j and p.tankOrder[j]>5 and p.creature and p.album[p.creature.mutation] then
+                    update:FireClient(player,"preserve",{slot=j,old=entry.form})
+                end
+            elseif entry then
+                local root=rootOf(player)
+                local source=if j<=5 then lab.capsules[j] else lab.pods[j-5]
+                if not root or not source.model then return end
+                local held=source.model:Clone()
+                held.Name="HeldSpecimen"
+                held:ScaleTo(held:GetScale()*.62)
+                local cf=held:GetBoundingBox()
+                held:PivotTo(root.CFrame*CFrame.new(0,.38,-2.1)*cf:ToObjectSpace(held:GetPivot()))
+                for _,obj in held:GetDescendants() do
+                    if obj:IsA("BasePart") then
+                        obj.CanCollide=false;obj.CanTouch=false;obj.Massless=true;obj.Anchored=false
+                        local joint=Instance.new("WeldConstraint")
+                        joint.Part0=root;joint.Part1=obj;joint.Parent=obj
+                    end
+                end
+                held.Parent=player.Character
+                p.moving=j
+                held.Destroying:Once(function()
+                    if active[player]==p and p.moving==j then
+                        p.moving=nil;exhibit(lab,p);publish(player)
+                    end
+                end)
+                notify(player,"Elige otro tanque o vuelve al original para cancelar")
+            elseif p.tankOrder[j]>5 then
+                if not p.creature or not p.album[p.creature.mutation] then notify(player,"Activa una mutación primero");return end
+                update:FireClient(player,"preserve",{slot=j});return
+            else
+                notify(player,"Reserva para "..Progress.formOrder[p.tankOrder[j]].." · Puedes traer otra creación");return
+            end
+            exhibit(lab,p)
         end)
-        lab[key].Interact.MaxActivationDistance=6
+        lab[key].Interact.MaxActivationDistance=6.5
     end
 end
 local function plantGarden(lab,p)
@@ -359,7 +405,7 @@ local function leave(player)
     local p=active[player]; local index=plots:get(player.UserId)
     if p then leaving[uid]=true;S.disconnect(p,time());active[player]=nil end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
-    if index then local lab=world.labs[index];vacancy(lab,true);W.layout(lab,{1,4,3,6});lab.avatar.Image="";plantGarden(lab,nil);exhibit(lab,{});lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil;for j=1,4 do lab["berry"..j]:SetAttribute("ReadyAt",nil) end;for _,bed in lab.crops do bed:SetAttribute("ReadyAt",nil) end end
+    if index then local lab=world.labs[index];vacancy(lab,true);W.layout(lab,{1,4,3,6});lab.avatar.Image="";plantGarden(lab,nil);exhibit(lab,nil);lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil;for j=1,4 do lab["berry"..j]:SetAttribute("ReadyAt",nil) end;for _,bed in lab.crops do bed:SetAttribute("ReadyAt",nil) end end
     plots:release(player.UserId);cooldowns[player.UserId]=nil
     if p then
         local limit=time()+20;while saving[uid] and time()<limit do task.wait(.1) end
@@ -445,9 +491,9 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         else notify(player,"Revisa tu saldo") end
         publish(player);return
     elseif kind=="savePod" then
-        if type(a)~="number" or a%1~=0 or a<1 or a>8 or not lab.loft.Parent or not near(player,lab["pod"..a],7) then return end
-        if S.preserve(p,a) then
-            exhibit(lab,p.album,p.archive)
+        if type(a)~="number" or a%1~=0 or a<1 or a>13 or p.moving or not lab.loft.Parent or not near(player,lab["tank"..a],7) then return end
+        if p.tankOrder[a]>5 and S.preserve(p,p.tankOrder[a]-5) then
+            exhibit(lab,p)
             update:FireClient(player,"accepted","Diseño guardado · Vitrina "..a)
         end
         return

@@ -26,6 +26,20 @@ function G.build(lab,side,center)
     part(loft,"Deck",2,23,11,40,.8,23,"panel",true)
     for _,floor in {deck,loft} do
         local y=if floor==deck then 11 else 23
+        for _,base in floor:GetChildren() do
+            if base.Name=="Deck" or base.Name=="Nursery" then base.Transparency=1 end
+        end
+        for i=0,4 do
+            for j=0,2 do
+                local tile=part(floor,"BuildTile",-14+i*8,y,3.333+j*23/3,8,.8,23/3,"panel")
+                tile:SetAttribute("BuildIndex",j*5+i)
+            end
+        end
+        for _,x in {-11,14} do
+            local lamp=part(floor,"FrontLight",x,y-.52,1,6,.16,1,"accent")
+            local light=Instance.new("PointLight")
+            light.Range=17;light.Brightness=1.15;light.Color=Color3.fromRGB(194,235,255);light.Parent=lamp
+        end
         for _,x in {-17.8,21.8} do
             local depth=if floor==deck then 12 else 23
             part(floor,"Guard",x,y+1.8,depth/2-.5,.3,3,depth,"wall",true).Transparency=.45
@@ -77,6 +91,24 @@ function G.build(lab,side,center)
         part(deck,"Column",x,6,21,1,10,1,"wall",true)
     end
     lab.down=part(deck,"Return",-14,11.55,16,5,.3,5,"accent",true)
+    for i,pad in lab.pods do
+        lab["tank"..(5+i)]=lab["pod"..i]
+        local v=pad.center-center
+        local lid=part(loft,"Crown",side*v.X,28.65,v.Z,.25,5,5,"panel")
+        lid.Shape=Enum.PartType.Cylinder;lid.CFrame*=CFrame.Angles(0,0,math.pi/2)
+        local glass=part(loft,"Glass",side*v.X,26.45,v.Z,4.12,4.8,4.8,"floor")
+        glass.Shape=Enum.PartType.Cylinder;glass.CFrame*=CFrame.Angles(0,0,math.pi/2)
+        glass.Material=Enum.Material.Glass;glass.Transparency=.88
+    end
+    for _,floor in {deck,loft} do
+        local y=if floor==deck then 10.48 else 22.48
+        for _,x in {-10,3,16} do
+            local lamp=part(floor,"CeilingLight",x,y,9,7,.16,1,"accent")
+            local light=Instance.new("SurfaceLight")
+            light.Face=Enum.NormalId.Bottom;light.Range=21;light.Angle=150;light.Brightness=1.7
+            light.Color=Color3.fromRGB(220,243,255);light.Parent=lamp
+        end
+    end
     lab.capsules={}
     for j=1,5 do
         local x=-7+(j-1)*6.4
@@ -87,6 +119,7 @@ function G.build(lab,side,center)
         end
         cylinder("Pedestal",11.9,1,5.2,"wall",true)
         local glass=cylinder("SpecimenGlass",14.95,5.1,4.9,"floor",true)
+        lab["tank"..j]=glass
         glass.Material=Enum.Material.Glass;glass.Transparency=.82
         cylinder("Seal",17.68,.36,5.2,"panel")
         local rim=cylinder("Indicator",12.45,.14,5.25,"accent")
@@ -104,14 +137,20 @@ function G.theme(lab,id)
     end
 end
 function G.progress(lab,count,owned)
-    lab.loft.Parent=if owned and G.unlocked(count) then lab.model else nil
+    for _,floor in {lab.deck,lab.loft} do
+        local visible=G.unlocked(count) and (floor==lab.deck or owned)
+        if visible and not floor.Parent and lab.progress~=nil then
+            floor:SetAttribute("BuildAt",workspace:GetServerTimeNow())
+        end
+        if not visible then floor:SetAttribute("BuildAt",nil) end
+        floor.Parent=if visible then lab.model else nil
+    end
     if lab.up:FindFirstChild("Interact") then
         lab.up.Interact.ActionText=if owned then "Subir" else "Ampliar"
         lab.up.Interact.ObjectText=if owned then "Piso 3" else "Piso 3 · "..P.loftPrice.." M"
         lab.up.Sign.Frame.Detail.Text=if owned then "Subir al invernadero" else "Comprar · "..P.loftPrice.." M"
     end
     local unlocked=G.unlocked(count)
-    lab.deck.Parent=if unlocked then lab.model else nil
     lab.lift.Interact.ActionText=if unlocked then "Subir" else "Contratos "..count.."/"..G.required
 end
 function G.animate(lab,positions)

@@ -689,6 +689,24 @@ return function()
         assert(q.archive["8"].form=="Inferno" and q.refreshAt[2]==190 and q.job==2 and q.loft)
         q.archive["8"].parts[1]=0;assert(not codec.decode(q,311,0))
     end)
+    test("71 gallery transfer, swap and persistence",function()
+        local S=state();local p=S.new(320,0)
+        assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
+        for _,name in {"chile","chile","baya"} do assert(S.hit(p,name,false)) end
+        assert(not S.moveSpecimen(p,1,2))
+        p.contractsDone=6
+        local pos=table.find(require(game.ReplicatedStorage.MutantFactoryShared.Progression).formOrder,"Inferno")
+        local other=pos%5+1
+        assert(S.moveSpecimen(p,pos,other) and not S.specimen(p,pos))
+        assert(not S.moveSpecimen(p,other,6) and not S.moveSpecimen(p,pos,other))
+        p.loft=true
+        assert(S.preserve(p,8))
+        assert(S.moveSpecimen(p,other,13) and S.specimen(p,13)==p.album.Inferno)
+        local codec=module(script.Parent,"ProfileCodec")
+        local q=assert(codec.decode(p,320,0))
+        assert(S.specimen(q,other)==q.archive["8"] and S.specimen(q,13)==q.album.Inferno)
+        q.tankOrder[1]=q.tankOrder[2];assert(not codec.decode(q,320,0))
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

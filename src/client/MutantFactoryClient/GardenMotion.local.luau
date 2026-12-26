@@ -1,6 +1,34 @@
 local P=require(game.ReplicatedStorage:WaitForChild("MutantFactoryShared"):WaitForChild("Progression"))
 local Run=game:GetService("RunService")
 local map=workspace:WaitForChild("MutantFactoryMap")
+-- Server collisions and lift remain usable while clients assemble the visible kit.
+local tween=game:GetService("TweenService")
+map.DescendantAdded:Connect(function(floor)
+    if not floor:IsA("Model") or (floor.Name~="ObservationDeck" and floor.Name~="SkyGarden") then return end
+    task.defer(function()
+        local at=floor:GetAttribute("BuildAt")
+        if not at or workspace:GetServerTimeNow()-at>3 then return end
+        local parts={}
+        for _,o in floor:GetDescendants() do
+            if o:IsA("BasePart") and o.Name~="Deck" and o.Name~="Nursery" and not o:FindFirstChild("Interact") then
+                table.insert(parts,o)
+            end
+        end
+        table.sort(parts,function(a,b)
+            local left=a:GetAttribute("BuildIndex") or (100+a.Position.Y)
+            local right=b:GetAttribute("BuildIndex") or (100+b.Position.Y)
+            return left<right
+        end)
+        for i,o in parts do
+            local cf=o.CFrame
+            local step=if i<=15 then i*.06 else .9+2*(i-15)/math.max(1,#parts-15)
+            local delay=math.max(0,at+step-workspace:GetServerTimeNow())
+            o.LocalTransparencyModifier=1
+            if not o.CanCollide then o.CFrame=cf+Vector3.new(0,3,0) end
+            tween:Create(o,TweenInfo.new(.42,Enum.EasingStyle.Quad,Enum.EasingDirection.Out,0,false,delay),{LocalTransparencyModifier=0,CFrame=cf}):Play()
+        end
+    end)
+end)
 local stand=map:WaitForChild("Brote")
 local poses,plants={},{}
 local function register(o)

@@ -145,6 +145,14 @@ function Codec.encode(p,uid)
     copy.refreshAt=table.clone(timers)
     copy.loft=p.loft==true
     if copy.loft and p.contractsDone<6 then return nil end
+    local order=p.tankOrder or {1,2,3,4,5,6,7,8,9,10,11,12,13}
+    if not array(order,13,13) then return nil end
+    local used={}
+    for i,key in order do
+        if not int(key,1,13) or used[key] or (not copy.loft and i>5 and i~=key) then return nil end
+        used[key]=true
+    end
+    copy.tankOrder=table.clone(order)
     copy.archive={}
     if p.archive~=nil then
         if type(p.archive)~="table" then return nil end
