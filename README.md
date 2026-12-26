@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.16.0)
+## Prueba rápida: prototipo (base de versionado 0.17.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -144,3 +144,11 @@ Elige alimento con los números de la barra y pulsa Lanzar. En Tienda puedes cam
 Pruebas 62 y 63 cubren traslados, intercambio, migración y rechazo de posiciones duplicadas. Para validar visitas, usa dos jugadores y comprueba que el visitante solo puede reorganizar su propia parcela.
 
 Con los menús cerrados, F abre la tienda y T abre los portales. La tienda muestra una ilustración por tema y ofrece una vista 3D giratoria.
+
+## Rendimiento y galería v0.17.0
+
+Ajustes aparece junto al saldo. Auto empieza en Media y mide los FPS en ventanas de tres segundos. Baja un nivel tras dos ventanas por debajo de 32 FPS y sube tras tres por encima de 52 FPS. Los niveles afectan las sombras, nubes, efectos y distancia de detalle del cliente. Se conserva la calidad general que el usuario eligió en Roblox. Desactivar partículas oculta la lluvia, los efectos de eventos y las chispas de rareza sin modificar la economía.
+
+El tutorial se ofrece en perfiles nuevos y se puede repetir desde Ajustes. Las cápsulas de la galería se llenan automáticamente con la última versión de cada forma registrada en el álbum. Tras seis contratos, usa el ascensor en la esquina de tu parcela. Las copias de exhibición no generan ingresos adicionales.
+
+La banda recorre 432 studs en 72 segundos. Probar de pie y con un objeto libre sobre un carril. Los elementos de decoración pequeña y las ofertas visuales no bloquean al jugador. Las pruebas 64 y 65 verifican preferencias, migración y velocidad de las superficies.

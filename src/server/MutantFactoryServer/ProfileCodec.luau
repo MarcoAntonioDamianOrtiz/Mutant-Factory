@@ -137,6 +137,12 @@ function Codec.encode(p,uid)
             copy.skins[i]=v
         end
     end
+    copy.quality=if p.quality==nil then 0 else p.quality
+    if not int(copy.quality,0,3) then return nil end
+    for key,default in {particles=true,taught=p.discovered,collected=false} do
+        copy[key]=if p[key]==nil then default else p[key]
+        if type(copy[key])~="boolean" then return nil end
+    end
     copy.skin=if p.skin==nil then 0 else p.skin
     if not int(copy.skin,0,3) or (copy.skin>0 and not copy.skins[copy.skin]) then return nil end
     copy.eventSlot=if p.eventSlot==nil then -1 else p.eventSlot

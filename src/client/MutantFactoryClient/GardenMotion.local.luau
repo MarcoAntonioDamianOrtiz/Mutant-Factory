@@ -24,6 +24,53 @@ rain.LightEmission=.8;rain.Parent=cloud
 -- A single prompt must follow the nearest bed or workstation, even when
 -- the camera is pointing past the fruit at the collector.
 local player=game:GetService("Players").LocalPlayer
+-- Per-client budget. Sustained slow frames reduce effects before lowering range.
+local light=game:GetService("Lighting")
+local bloom=light:FindFirstChildOfClass("BloomEffect")
+local rays=light:FindFirstChildOfClass("SunRaysEffect")
+local clouds=workspace.Terrain:FindFirstChildOfClass("Clouds")
+local automatic,frames,window,stable=2,0,0,0
+local function particles(obj)
+    if obj:IsA("ParticleEmitter") and obj.Name=="Rarity" then
+        obj.Enabled=player:GetAttribute("MFParticles")~=false
+        if not obj.Enabled then obj:Clear() end
+    end
+end
+map.DescendantAdded:Connect(particles)
+local function budget()
+    local mode=player:GetAttribute("MFMode") or 0
+    local tier=if mode==0 then automatic else mode
+    player:SetAttribute("MFQuality",tier)
+    light.GlobalShadows=tier>1
+    if bloom then bloom.Enabled=tier>1;bloom.Intensity=if tier==3 then .34 else .15;bloom.Threshold=1.45 end
+    if rays then rays.Enabled=tier==3 end
+    if clouds then clouds.Enabled=tier>1 end
+    for _,o in map.SporeValley:GetChildren() do
+        if o.Name=="Pod" or o.Name=="Route" then o.LocalTransparencyModifier=if tier==1 then 1 else 0 end
+        if o:IsA("BasePart") then o.CastShadow=tier==3 or o.Name=="Basalt" end
+    end
+end
+player:GetAttributeChangedSignal("MFMode"):Connect(budget)
+player:GetAttributeChangedSignal("MFParticles"):Connect(function()
+    for _,o in map:GetDescendants() do particles(o) end
+end)
+budget()
+Run.PreRender:Connect(function(dt)
+    if dt>.5 then return end
+    frames+=1;window+=dt
+    if window<3 then return end
+    local fps=frames/window
+    frames=0;window=0
+    player:SetAttribute("MFFps",math.floor(fps+.5))
+    if fps<32 then stable=math.min(stable,0)-1
+    elseif fps>52 then stable=math.max(stable,0)+1
+    else stable=0 end
+    if stable<=-2 or stable>=3 then
+        local nextTier=math.clamp(automatic+math.sign(stable),1,3)
+        stable=0
+        if automatic~=nextTier then automatic=nextTier;budget() end
+    end
+end)
 local function nearestStation()
     local lab=map:FindFirstChild("Lab"..tostring(player:GetAttribute("MFPlot")))
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -50,7 +97,7 @@ end
 local effects={}
 local current=0
 local function animateEvent(now,cam)
-    local id=map:GetAttribute("Event") or 0
+    local id=if player:GetAttribute("MFParticles")==false then 0 else map:GetAttribute("Event") or 0
     if id~=current then
         for _,obj in effects do obj:Destroy() end
         table.clear(effects)
@@ -92,7 +139,12 @@ Run.Heartbeat:Connect(function(dt)
     nearestStation()
     local now=workspace:GetServerTimeNow()
     animateEvent(now,cam)
-    rain.Enabled=P.rain(math.floor(now))
+    local tier=player:GetAttribute("MFQuality") or 2
+    local show=player:GetAttribute("MFParticles")~=false
+    local rate=if tier==1 then 28 elseif tier==2 then 70 else 110
+    if rain.Rate~=rate then rain.Rate=rate end
+    if not show and rain.Enabled then rain:Clear() end
+    rain.Enabled=show and P.rain(math.floor(now))
     if rain.Enabled then cloud.Position=cam.CFrame.Position+Vector3.new(0,21,0) end
     if (cam.CFrame.Position-Vector3.new(-45,4,0)).Magnitude<85 then
         for obj,cf in poses do
@@ -103,7 +155,7 @@ Run.Heartbeat:Connect(function(dt)
     end
     for model,record in plants do
         local bed=model.Parent and model.Parent:FindFirstChild(model:GetAttribute("Crop"))
-        if bed then
+        if bed and (bed.Position-cam.CFrame.Position).Magnitude<(if tier==1 then 65 else 125) then
             local left=(bed:GetAttribute("ReadyAt") or 0)-now
             local progress=math.clamp(1-left/(P.crops[bed.Name].seconds or P.growTime),.14,1)
             if progress~=record.progress then

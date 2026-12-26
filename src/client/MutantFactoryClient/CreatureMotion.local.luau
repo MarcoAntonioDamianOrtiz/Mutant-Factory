@@ -11,13 +11,14 @@ CollectionService:GetInstanceAddedSignal("MFAnimatedCreature"):Connect(track)
 CollectionService:GetInstanceRemovedSignal("MFAnimatedCreature"):Connect(function(model) tracked[model]=nil end)
 local elapsed=0
 RunService.Heartbeat:Connect(function(dt)
-    elapsed+=dt;if elapsed<1/30 then return end;elapsed=0
+    local tier=game.Players.LocalPlayer:GetAttribute("MFQuality") or 2
+    elapsed+=dt;if elapsed<1/(if tier==1 then 18 elseif tier==2 then 30 else 60) then return end;elapsed=0
     local camera=workspace.CurrentCamera;if not camera then return end
     local now=workspace:GetServerTimeNow()
     for model,record in tracked do
         if not model:IsDescendantOf(workspace) then tracked[model]=nil;continue end
         local root=model.PrimaryPart
-        if root and (camera.CFrame.Position-root.Position).Magnitude<90 then
+        if root and (camera.CFrame.Position-root.Position).Magnitude<(if tier==1 then 50 elseif tier==2 then 90 else 130) then
             local t=now+record.phase
             local form=model:GetAttribute("Form")
             local wave=math.sin(t*math.pi/2)

@@ -1095,6 +1095,127 @@ local function resizeHUD()
 end
 if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resizeHUD) end
 resizeHUD()
+local function setupAssistance()
+    local pos=UDim2.fromScale
+    local modes={"Auto","Baja","Media","Alta"}
+    local first,guiding=true,false
+    local function finish()
+        guiding=false
+        action:FireServer("tutorialDone")
+        close()
+    end
+    local function tutorial()
+        openPanel("tutorial","Brote  /  Primer turno")
+        local page=1
+        local pages={
+            {"Archivo","Ensambla tu primer mutante","Ya tienes cuatro piezas. Sigue las flechas hasta Ensamblaje, abre la mesa y confirma. El primer montaje es gratis."},
+            {"coins","Cobra la producción","Tu mutante genera Mutacoins cada segundo. Ve a Cobrar para pasar lo acumulado a tu saldo."},
+            {"chile","Descubre Inferno","Elige Chile, apunta con la cruz y pulsa Lanzar. Repite con otro Chile y después con Baya. Si te falta comida, cosecha en tu parcela."},
+            {"Tienda","Haz crecer tu fábrica","Compra piezas en la banda, protégelas en el almacén y cambia las de menor producción. Completa seis contratos para abrir la galería superior."},
+        }
+        local art=frame(body,"Art",pos(.035,.08),pos(.26,.54),colors.bg)
+        local heading=scaled(label(body,"Heading","",pos(.33,.08),pos(.64,.17),22,colors.lime,true),10,23)
+        local copy=scaled(label(body,"Text","",pos(.33,.28),pos(.63,.36),19,colors.white,true),9,19)
+        local nextButton
+        local function show()
+            local data=pages[page]
+            local old=art:FindFirstChild("Icon");if old then old:Destroy() end
+            emblem(art,data[1],pos(.5,.5),pos(.8,.85))
+            heading.Text=data[2];copy.Text=data[3]
+            nextButton.Text=if page==#pages then "SEGUIR FLECHAS" else "SIGUIENTE   "..page.." / 4"
+        end
+        nextButton=scaled(button(body,"Next","",pos(.39,.76),pos(.58,.2),colors.lime,function()
+            if page==#pages then guiding=true;close() else page+=1;show() end
+        end),9,18)
+        scaled(button(body,"Skip","Omitir",pos(.03,.76),pos(.31,.2),colors.muted,finish),9,16)
+        show()
+    end
+    local function refreshSettings()
+        if mode~="settings" or not state then return end
+        local fps=player:GetAttribute("MFFps")
+        body.Performance.Text="Calidad aplicada: "..modes[(player:GetAttribute("MFQuality") or 2)+1].."   /   "..(if fps then fps.." FPS" else "Midiendo…")
+        for i,name in modes do
+            local b=body["Mode"..i]
+            b.BackgroundColor3=if state.quality==i-1 then colors.lime else colors.muted
+            b.Text=if state.quality==i-1 then "✓ "..name else name
+        end
+        body.Particles.Text=if state.particles then "Partículas activadas" else "Partículas desactivadas"
+        body.Particles.BackgroundColor3=if state.particles then colors.teal else colors.muted
+    end
+    local function settings()
+        if not state then return end
+        openPanel("settings","Ajustes gráficos")
+        centered(scaled(label(body,"Performance","",pos(.02,.015),pos(.96,.12),18,colors.lime,true),9,18))
+        for i,name in modes do
+            scaled(button(body,"Mode"..i,name,pos(.015+(i-1)*.247,.17),pos(.23,.17),colors.muted,function()
+                action:FireServer("preferences",i-1,state.particles)
+            end),9,18)
+        end
+        centered(scaled(label(body,"Hint","Auto adapta sombras, nubes, animación y distancia de detalle según los FPS. Las partículas no cambian los premios.",pos(.05,.38),pos(.9,.19),16,colors.white,true),8,16))
+        scaled(button(body,"Particles","",pos(.02,.605),pos(.96,.16),colors.teal,function()
+            action:FireServer("preferences",state.quality,not state.particles)
+        end),9,17)
+        scaled(button(body,"Replay","Ver tutorial",pos(.02,.81),pos(.46,.16),colors.orange,tutorial),9,16)
+        scaled(button(body,"End",if guiding then "Terminar guía" else "Volver",pos(.52,.81),pos(.46,.16),colors.muted,function()
+            if guiding then finish() else close() end
+        end),9,16)
+        refreshSettings()
+    end
+    hud.Brand.Size=UDim2.new(1,-97,0,18);scaled(hud.Brand,7,15)
+    scaled(button(hud,"Settings","Ajustes",UDim2.new(1,-82,0,3),UDim2.fromOffset(76,22),colors.teal,settings),9,13)
+    local arrows={}
+    for i=1,6 do
+        local part=Instance.new("Part");part.Name="Guide";part.Material=Enum.Material.Neon
+        part.Anchored=true;part.CanCollide=false;part.CanTouch=false;part.CanQuery=false;part.CastShadow=false
+        part.Color=colors.lime;part.Size=Vector3.new(.32,.13,1.45)
+        arrows[i]=part
+    end
+    local elapsed=0
+    RunService.Heartbeat:Connect(function(dt)
+        elapsed+=dt;if elapsed<.065 then return end;elapsed=0
+        for _,part in arrows do part.Transparency=1 end
+        if not guiding or panel.Visible or not state then return end
+        local map=workspace:FindFirstChild("MutantFactoryMap")
+        local lab=map and map:FindFirstChild("Lab"..state.plot)
+        local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        if not lab or not root then return end
+        local target,text
+        if not state.hasCreature then target="Assembly";text="1/3 · Ensambla gratis las cuatro piezas."
+        elseif not state.collected then target="Collect";text="2/3 · Cobra las Mutacoins acumuladas."
+        elseif not state.discovered then
+            local crop=if state.recipe==2 then "baya" else "chile"
+            if state.foods[crop]==0 then target=crop;text="3/3 · Cosecha "..crop.." en tu huerto."
+            else target="Machine";text="3/3 · Apunta y lanza "..crop.." al mutante." end
+        else
+            guiding=false;action:FireServer("tutorialDone");message("¡Listo! Compra piezas y llévalas al almacén.");return
+        end
+        if objective.Visible then goal.Text=text else income.Text=text end
+        local obj=lab:FindFirstChild(target);if not obj then return end
+        local delta=(obj.Position-root.Position)*Vector3.new(1,0,1)
+        if delta.Magnitude<2 or math.abs(root.Position.Y-obj.Position.Y)>8 then return end
+        local origin=Vector3.new(root.Position.X,1.46,root.Position.Z)
+        local cf=CFrame.lookAt(origin,origin+delta)
+        for i,part in arrows do
+            local j=math.ceil(i/2)
+            local sign=if i%2==0 then 1 else -1
+            local distance=1+j*2.4
+            if distance<delta.Magnitude-1 then
+                part.CFrame=cf*CFrame.new(sign*.43,0,-distance)*CFrame.Angles(0,sign*.77,0)
+                part.Transparency=.18+.17*math.sin(time()*6-j*1.6);part.Parent=workspace
+            end
+        end
+    end)
+    return function(s)
+        if player:GetAttribute("MFMode")~=s.quality then player:SetAttribute("MFMode",s.quality) end
+        if player:GetAttribute("MFParticles")~=s.particles then player:SetAttribute("MFParticles",s.particles) end
+        if first then
+            first=false
+            if not s.taught and not panel.Visible then guiding=true;tutorial() end
+        end
+        refreshSettings()
+    end
+end
+local updateAssistance=setupAssistance()
 local function refresh(s)
     state=s;hud.Brand.Text=if Themes.bonus(s)>0 then "MUTANT FACTORY   +"..Themes.bonus(s).."%" else "MUTANT FACTORY";coins.Text=formatNumber(s.coins).." M";income.Text=s.rate.." M/s  |  "..formatNumber(s.bank).." M acumulados";inventory.Text="LAB "..s.plot.."  |  Piezas "..#s.units.."/"..s.capacity.."  |  Carga "..s.pending
     if s.pending>0 then goal.Text="Lleva tu carga al ALMACÉN de tu laboratorio." elseif not s.hasCreature then goal.Text="Ve a ENSAMBLAJE en tu laboratorio. El primer mutante es gratis." elseif not s.discovered then goal.Text="Apunta al mutante: Chile, Chile, Baya. Cosecha en el huerto." elseif s.contract>0 then goal.Text="Contrato: "..(s.contract-1).."/3 aciertos de practica." elseif s.contractsDone==0 then goal.Text="Inferno descubierta. Acepta el CONTRATO de tu laboratorio." elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
@@ -1119,7 +1240,7 @@ local function refresh(s)
     local aura=Progress.strains[s.aura]
     if aura then foodStatus.Text=aura.name.." · "..foodStatus.Text end
     if s.rain then foodStatus.Text="Lluvia +10% · "..foodStatus.Text end
-    if chosenFood=="practice" and s.contract==0 then selectFood("practice") end;redrawCatalog();refreshThemes();refreshExtras();drawEvent()
+    if chosenFood=="practice" and s.contract==0 then selectFood("practice") end;redrawCatalog();refreshThemes();refreshExtras();drawEvent();updateAssistance(s)
 end
 update.OnClientEvent:Connect(function(kind,data)
     if kind=="shopGarden" then openGarden() elseif kind=="worldTop" then renderGlobal(data) elseif kind=="state" then refresh(data) elseif kind=="market" then marketData=data;redrawCatalog();redrawReactor();drawEvent();if data.reactor then local b=navDock:FindFirstChild("NavReactor");if b then b.Glyph.Text=if data.reactor.boost>1 then "x"..data.reactor.boost else "" end end elseif kind=="message" then message(data) elseif kind=="openAssembly" then openAssembly() elseif kind=="openReactor" then openReactor() end

@@ -442,11 +442,13 @@ return function()
         end
         anchor:Destroy()
     end)
-    test("47 scenic props do not interfere with movement or targeting",function()
+    test("47 terrain blocks walkers while small decorative lights stay passable",function()
         local scene=workspace.MutantFactoryMap.SporeValley
         assert(scene.Basalt and scene.Beacon and scene.Crown)
         for _,p in scene:GetChildren() do
-            assert(p.Anchored and not p.CanQuery and not p.CanCollide and not p.CanTouch)
+            assert(p.Anchored and not p.CanTouch)
+            if table.find({"Basalt","Peak","Bark","Geode","LampPost","Moss"},p.Name) then assert(p.CanQuery and p.CanCollide) end
+            if p.Name=="Pod" or p.Name=="Beacon" then assert(not p.CanQuery and not p.CanCollide) end
         end
     end)
     test("48 shared facade previews replace geometry and preserve doors",function()
@@ -517,13 +519,15 @@ return function()
             assert(model:GetAttribute("Form")==id and model.Slot2.Wing and not model.Slot2.Wing.CanQuery)
             model:Destroy()
         end
-        for i=1,8 do
-            local n=0
-            for _,item in workspace.MutantFactoryMap["Lab"..i]:GetChildren() do
-                if item.Name=="SpecimenGlass" then n+=1;assert(not item.CanQuery) end
-            end
-            assert(n==5)
+        local G=module(script.Parent,"Gallery")
+        local lab={model=Instance.new("Model")}
+        G.build(lab,1,Vector3.zero)
+        assert(#lab.capsules==5)
+        for i,cap in lab.capsules do
+            assert(cap.center.Y>12 and cap.rim.Parent==lab.deck)
+            if i>1 then assert((cap.center-lab.capsules[i-1].center).Magnitude>6) end
         end
+        lab.deck:Destroy();lab.model:Destroy()
     end)
     test("54 garden purchases, locked crops and permanent colors",function()
         local S,p=starter();p.coins=2000
@@ -614,6 +618,29 @@ return function()
         local q=assert(codec.decode(p,114,0));assert(q.bays[3]==3 and q.finishes[1]==0)
         q.finishes[3]=4;assert(not codec.decode(q,114,0))
         q.finishes[3]=2;q.bays[4]=3;assert(not codec.decode(q,114,0))
+    end)
+    test("64 preferences and tutorial survive profile migration",function()
+        local codec=module(script.Parent,"ProfileCodec")
+        local S=state();local p=S.new(114,0)
+        p.quality=nil;p.particles=nil;p.taught=nil;p.collected=nil
+        local q=assert(codec.decode(p,114,0));assert(q.quality==0 and q.particles and not q.taught)
+        q.quality=3;q.particles=false;q.taught=true;q.bank=25
+        S.collect(q,0)
+        local r=assert(codec.decode(q,114,0));assert(r.collected and r.taught and not r.particles and r.quality==3)
+        r.quality=4;assert(not codec.decode(r,114,0))
+        r.quality=1;r.particles=1;assert(not codec.decode(r,114,0))
+    end)
+    test("65 conveyor has synchronized contact surfaces",function()
+        local map=workspace.MutantFactoryMap
+        local config=catalog().config
+        local count=0
+        for _,part in map:GetChildren() do
+            if part.Name=="Lane" or part.Name=="Conveyor" then
+                count+=1;assert(part.CanCollide and part.Anchored)
+                assert(math.abs(part.AssemblyLinearVelocity.Z*config.exposure-2*config.beltEnd)<.01)
+            end
+        end
+        assert(count==8)
     end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end

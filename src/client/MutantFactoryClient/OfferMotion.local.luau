@@ -4,6 +4,8 @@
 local CollectionService=game:GetService("CollectionService")
 local RunService=game:GetService("RunService")
 local V=require(game:GetService("ReplicatedStorage"):WaitForChild("MutantFactoryShared"):WaitForChild("CreatureVisual"))
+local config=require(game.ReplicatedStorage.MutantFactoryShared.Catalog).config
+local player=game.Players.LocalPlayer
 local offers={}
 local function track(root) if root:IsA("BasePart") and not offers[root] then offers[root]={} end end
 for _,root in CollectionService:GetTagged("MFMovingOffer") do track(root) end
@@ -12,13 +14,17 @@ CollectionService:GetInstanceRemovedSignal("MFMovingOffer"):Connect(function(roo
     local record=offers[root];if record and record.model then record.model:Destroy() end;offers[root]=nil
 end)
 local elapsed=0
-RunService.Heartbeat:Connect(function(dt)
-    elapsed+=dt;if elapsed<1/24 then return end;elapsed=0
+RunService.PreRender:Connect(function(dt)
+    local tier=player:GetAttribute("MFQuality") or 2
+    elapsed+=dt;if tier==1 and elapsed<1/32 then return end;elapsed=0
+    local now=workspace:GetServerTimeNow()
     local camera=workspace.CurrentCamera;if not camera then return end
     for root,record in offers do
         if not root:IsDescendantOf(workspace) then if record.model then record.model:Destroy() end;offers[root]=nil;continue end
         local distance=(camera.CFrame.Position-root.Position).Magnitude
-        if distance<130 then
+        if distance<(if tier==1 then 72 elseif tier==2 then 115 else 165) then
+            if record.model and distance>55 and now<(record.nextUpdate or 0) then continue end
+            record.nextUpdate=now+1/15
             if not record.model then
                 local index=root:GetAttribute("PartIndex")
                 if not index then continue end
@@ -39,7 +45,14 @@ RunService.Heartbeat:Connect(function(dt)
                 end
                 record.offset=root.CFrame:ToObjectSpace(record.model:GetPivot())
             end
-            record.model:PivotTo(root.CFrame*record.offset)
+            local start=root:GetAttribute("Departure")
+            if start then
+                local alpha=math.clamp((now-start)/config.exposure,0,1)
+                local z=config.beltEnd*(2*alpha-1)
+                record.model:PivotTo(CFrame.new(root.Position.X,root.Position.Y,z)*record.offset)
+            else
+                record.model:PivotTo(root.CFrame*record.offset)
+            end
         elseif record.model then record.model:Destroy();record.model=nil;record.offset=nil end
     end
 end)

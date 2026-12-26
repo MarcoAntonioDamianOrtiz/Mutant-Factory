@@ -54,7 +54,7 @@ end)
 for _,g in map:GetDescendants() do track(g) end
 local elapsed=0
 Run.RenderStepped:Connect(function(dt)
-    elapsed+=dt;if elapsed<1/30 then return end;elapsed=0
+    elapsed+=dt;if elapsed<1/(if player:GetAttribute("MFQuality")==1 then 15 else 30) then return end;elapsed=0
     local cam=workspace.CurrentCamera;if not cam then return end
     local w,h=hud.AbsoluteSize.X,hud.AbsoluteSize.Y
     local portrait=w<h

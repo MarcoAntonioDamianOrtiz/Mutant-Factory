@@ -79,7 +79,7 @@ local function state(player)
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
     for id in Progress.missions do S.mission(p,id,os.time(),false) end
-    return {finishes=p.finishes,skins=p.skins,skin=p.skin,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function publish(player)
     local data=state(player);if data then
@@ -103,6 +103,7 @@ local function exhibit(lab,album)
         if capsule.entry==entry then continue end
         capsule.entry=entry
         if capsule.model then capsule.model:Destroy();capsule.model=nil end
+        capsule.rim.Material=if entry then Enum.Material.Neon else Enum.Material.Metal
         capsule.rim.Color=if entry then Progress.forms[id].color else Color3.fromRGB(84,112,132)
         if not entry then continue end
         local mini=Visual.build(entry.parts,id,Vector3.zero,entry.level)
@@ -115,15 +116,15 @@ local function exhibit(lab,album)
         mini:ScaleTo(3.65/math.max(bounds.X,bounds.Y,bounds.Z))
         local center=mini:GetBoundingBox()
         mini:PivotTo(CFrame.new(capsule.center)*CFrame.Angles(0,capsule.side*math.pi/2,0)*center:ToObjectSpace(mini:GetPivot()))
-        mini.Parent=lab.model;capsule.model=mini
+        mini.Parent=lab.deck;capsule.model=mini
     end
 end
 local function updateCreature(player,reveal)
     local p=active[player];local plot=plots:get(player.UserId);if not p or not plot then return end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
+    exhibit(world.labs[plot],p.album)
     if not p.creature then return end
     local parts={};for i,id in p.creature.units do parts[i]=S.unit(p,id).part end
-    exhibit(world.labs[plot],p.album)
     local entry=p.album[p.creature.mutation]
     local model=Visual.build(parts,p.creature.mutation,world.labs[plot].creaturePosition,entry and entry.level)
     local tier=1
@@ -310,6 +311,7 @@ local function spawnOffer(offer)
     local d=offer.part;local tint=Catalog.tiers[d.tier].color;local pos=Vector3.new((lane-4)*4.7,3.65,-Catalog.config.beltEnd)
     local part=W.part(world.offers,"Offer"..offer.id,pos,Vector3.new(2.6,2.6,2.6),tint);part.CanCollide=false;part.CanTouch=false;part.CanQuery=false;part.Transparency=1;part.CastShadow=false
     part:SetAttribute("OfferId",offer.id);part:SetAttribute("PartIndex",d.index)
+    part:SetAttribute("Departure",workspace:GetServerTimeNow())
     CollectionService:AddTag(part,"MFMovingOffer")
     local title,detail=W.label(part,"#"..d.index.." "..d.name,Catalog.tiers[d.tier].name.." | "..d.price.." M | +"..d.rate.."/s",tint)
     title.Parent.Parent.StudsOffsetWorldSpace=Vector3.new(0,3.65,0)
@@ -332,6 +334,12 @@ end
 action.OnServerEvent:Connect(function(player,kind,a,b)
     local p=active[player];if not p or type(kind)~="string" or #kind>24 or not allow(player,"remote",.15) then return end
     local index=plots:get(player.UserId);local lab=index and world.labs[index];if not lab then return end
+    if kind=="preferences" then
+        if type(a)~="number" or a%1~=0 or a<0 or a>3 or type(b)~="boolean" then return end
+        p.quality=a;p.particles=b;publish(player);return
+    elseif kind=="tutorialDone" then
+        p.taught=true;publish(player);return
+    end
     if kind=="relocate" then
         if not store:valid(player.UserId) or not allow(player,"relocate",.35) then return end
         local root=rootOf(player)
@@ -470,7 +478,10 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
                 if prize>0 then message=message.."  |  Semanal +"..prize.." M" end
             end
             if not discovered and p.discovered then reactor:award("discovery") end
-            if p.contractsDone>completed then reactor:award("contract") end
+            if p.contractsDone>completed then
+                reactor:award("contract")
+                if p.contractsDone==Gallery.required then message="¡Galería abierta! Busca el ascensor de tu parcela." end
+            end
             if completedRecipe or p.creature.mutation~=prior or p.aura~=priorAura then updateCreature(player,completedRecipe) end
             creatures[player]:SetAttribute("FedAt",workspace:GetServerTimeNow())
             if a~="practice" then message=eventMessage(p,if completedRecipe then "finish" else "hit",message) end

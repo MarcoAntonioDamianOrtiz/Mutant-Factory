@@ -63,8 +63,23 @@ function W.build()
     end
     part("Foundation",Vector3.new(0,.15,0),Vector3.new(184,.3,464),Color3.fromRGB(126,165,167),Enum.Material.Concrete)
     part("Avenue",Vector3.new(0,.36,0),Vector3.new(44,.2,448),metal)
+    local lighting=game:GetService("Lighting")
+    local sky=lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky",lighting)
+    sky.CelestialBodiesShown=true;sky.SunAngularSize=14;sky.StarCount=2200
+    local air=lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere",lighting)
+    air.Density=.24;air.Haze=1.1;air.Color=Color3.fromRGB(198,230,255);air.Decay=Color3.fromRGB(121,163,213)
+    local clouds=workspace.Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds",workspace.Terrain)
+    clouds.Cover=.4;clouds.Density=.52;clouds.Color=Color3.fromRGB(253,250,243)
+    lighting.ClockTime=15.4
+    local speed=Vector3.zAxis*(2*config.beltEnd/config.exposure)
     local belt=part("Conveyor",Vector3.new(0,.75,0),Vector3.new(35,.7,440),dark)
     for i=1,7 do local x=(i-4)*4.7;part("Lane",Vector3.new(x,1.12,0),Vector3.new(4.15,.12,440),i%2==0 and Color3.fromRGB(72,97,109) or Color3.fromRGB(52,76,89)) end
+    for _,obj in root:GetChildren() do
+        if obj==belt or obj.Name=="Lane" then
+            obj.CustomPhysicalProperties=PhysicalProperties.new(1,.9,0,100,1)
+            obj.AssemblyLinearVelocity=speed
+        end
+    end
     for _,x in {-18.2,18.2} do part("BeltEdge",Vector3.new(x,.95,0),Vector3.new(.65,1.1,440),orange) end
     -- Industrial toy track: inset bands, guide lights and end-cap rollers.
     for _,x in {-17.6,17.6} do
@@ -158,7 +173,8 @@ function W.build()
                 trim("BackWall",19,y,z0,Vector3.new(1.2,5,5),dark,Enum.Material.Metal,true)
                 trim("Trim",19,y+.12,z0,Vector3.new(.28,5.12,5.12),teal,neon,true)
             end
-            trim("Glass",19,5,z0,Vector3.new(6.2,4.4,4.4),teal,Enum.Material.Glass,true).Transparency=.58
+            local tank=trim("Glass",19,5,z0,Vector3.new(6.2,4.4,4.4),teal,Enum.Material.Glass,true)
+            tank.Transparency=.58;tank.CanQuery=true;tank.CanCollide=true
             trim("Trim",19,5,z0,Vector3.new(5.9,1.5,1.5),teal,neon,true)
             for k=0,3 do
                 trim("Spore",17.65,3+k*1.24,z0+math.sin(k*4),Vector3.one*(.4+.13*k),lime,neon).Shape=Enum.PartType.Ball
@@ -239,17 +255,6 @@ function W.build()
         W.layout(lab,{1,4,3,6})
         local avatar=Instance.new("ImageLabel");avatar.Name="Portrait";avatar.Size=UDim2.fromOffset(42,42);avatar.Position=UDim2.new(.5,-21,0,-44);avatar.BackgroundTransparency=1;avatar.Parent=sign.Sign.Frame
         lab.avatar=avatar
-        lab.capsules={}
-        for j=1,5 do
-            local dz=({-15,0,15,-5,5})[j]
-            local column=if j<=3 then 19 else 14.9
-            local tube=trim("SpecimenGlass",column,4,dz,Vector3.new(4.7,5.1,5.1),pale,Enum.Material.Glass,true)
-            tube.Transparency=.82
-            trim("Pedestal",column,1.38,dz,Vector3.new(.86,5.6,5.6),dark,Enum.Material.Metal,true)
-            trim("Seal",column,6.45,dz,Vector3.new(.44,5.45,5.45),metal,Enum.Material.Metal,true)
-            local rim=trim("Indicator",column,1.85,dz,Vector3.new(.14,5.35,5.35),metal,neon,true)
-            lab.capsules[j]={rim=rim,center=tube.Position,side=side}
-        end
         lab.crops={}
         for k,food in {"chile","baya"} do
             local x=if k==1 then -7 else 4
@@ -344,7 +349,11 @@ function W.build()
     local v=Vector3.new
     local grass=rgb(75,167,119)
     local function scenery(name,pos,size,tint,mat,shape,rot)
-        return deco(valley,name,pos,size,tint,mat or Enum.Material.SmoothPlastic,shape,rot)
+        local p=deco(valley,name,pos,size,tint,mat or Enum.Material.SmoothPlastic,shape,rot)
+        if name=="Basalt" or name=="Moss" or name=="Peak" or name=="Summit" or name=="Bark" or name=="LampPost" or name=="Shrub" or name=="Crown" or name=="Garden" or name=="ServicePath" then
+            p.CanQuery=true;p.CanCollide=true
+        end
+        return p
     end
     local function bluff(x,z,width,h)
         local yaw=CFrame.Angles(0,rng:NextNumber(-.55,.55),0)
@@ -398,6 +407,18 @@ function W.build()
             scenery("ServicePath",v(side*54,.34,z),v(56,.14,21),metal,Enum.Material.Concrete)
             for _,d in {-1,1} do
                 scenery("Route",v(side*54,.43,z+d*9.8),v(56,.06,.35),orange)
+            end
+        end
+    end
+    -- Walkable grass continues to the cliffs behind the labs.
+    for _,side in {-1,1} do
+        part("ValleyFloor",v(side*116,-.3,0),v(48,1,470),grass,Enum.Material.Grass)
+        part("ValleyFloor",v(0,-.3,side*256),v(282,1,48),grass,Enum.Material.Grass)
+        for z=-195,195,30 do
+            for k=-1,1 do
+                local h=2.5+1.3*math.cos(z+k)
+                local crystal=scenery("Geode",v(side*(89+k*1.4),h/2,z+k),v(1.2,h,1.2),if k==0 then teal else rgb(158,137,248),Enum.Material.Neon,nil,CFrame.Angles(0,.8,k*.32))
+                crystal.CanQuery=true;crystal.CanCollide=true
             end
         end
     end

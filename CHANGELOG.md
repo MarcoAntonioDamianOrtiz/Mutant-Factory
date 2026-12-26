@@ -2,6 +2,14 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.17.0
+
+- Ajustes de calidad automática según los FPS, tres niveles manuales y control independiente de partículas. Las preferencias se guardan en el perfil.
+- Banda con movimiento continuo para jugadores y objetos sueltos. Las ofertas se dibujan según el reloj del servidor.
+- Galería de cinco cápsulas en la planta superior, disponible después de seis contratos. Cada forma conserva su última combinación completada.
+- Cielo con nubes, iluminación de tarde, geodas y colisiones en montañas, árboles y otros elementos sólidos.
+- Tutorial de Brote con flechas para ensamblar, cobrar y descubrir Inferno. Se puede omitir o repetir desde Ajustes.
+
 ## 0.16.0
 
 - Seis plataformas por laboratorio para reorganizar el almacén, la prensa de ensamblaje, la caja de cobro y los contratos. Se puede intercambiar dos máquinas o ocupar un espacio libre.

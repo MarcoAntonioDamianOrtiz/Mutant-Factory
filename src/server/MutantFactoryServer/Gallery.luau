@@ -1,5 +1,4 @@
 local Shared=game.ReplicatedStorage.MutantFactoryShared
-local Art=require(Shared.WorldArt)
 local Themes=require(Shared.LabThemes)
 local Tween=game:GetService("TweenService")
 local G={required=6}
@@ -31,15 +30,22 @@ function G.build(lab,side,center)
         part(deck,"Column",x,6,21,1,10,1,"wall",true)
     end
     lab.down=part(deck,"Return",-14,11.55,16,5,.3,5,"accent",true)
-    for j,x in {-4,6,16} do
-        local cf=CFrame.new(pos(x,11.4,18.8))
-        local key=if j==2 then "HelixBeacon" else "GenePod"
-        Art.place(deck,key,cf)
-        if j~=2 then
-            local tube=part(deck,"Glass",x,14.6,18.8,5.2,4,4,"floor")
-            tube.Shape=Enum.PartType.Cylinder;tube.CFrame*=CFrame.Angles(0,0,math.pi/2)
-            tube.Material=Enum.Material.Glass;tube.Transparency=.74
+    lab.capsules={}
+    for j=1,5 do
+        local x=-7+(j-1)*6.4
+        local function cylinder(name,y,height,width,role,solid)
+            local p=part(deck,name,x,y,19.25,height,width,width,role,solid)
+            p.Shape=Enum.PartType.Cylinder;p.CFrame*=CFrame.Angles(0,0,math.pi/2)
+            return p
         end
+        cylinder("Pedestal",11.9,1,5.2,"wall",true)
+        local glass=cylinder("SpecimenGlass",14.95,5.1,4.9,"floor",true)
+        glass.Material=Enum.Material.Glass;glass.Transparency=.82
+        cylinder("Seal",17.68,.36,5.2,"panel")
+        local rim=cylinder("Indicator",12.45,.14,5.25,"accent")
+        rim:SetAttribute("Finish",nil)
+        rim.Material=Enum.Material.Metal;rim.Color=Color3.fromRGB(66,88,118)
+        lab.capsules[j]={rim=rim,center=glass.Position,side=0}
     end
 end
 function G.theme(lab,id)
