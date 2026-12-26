@@ -85,7 +85,11 @@ Run.RenderStepped:Connect(function(dt)
         detail.Text=if f then f.Detail.Text else "Laboratorio"
         border.Color=tint;title.TextColor3=tint
         local key=if input==Enum.ProximityPromptInputType.Touch then "Tocar" elseif input==Enum.ProximityPromptInputType.Gamepad then "X" else "E"
-        action.Text="["..key.."]  "..p.ActionText
+        local left=math.ceil((obj:GetAttribute("ReadyAt") or 0)-workspace:GetServerTimeNow())
+        if obj.Name:match("^Berry%d$") then
+            detail.Text=if left>0 then "Madurando" else "Venta automática al cosechar"
+        end
+        action.Text=if left>0 then "Disponible en "..left.." s" else "["..key.."]  "..p.ActionText
     end
     for _,v in hud:GetChildren() do
         if v:IsA("GuiObject") and v.Visible then

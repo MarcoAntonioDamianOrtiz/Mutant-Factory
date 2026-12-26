@@ -151,7 +151,7 @@ function W.build()
         local deposit=lp("Deposit",-7,1.9,10,Vector3.new(5,1.9,5),orange);W.label(deposit,"ALMACÉN","Protege las compras",orange)
         local machine=lp("Machine",10,1.42,0,Vector3.new(8,1.1,8),dark)
         local collect=lp("Collect",10,1.9,-14,Vector3.new(4,2,4),lime);local _,balance=W.label(collect,"COBRAR","0 M acumulados",lime)
-        local contract=lp("Contract",10,1.9,14,Vector3.new(4,2,4),Color3.fromRGB(134,100,220));W.label(contract,"CONTRATO","Demuestra Inferno",Color3.fromRGB(210,185,255))
+        local contract=lp("Contract",10,1.9,14,Vector3.new(4,2,4),Color3.fromRGB(134,100,220));W.label(contract,"CONTRATOS","Ver encargos",Color3.fromRGB(210,185,255))
         -- Twin specimen tanks, gantries and inset approach stripes.
         local function trim(name,x,y,z0,size,color,mat,round)
             local obj=deco(f,name,center+Vector3.new(side*x,y,z0),size,color,mat,
@@ -242,13 +242,27 @@ function W.build()
                 extra("Bridge",0,5.43,0,5.75,.5,.83,dark)
                 extra("Laser",0,4.6,0,.24,1.2,.24,teal,true)
                 assemble.Sign.StudsOffsetWorldSpace=Vector3.new(0,5,0)
-            elseif station==collect or station==contract then
-                local tint=if station==collect then lime else Color3.fromRGB(185,145,255)
-                extra("Screen",0,3.85,0,3.1,1.92,.38,dark)
-                for j=-1,1 do
-                    if station==collect then extra("Graph",j*.72,3.85+j*.16,0,.42,1+j*.35,.41,tint,true)
-                    else extra("Task",0,3.85+j*.43,0,2-j*.35,.16,.41,tint,true) end
+            elseif station==contract then
+                extra("Pinboard",0,4,0,6,3.25,.32,dark)
+                extra("Canopy",0,5.7,0,6.3,.18,.65,Color3.fromRGB(178,109,255),true)
+                for j,tint in {teal,lime,orange} do
+                    local x=(j-2)*1.8
+                    extra("Brief",x,4,0,1.52,2.35,.42,tint)
+                    extra("Pin",x,5,0,.32,.32,.56,pale,true)
+                    for row=1,3 do extra("Ink",x,4.6-row*.4,0,1.23-row*.1,.12,.45,dark) end
                 end
+                station.Sign.StudsOffsetWorldSpace=Vector3.new(0,5,0)
+            elseif station==collect then
+                extra("Vault",0,3.85,0,4.4,2.1,.8,dark)
+                extra("Slot",0,3.5,0,3,.28,.86,lime,true)
+                for j=-1,1 do
+                    for k=0,2+j do
+                        local coin=extra("Coin",j*1.16,3.1+k*.21,1.3,.2,1,1,orange,k==2+j)
+                        coin.Shape=Enum.PartType.Cylinder;coin.CFrame*=CFrame.Angles(0,0,math.pi/2)
+                    end
+                end
+                extra("Beacon",0,5,0,4.6,.22,1.1,lime,true)
+                station.Sign.StudsOffsetWorldSpace=Vector3.new(0,4.6,0)
             end
         end
         labs[i]={model=f,floor=floor,sign=nameLabel,signDetail=detailLabel,assembly=assemble,deposit=deposit,machine=machine,collect=collect,contract=contract,balance=balance,spawn=center+Vector3.new(-side*11,4,0),creaturePosition=center+Vector3.new(side*10,2.38,0)}
@@ -281,6 +295,11 @@ function W.build()
                 plant:SetAttribute("Crop",food)
             end
             for _,j in {-1,1} do
+                trim("Irrigation",x+j*4.55,2,-19,Vector3.new(.36,.55,5.1),metal)
+                trim("Reservoir",x+j*4.55,2.55,-19,Vector3.new(.18,.22,4.7),teal,neon)
+                for n=-1,1 do
+                    trim("Pot",x+n*2.75,2,-19+j*.96,Vector3.new(2.4,.4,.2),dark)
+                end
                 trim("BedRim",x,1.95,-19+j*2.43,Vector3.new(9.2,.32,.28),tint,Enum.Material.Neon)
             end
             lab.crops[food]=bed

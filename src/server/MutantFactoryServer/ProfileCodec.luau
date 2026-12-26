@@ -137,6 +137,25 @@ function Codec.encode(p,uid)
             copy.skins[i]=v
         end
     end
+    copy.job=p.job or (if p.contract>0 then 1 else 0)
+    if not int(copy.job,0,3) or (copy.job==0)~=(p.contract==0) or (copy.job>0 and p.contract>P.jobs[copy.job].count) then return nil end
+    local timers=p.refreshAt or {0,0,0}
+    if not array(timers,3,3) then return nil end
+    for _,t in timers do if not int(t,0,MAX) then return nil end end
+    copy.refreshAt=table.clone(timers)
+    copy.loft=p.loft==true
+    if copy.loft and p.contractsDone<6 then return nil end
+    copy.archive={}
+    if p.archive~=nil then
+        if type(p.archive)~="table" then return nil end
+        for key,v in p.archive do
+            if not copy.loft or type(key)~="string" or not key:match("^[1-8]$") or type(v)~="table" or not copy.album[v.form] or not int(v.level,1,3) or not array(v.parts,4,4) then return nil end
+            for i,idx in v.parts do
+                if not int(idx,1,#C.parts) or not found[idx] or C.parts[idx].slotIndex~=i then return nil end
+            end
+            copy.archive[key]={form=v.form,level=v.level,parts=table.clone(v.parts)}
+        end
+    end
     copy.quality=if p.quality==nil then 0 else p.quality
     if not int(copy.quality,0,3) then return nil end
     for key,default in {particles=true,taught=p.discovered,collected=false} do

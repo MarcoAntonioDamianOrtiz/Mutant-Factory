@@ -136,9 +136,7 @@ end
 local function centered(t) t.TextXAlignment=Enum.TextXAlignment.Center;return t end
 local function stroke(o,c,w) local a=Instance.new("UIStroke");a.Color=c;a.Thickness=w or 1;a.Parent=o end
 local function found(index) return state~=nil and state.foundParts~=nil and state.foundParts[index]==true end
-local function cardView(card,index,unlocked,count)
-    for _,child in card:GetChildren() do if not child:IsA("UICorner") and not child:IsA("UIStroke") then child:Destroy() end end
-    local d=C.parts[index];local tier=C.tiers[d.tier];card.BackgroundColor3=if unlocked then bookColors.paper2 else Color3.fromRGB(188,174,147)
+local function partImage(card,index,unlocked)
     local preview=Instance.new("ViewportFrame");preview.Name="ObjectImage";preview.Position=UDim2.new(.025,0,.07,0);preview.Size=UDim2.new(.43,0,.86,0)
     preview.BackgroundColor3=if unlocked then Color3.fromRGB(45,48,56) else Color3.fromRGB(169,156,135);preview.BorderSizePixel=0;preview.Ambient=if unlocked then Color3.fromRGB(180,196,209) else Color3.new()
     preview.LightColor=if unlocked then Color3.new(1,1,1) else Color3.new();preview.LightDirection=Vector3.new(-1,-2,-1);preview.Parent=card;rounded(preview,6)
@@ -146,6 +144,12 @@ local function cardView(card,index,unlocked,count)
     local model=Visual.buildPart(index,Vector3.zero);model.Parent=preview
     local cf,extent=model:GetBoundingBox();local dist=math.max(extent.X,extent.Y,extent.Z)*2.6
     camera.CFrame=CFrame.lookAt(cf.Position+Vector3.new(.6,.3,-1).Unit*dist,cf.Position)
+    return preview,model
+end
+local function cardView(card,index,unlocked,count)
+    for _,child in card:GetChildren() do if not child:IsA("UICorner") and not child:IsA("UIStroke") then child:Destroy() end end
+    local d=C.parts[index];local tier=C.tiers[d.tier];card.BackgroundColor3=if unlocked then bookColors.paper2 else Color3.fromRGB(188,174,147)
+    local preview,model=partImage(card,index,unlocked)
     if not unlocked then
         for _,part in model:GetDescendants() do
             if part:IsA("BasePart") then part.Color=Color3.new();part.Material=Enum.Material.SmoothPlastic;part.Reflectance=0
@@ -674,9 +678,11 @@ local function refreshInventory()
     for i,u in state.units do
         local d=C.parts[u.part];local t=C.tiers[d.tier]
         local r=frame(inventoryList,"Unit"..i,UDim2.new(),UDim2.new(1,-7,0,49),colors.panel);r.LayoutOrder=i
+        local preview=partImage(r,u.part,true)
+        preview.Size=UDim2.fromScale(.135,.86)
         frame(r,"Rarity",UDim2.fromScale(0,0),UDim2.fromScale(.015,1),t.color)
-        scaled(label(r,"Part","#"..d.index.." "..d.name,UDim2.fromScale(.035,.05),UDim2.fromScale(.58,.48),15,t.color,true),10,16)
-        scaled(label(r,"Type",t.name.."  |  +"..d.rate.." M/s",UDim2.fromScale(.035,.55),UDim2.fromScale(.60,.42),11,colors.muted),8,12)
+        scaled(label(r,"Part","#"..d.index.." "..d.name,UDim2.fromScale(.18,.05),UDim2.fromScale(.46,.48),15,t.color,true),10,16)
+        scaled(label(r,"Type",t.name.."  |  +"..d.rate.." M/s",UDim2.fromScale(.18,.55),UDim2.fromScale(.46,.42),11,colors.muted),8,12)
         local status=if u.status=="pending" then "SIN DEPOSITAR" elseif u.status=="installed" then "INSTALADA" else "PROTEGIDA"
         centered(scaled(label(r,"Status",status,UDim2.fromScale(.65,.10),UDim2.fromScale(.33,.80),12,if u.status=="pending" then colors.orange else colors.lime,true),8,13))
     end
@@ -734,7 +740,7 @@ local function openAlbum(page)
     centered(scaled(label(body,"Tip",count.."/5  •  "..tip,pos(.56,.825),pos(.43,.17),14,colors.white,true),8,14))
 end
 openInventory=function()
-    openPanel("inventory","Archivo de piezas")
+    openPanel("inventory","Almacén · Piezas")
     inventoryHeader=scaled(label(body,"Summary","Cargando",UDim2.fromScale(.02,0),UDim2.fromScale(.62,.12),15,colors.teal,true),8,15)
     scaled(button(body,"Mutants","Mutantes  >",UDim2.fromScale(.66,0),UDim2.fromScale(.32,.125),colors.lime,openAlbum),8,15)
     inventoryList=scroller(body,UDim2.fromScale(.02,.13),UDim2.fromScale(.96,.85));refreshInventory()
@@ -946,7 +952,7 @@ for _,key in {"sol","luna"} do
     foodButtons[key]=button(foodBar,crop.name,"",UDim2.new(),UDim2.new(),crop.color,function() selectFood(key) end)
     foodButtons[key].Visible=false
 end
-foodButtons.practice=button(foodBar,"Practice","Practica",UDim2.new(.5,0,0,35),UDim2.new(.25,-6,0,40),colors.teal,function() if state and state.contract>0 then selectFood("practice") else message("Acepta un contrato Inferno") end end)
+foodButtons.practice=button(foodBar,"Practice","Practica",UDim2.new(.5,0,0,35),UDim2.new(.25,-6,0,40),colors.teal,function() if state and state.job==1 then selectFood("practice") else message("Acepta Entrenamiento en el tablero") end end)
 button(foodBar,"Throw","LANZAR",UDim2.new(.75,0,0,35),UDim2.new(.25,-8,0,40),colors.lime,function()
     if not chosenFood then message("Selecciona alimento");return end
     if not state or not state.hasCreature then message("Primero ensambla tu mutante");return end
@@ -1007,7 +1013,7 @@ do
                     if foodButtons[k].Visible then
                         index-=1
                         if index==0 then
-                            if k~="practice" or (state and state.contract>0) then selectFood(k) else message("Acepta un contrato Inferno") end
+                            if k~="practice" or (state and state.job==1) then selectFood(k) else message("Acepta Entrenamiento en el tablero") end
                             return
                         end
                     end
@@ -1144,25 +1150,106 @@ local function setupAssistance()
         action:FireServer("tutorialDone")
         close()
     end
+    local function scene(parent,page)
+        parent:ClearAllChildren()
+        local view=Instance.new("ViewportFrame")
+        view.Size=pos(1,1);view.BackgroundColor3=Color3.fromRGB(25,59,89);view.BorderSizePixel=0
+        view.Ambient=Color3.fromRGB(179,197,215);view.LightColor=Color3.new(1,1,1)
+        view.LightDirection=Vector3.new(-.4,-1,-.6);view.Parent=parent;rounded(view)
+        local cam=Instance.new("Camera");cam.Parent=view;view.CurrentCamera=cam
+        cam.FieldOfView=35;cam.CFrame=CFrame.lookAt(Vector3.new(1,3,9),Vector3.new(0,1.9,0))
+        local function prop(x,y,z,w,h,d,color,angle,round)
+            local p=Instance.new("Part")
+            p.Size=Vector3.new(w,h,d);p.Color=color;p.Material=Enum.Material.SmoothPlastic
+            p.CFrame=CFrame.new(x,y,z)*CFrame.Angles(0,0,math.rad(angle or 0))
+            if round then p.Shape=Enum.PartType.Ball end
+            p.Anchored=true;p.Parent=view
+            return p
+        end
+        local ink,white,cyan,amber=colors.bg,colors.white,colors.teal,colors.orange
+        local blue=Color3.fromRGB(30,95,240)
+        prop(0,-.2,0,10,.4,4,colors.panel)
+        prop(0,0,-1,9,.12,.2,cyan)
+        -- Dr. Brote
+        for _,k in {-1,1} do prop(-1.55+.34*k,.44,0,.6,.9,.74,ink) end
+        prop(-1.55,1.55,0,1.5,1.65,.85,white)
+        prop(-1.55,1.74,.45,.25,1.24,.07,ink)
+        prop(-1.95,1.75,.46,.33,.28,.07,cyan)
+        prop(-1.55,2.97,0,1.44,1.3,1.2,Color3.fromRGB(255,189,127))
+        prop(-1.55,3.63,0,1.68,.51,1.34,blue)
+        for i=-1,1 do prop(-1.5+i*.46,3.91,0,.58,.74,1,blue,-32) end
+        for _,x in {-1.91,-1.16} do
+            prop(x,3.16,.66,.75,.55,.22,ink)
+            prop(x,3.16,.8,.58,.38,.09,cyan)
+            prop(x+.12,3.2,.86,.08,.25,.03,white,-25)
+        end
+        prop(-1.46,2.66,.63,.42,.1,.05,ink,7)
+        prop(-2.47,1.61,0,.49,1.22,.65,white,-10)
+        prop(-2.57,1,0,.54,.45,.68,amber)
+        prop(-.45,2.15,.38,1.05,.54,.61,white,if page==3 then 35 else 15)
+        prop(.04,if page==3 then 2.52 else 2.27,.4,.54,.57,.65,amber)
+        if page==1 or page==3 then
+            prop(1.9,.4,0,2.6,.8,2,ink)
+            prop(1.9,.83,0,2.7,.14,2,cyan)
+            prop(1.9,1.63,0,1.87,1.62,1.56,cyan,0,true)
+            for _,k in {-1,1} do
+                prop(1.9+k*.41,1.8,.7,.21,.38,.19,ink,0,true)
+                prop(1.9+k*.62,2.29,0,.22,.65,.31,colors.lime,-25*k)
+            end
+            if page==1 then
+                prop(1.9,3.87,0,2.6,.52,1.65,amber)
+                prop(1.9,3.34,0,1.15,.55,1,ink)
+                prop(1.9,2.79,0,.14,.62,.2,cyan)
+            else
+                prop(.95,2.99,.3,.43,.95,.42,colors.red,54,true)
+                prop(.56,3.34,.3,.14,.4,.16,colors.lime,42)
+            end
+        elseif page==2 then
+            prop(2.33,1.5,0,1.68,3,1,colors.lime)
+            prop(2.33,2.35,.55,1.36,.43,.15,ink)
+            for j=1,3 do prop(.1+j*.5,2.7+math.sin(j)*.6,.7,.55,.55,.19,amber,0,true) end
+        elseif page==4 then
+            for _,y in {.35,1.97,3.6} do prop(1.85,y,0,3.15,.16,1.5,amber) end
+            for j=1,4 do
+                local m=Visual.buildPart(j,Vector3.zero)
+                local _,sz=m:GetBoundingBox();m:ScaleTo(m:GetScale()*1.28/math.max(sz.X,sz.Y,sz.Z))
+                local cf=m:GetBoundingBox()
+                m:PivotTo(CFrame.new(1.1+(j%2)*1.5,1.16+((j-1)//2)*1.6,0)*cf:ToObjectSpace(m:GetPivot()));m.Parent=view
+            end
+        elseif page==5 then
+            prop(1.95,1,0,.4,2,1,ink);prop(1.95,2.45,0,3.3,2.45,.4,ink)
+            for i,c in {cyan,colors.lime,amber} do
+                prop(.05+i*.94,2.48,.25,.8,1.6,.13,c)
+                prop(.05+i*.94,3.13,.39,.17,.17,.17,colors.red,0,true)
+            end
+        else
+            prop(1.95,.6,0,3.25,1.2,1.45,ink)
+            for i=1,3 do
+                prop(i,1.76,0,1.35,1.55,1.4,colors.lime,0,true)
+                for j=1,2 do prop(i+j*.42-.64,2.06+j*.25,.54,.6,.6,.6,Progress.berries[i].color,0,true) end
+            end
+        end
+    end
     local function tutorial()
-        openPanel("tutorial","Brote  /  Primer turno")
+        openPanel("tutorial","Dr. Brote  /  Primer turno")
         local page=1
         local pages={
-            {"Archivo","Ensambla tu primer mutante","Ya tienes cuatro piezas. Sigue las flechas hasta Ensamblaje, abre la mesa y confirma. El primer montaje es gratis."},
-            {"coins","Cobra la producción","Tu mutante genera Mutacoins cada segundo. Ve a Cobrar para pasar lo acumulado a tu saldo."},
-            {"chile","Descubre Inferno","Elige Chile y pulsa LANZAR dos veces. Luego selecciona Baya y pulsa LANZAR. Tu mutante recibe el alimento automáticamente. Si te falta comida, cosecha en tu parcela."},
-            {"Tienda","Haz crecer tu fábrica","Compra piezas en la banda, protégelas en el almacén y cambia las de menor producción. Completa seis contratos para abrir la galería superior."},
+            {"Ensambla tu primer mutante","Sigue las flechas hasta Ensamblaje. Confirma tus cuatro piezas para empezar a producir. El primer montaje es gratis."},
+            {"Cobra la producción","La máquina acumula Mutacoins cada segundo. Usa Cobrar para pasarlas a tu saldo y comprar piezas."},
+            {"Alimenta a tu mutante","Pulsa LANZAR dos veces con Chile y una con Baya para descubrir Inferno. Cosecha en la huerta si te falta comida."},
+            {"Protege tus piezas","Compra una pieza en la banda. Llévala en la espalda al almacén y deposítala antes de comprar otra. Vuelve a usar el almacén para ver tus piezas."},
+            {"Elige un contrato","Tras descubrir Inferno, visita el tablero. Completa un encargo para ganar monedas. El reloj indica cuándo se repone cada oferta."},
+            {"Cultiva en las alturas","Seis contratos abren el piso 2. Cosecha bayas para ganar monedas. Compra el piso 3 por 2.500 M para tener dos huertas más y ocho vitrinas."},
         }
-        local art=frame(body,"Art",pos(.035,.08),pos(.26,.54),colors.bg)
-        local heading=scaled(label(body,"Heading","",pos(.33,.08),pos(.64,.17),22,colors.lime,true),10,23)
-        local copy=scaled(label(body,"Text","",pos(.33,.28),pos(.63,.36),19,colors.white,true),9,19)
+        local art=frame(body,"Art",pos(.08,.01),pos(.84,.41),colors.bg)
+        local heading=centered(scaled(label(body,"Heading","",pos(.03,.43),pos(.94,.09),22,colors.lime,true),9,22))
+        local copy=centered(scaled(label(body,"Text","",pos(.04,.53),pos(.92,.21),18,colors.white,true),8,18))
         local nextButton
         local function show()
             local data=pages[page]
-            local old=art:FindFirstChild("Icon");if old then old:Destroy() end
-            emblem(art,data[1],pos(.5,.5),pos(.8,.85))
-            heading.Text=data[2];copy.Text=data[3]
-            nextButton.Text=if page==#pages then "SEGUIR FLECHAS" else "SIGUIENTE   "..page.." / 4"
+            scene(art,page)
+            heading.Text=data[1];copy.Text=data[2]
+            nextButton.Text=if page==#pages then "SEGUIR FLECHAS" else "SIGUIENTE   "..page.." / "..#pages
         end
         nextButton=scaled(button(body,"Next","",pos(.39,.76),pos(.58,.2),colors.lime,function()
             if page==#pages then guiding=true;close() else page+=1;show() end
@@ -1285,11 +1372,85 @@ do
     gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() task.defer(arrival) end)
     arrival()
 end
+local function drawJobs()
+    if mode~="contracts" or not state or not body:FindFirstChild("Summary") then return end
+    local active=Progress.jobs[state.job]
+    body.Summary.Text=if not state.discovered then "Descubre Inferno para empezar" elseif active then active.name.."   ·   "..(state.contract-1).."/"..active.count.."   ·   "..active.task else "Elige un encargo   ·   "..state.contractsDone.." completados"
+    for i,job in Progress.jobs do
+        local card=body["Job"..i]
+        local seconds=math.max(0,math.ceil(state.refreshAt[i]-workspace:GetServerTimeNow()))
+        local ready=state.discovered and seconds==0 and not active
+        card.Timer.Text=if seconds>0 then string.format("Vuelve en %02d:%02d",seconds//60,seconds%60) else "Disponible"
+        enabled(card.Take,ready)
+        card.Take.Text=if state.job==i then "EN CURSO" elseif active then "OCUPADO" elseif seconds>0 then "EN ESPERA" elseif not state.discovered then "BLOQUEADO" else "ACEPTAR"
+    end
+end
+local function jobs()
+    local pos=UDim2.fromScale
+    openPanel("contracts","Tablero de contratos")
+    centered(scaled(label(body,"Summary","",pos(.01,0),pos(.98,.12),17,colors.white,true),8,19))
+    for i,job in Progress.jobs do
+        local color=({colors.teal,colors.lime,colors.orange})[i]
+        local card=frame(body,"Job"..i,pos(.012+(i-1)*.332,.15),pos(.312,.82),colors.panel)
+        stroke(card,color,2)
+        local function line(key,txt,y,height,tint)
+            centered(scaled(label(card,key,txt,pos(.04,y),pos(.92,height),16,tint,true),7,18))
+        end
+        line("Title",job.name,.035,.11,color)
+        emblem(card,job.icon,pos(.5,.3),pos(.65,.26))
+        line("Task",job.task,.44,.135,colors.white)
+        line("Reward","+"..job.reward.." M",.58,.085,colors.lime)
+        line("Timer","",.675,.1,colors.muted)
+        scaled(button(card,"Take","",pos(.065,.80),pos(.87,.16),color,function()
+            if card.Take.Active then action:FireServer("job",i) end
+        end),7,17)
+    end
+    drawJobs()
+end
+local function confirmGarden(data)
+    local pos=UDim2.fromScale
+    openPanel("gardenConfirm",if data then "Vitrina "..data.slot else "Ampliar laboratorio")
+    emblem(body,if data then "Archivo" else "Mejoras",pos(.5,.21),pos(.36,.37))
+    local desc=if data then "Guardar "..state.mutation..(if data.old then " en lugar de "..data.old else "")..". Tu máquina seguirá produciendo." else "Piso 3 · Dos huertas y ocho vitrinas para conservar tus diseños."
+    centered(scaled(label(body,"Summary",desc,pos(.05,.43),pos(.9,.21),19,colors.white,true),9,21))
+    local b=scaled(button(body,"Confirm",if data then "GUARDAR" else "COMPRAR · "..formatNumber(Progress.loftPrice).." M",pos(.12,.73),pos(.76,.2),colors.lime,function()
+        if not data and state.coins<Progress.loftPrice then return end
+        action:FireServer(if data then "savePod" else "buyFloor",data and data.slot)
+    end),9,19)
+    if not data then
+        b:SetAttribute("FloorPrice",true)
+        if state.coins<Progress.loftPrice then enabled(b,false);b.Text="Faltan "..formatNumber(Progress.loftPrice-state.coins).." M" end
+    end
+end
+local function burst()
+    if not state or not state.particles then return end
+    for i=1,9 do
+        task.delay(i*.045,function()
+            local gold=frame(gui,"Gold",UDim2.fromScale(.5,.58),UDim2.fromOffset(22,22),colors.orange)
+            gold.AnchorPoint=Vector2.new(.5,.5);stroke(gold,Color3.fromRGB(255,236,114),2)
+            centered(label(gold,"Mark","M",UDim2.new(),UDim2.fromScale(1,1),13,colors.bg,true))
+            local start=gui.AbsoluteSize*Vector2.new(.5,.58)
+            local finish=coins.AbsolutePosition-gui.AbsolutePosition+coins.AbsoluteSize*.5
+            local t=0
+            repeat
+                t=math.min(1,t+game:GetService("RunService").RenderStepped:Wait()*1.35)
+                local point=start:Lerp(finish,t)+Vector2.new((i-5)*24,-85-i%3*22)*math.sin(math.pi*t)
+                gold.Position=UDim2.fromOffset(point.X,point.Y)
+            until t>=1
+            gold:Destroy()
+        end)
+    end
+end
 local function refresh(s)
     if chosenFood and chosenFood~="practice" and s.foods[chosenFood]==0 then selectFood(chosenFood) end
-    state=s;hud.Brand.Text=if Themes.bonus(s)>0 then "MUTANT FACTORY   +"..Themes.bonus(s).."%" else "MUTANT FACTORY";coins.Text=formatNumber(s.coins).." M";income.Text=s.rate.." M/s  |  "..formatNumber(s.bank).." M acumulados";inventory.Text="LAB "..s.plot.."  |  Piezas "..#s.units.."/"..s.capacity.."  |  Carga "..s.pending
-    if s.pending>0 then goal.Text="Lleva tu carga al ALMACÉN de tu laboratorio." elseif not s.hasCreature then goal.Text="Ve a ENSAMBLAJE en tu laboratorio. El primer mutante es gratis." elseif not s.discovered then goal.Text="Pulsa LANZAR con Chile, Chile y Baya. Cosecha en el huerto." elseif s.contract>0 then goal.Text="Contrato: "..(s.contract-1).."/3 aciertos de practica." elseif s.contractsDone==0 then goal.Text="Inferno descubierta. Acepta el CONTRATO de tu laboratorio." elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
-    foodButtons.chile.Text="Chile "..s.foods.chile;foodButtons.baya.Text="Baya "..s.foods.baya;foodButtons.practice.Text=if s.contract>0 then "Practica "..(s.contract-1).."/3" else "Practica"
+    if mode=="gardenConfirm" and body:FindFirstChild("Confirm") and body.Confirm:GetAttribute("FloorPrice") then
+        local short=Progress.loftPrice-s.coins
+        enabled(body.Confirm,short<=0)
+        body.Confirm.Text=if short>0 then "Faltan "..formatNumber(short).." M" else "COMPRAR · "..formatNumber(Progress.loftPrice).." M"
+    end
+    state=s;drawJobs();hud.Brand.Text=if Themes.bonus(s)>0 then "MUTANT FACTORY   +"..Themes.bonus(s).."%" else "MUTANT FACTORY";coins.Text=formatNumber(s.coins).." M";income.Text=s.rate.." M/s  |  "..formatNumber(s.bank).." M acumulados";inventory.Text="LAB "..s.plot.."  |  Piezas "..#s.units.."/"..s.capacity.."  |  Carga "..s.pending
+    if s.pending>0 then goal.Text="Lleva tu carga al ALMACÉN de tu laboratorio." elseif not s.hasCreature then goal.Text="Ve a ENSAMBLAJE en tu laboratorio. El primer mutante es gratis." elseif not s.discovered then goal.Text="Pulsa LANZAR con Chile, Chile y Baya. Cosecha en el huerto." elseif s.contract>0 then goal.Text=Progress.jobs[s.job].task.."  ·  "..(s.contract-1).."/"..Progress.jobs[s.job].count elseif s.contractsDone==0 then goal.Text="Inferno descubierta. Acepta el CONTRATO de tu laboratorio." elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
+    foodButtons.chile.Text="Chile "..s.foods.chile;foodButtons.baya.Text="Baya "..s.foods.baya;foodButtons.practice.Text=if s.job==1 then "Practica "..(s.contract-1).."/3" else "Practica"
     local form=Progress.forms[s.targetForm]
     local secret=form.parents and not s.album[s.targetForm]
     foodStatus.Text=(if secret then form.clue else s.targetForm.." | "..form.hint).."  ("..s.recipe.."/3)"
@@ -1313,6 +1474,11 @@ local function refresh(s)
     if chosenFood=="practice" and s.contract==0 then selectFood("practice") end;redrawCatalog();refreshThemes();refreshExtras();drawEvent();updateAssistance(s)
 end
 update.OnClientEvent:Connect(function(kind,data)
+    if kind=="contracts" then jobs();return end
+    if kind=="coins" then burst();return end
+    if kind=="storage" then openInventory();return end
+    if kind=="upgradeFloor" or kind=="preserve" then confirmGarden(data);return end
+    if kind=="accepted" then close();message(data);return end
     if kind=="shopGarden" then openGarden() elseif kind=="worldTop" then renderGlobal(data) elseif kind=="state" then refresh(data) elseif kind=="market" then marketData=data;redrawCatalog();redrawReactor();drawEvent();if data.reactor then local b=navDock:FindFirstChild("NavReactor");if b then b.Glyph.Text=if data.reactor.boost>1 then "x"..data.reactor.boost else "" end end elseif kind=="message" then message(data) elseif kind=="openAssembly" then openAssembly() elseif kind=="openReactor" then openReactor() end
 end)
 action:FireServer("refresh")

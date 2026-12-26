@@ -10,7 +10,7 @@ local function addUnit(p,part,status)
     local u={id=tostring(p.userId)..":"..tostring(p.serial),part=part,status=status}; p.units[#p.units+1]=u; return u
 end
 function S.new(userId,now)
-    local p={schema=1,quality=0,particles=true,taught=false,collected=false,bays={1,4,3,6},finishes={0,0,0},eventSlot=-1,eventScore=0,skins={false,false,false},skin=0,seeds={},gardenColor=1,missions={},album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={},sol={},luna={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1,sol=0,luna=0},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
+    local p={schema=1,job=0,refreshAt={0,0,0},loft=false,archive={},quality=0,particles=true,taught=false,collected=false,bays={1,4,3,6},finishes={0,0,0},eventSlot=-1,eventScore=0,skins={false,false,false},skin=0,seeds={},gardenColor=1,missions={},album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={},sol={},luna={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1,sol=0,luna=0},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
     for i=1,4 do addUnit(p,i,"stored") end
     return p
 end
@@ -45,6 +45,9 @@ function S.claimCommunity(p,verified)
 end
 function S.buy(p,o,now)
     if not o or o.sold or now>=o.expiresAt then return false,"Oferta agotada" end
+    for _,u in p.units do
+        if u.status=="pending" then return false,"Primero deja la pieza en el almacén" end
+    end
     if #p.units>=P.capacity(p) then return false,"Inventario lleno" end
     if not S.spend(p,o.part.price) then return false,"Mutacoins insuficientes" end
     -- No yields between validation, debit and reservation.
@@ -104,9 +107,41 @@ function S.harvest(p,name)
     if type(name)~="string" or not P.crops[name] or (P.crops[name].price and not p.seeds[name]) or p.foods[name]>=G.foodLimit then return false end
     p.foods[name]+=1; return true
 end
-function S.acceptContract(p)
-    if not p.creature or not p.discovered or p.contract>0 then return false end
-    p.contract=1; return true
+function S.acceptContract(p,slot,wall)
+    slot=slot or 1
+    wall=wall or os.time()
+    local job=P.jobs[slot]
+    if not job or not p.creature or not p.discovered or p.contract>0 or wall<p.refreshAt[slot] then return false end
+    p.refreshAt[slot]=wall+job.wait
+    p.job=slot
+    p.contract=1
+    return true
+end
+function S.advance(p,slot)
+    if p.contract==0 or p.job~=slot then return end
+    local job=P.jobs[slot]
+    if p.contract<job.count then
+        p.contract+=1
+        return job.name.." · "..(p.contract-1).."/"..job.count.." · Siguiente paso "..p.contract
+    end
+    p.contract=0
+    p.job=0
+    p.contractsDone+=1
+    S.credit(p,job.reward)
+    return job.name.." completado  +"..job.reward.." M"..(if p.contractsDone==6 then " · ¡Piso 2 abierto!" else "")
+end
+function S.buyLoft(p)
+    if p.loft or p.contractsDone<6 or not S.spend(p,P.loftPrice) then return false end
+    p.loft=true
+    return true
+end
+function S.preserve(p,slot)
+    if not p.loft or not p.creature or not p.album[p.creature.mutation] or type(slot)~="number" or slot%1~=0 or slot<1 or slot>8 then return false end
+    local id=p.creature.mutation
+    local parts={}
+    for i,uid in p.creature.units do parts[i]=S.unit(p,uid).part end
+    p.archive[tostring(slot)]={form=id,parts=parts,level=p.album[id].level}
+    return true
 end
 function S.selectForm(p,id)
     if type(id)~="string" or not p.creature or not P.available(p,id) then return false end
@@ -137,10 +172,8 @@ end
 function S.hit(p,name,practice,now)
     if not p.creature then return false,"Ensambla tu mutante" end
     if practice then
-        if name~="practice" or p.contract<=0 then return false,"Sin contrato activo" end
-        p.contract+=1
-        if p.contract==4 then p.contract=0; p.contractsDone+=1; S.credit(p,G.contractReward); return true,"Contrato completado +60 M" end
-        return true,"Acierto de practica "..(p.contract-1).."/3"
+        if name~="practice" or p.job~=1 or p.contract<=0 then return false,"Sin contrato de entrenamiento" end
+        return true,S.advance(p,1)
     end
     if not P.crops[name] then return false,"Alimento invalido" end
     if p.foods[name]<=0 then return false,"Cosecha mas alimento" end

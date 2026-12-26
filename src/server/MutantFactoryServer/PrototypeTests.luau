@@ -240,7 +240,7 @@ return function()
         assert(not S.equipTheme(p,"bioluminescente") and not S.equipTheme(p,"dorada") and not S.equipTheme(p,{}))
         assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
         for _,n in {"chile","chile","baya"} do assert(S.hit(p,n,false)) end
-        for _=1,3 do assert(S.acceptContract(p));for __=1,3 do assert(S.hit(p,"practice",true)) end end
+        for round=1,3 do assert(S.acceptContract(p,1,round*60));for __=1,3 do assert(S.hit(p,"practice",true)) end end
         local coins,rate=p.coins,S.rate(p)
         assert(S.equipTheme(p,"bioluminescente") and p.coins==coins and S.rate(p)==rate*1.05)
         assert(not S.equipTheme(p,"dorada"));local q=assert(Codec.decode(assert(Codec.encode(p,41)),41,0));assert(q.theme=="bioluminescente")
@@ -663,6 +663,31 @@ return function()
         for i=1,8 do
             local lab=map["Lab"..i];assert(lab.Claim.Interact and lab.LabSign.Sign.Frame.Owner)
         end
+    end)
+    test("69 single delivery with no extra debit",function()
+        local S=state();local p=S.new(310,0);p.coins=500
+        local m=market().new(0)
+        local a,b=m:offer(1,0,false),m:offer(1,0,false)
+        assert(S.buy(p,a,0) and not S.buy(p,b,0) and p.coins==400 and not b.sold)
+        assert(S.deposit(p)==1 and S.buy(p,b,0) and p.coins==300)
+    end)
+    test("70 job slots, cooldown and saved exhibits",function()
+        local S=state();local p=S.new(311,0)
+        assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
+        for _,name in {"chile","chile","baya"} do assert(S.hit(p,name,false)) end
+        assert(S.acceptContract(p,2,10) and not S.advance(p,1))
+        for _=1,3 do assert(S.advance(p,2)) end
+        assert(p.coins==280 and not S.advance(p,2) and not S.acceptContract(p,2,99))
+        assert(S.acceptContract(p,3,12) and S.advance(p,3) and p.coins==370)
+        assert(S.acceptContract(p,2,100) and not S.buyLoft(p))
+        p.coins=2500;p.contractsDone=6
+        assert(S.buyLoft(p) and not S.buyLoft(p) and p.coins==0)
+        for i=1,8 do assert(S.preserve(p,i)) end
+        assert(not S.preserve(p,9))
+        local codec=module(script.Parent,"ProfileCodec")
+        local q=assert(codec.decode(p,311,0))
+        assert(q.archive["8"].form=="Inferno" and q.refreshAt[2]==190 and q.job==2 and q.loft)
+        q.archive["8"].parts[1]=0;assert(not codec.decode(q,311,0))
     end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end

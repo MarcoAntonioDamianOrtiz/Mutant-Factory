@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.18.0)
+## Prueba rápida: prototipo (base de versionado 0.19.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -160,3 +160,17 @@ Al entrar, busca una base disponible. Pisa el círculo rojo o usa Reclamar. La r
 Las tablas de la plaza leen hasta ocho posiciones globales cada 65 segundos. Mutacoins refleja el saldo de la última escritura confirmada, sin incluir producción pendiente. En Studio se muestran saldos de la sesión. El registro de Robux solo admite recibos verificados con CurrencySpent y deduplicación por PurchaseId. supportProducts está vacío por defecto. Solo se deben registrar productos de apoyo sin beneficio adicional en ese filtro. El pase dorado no informa del importe exacto por esta vía y sigue fuera de venta. No se imputan gastos históricos ni precios de catálogo.
 
 Las pruebas 66 a 68 comprueban exclusividad de las parcelas, recibos repetidos y estructura de la plaza. La validación entre servidores requiere una experiencia en ejecución con acceso a datos reales.
+
+## Invernadero y contratos v0.19.0
+
+Tras descubrir Inferno, usa el tablero de tu base. Solo puedes aceptar un encargo a la vez. El reloj de cada tarjeta empieza al aceptarla y sigue corriendo durante la desconexión.
+
+| Encargo | Objetivo | Pago | Reposición |
+|---|---|---|---|
+| Entrenamiento | 3 aciertos de práctica | 60 M | 60 s |
+| Botánica | 3 cosechas | 80 M | 90 s |
+| Logística | 1 entrega al almacén | 90 M | 120 s |
+
+Lleva una pieza de la banda hasta el almacén. Usa el terminal sin carga para ver las piezas en 3D.
+Al completar seis contratos, sube a la galería. La mora neón y la baya coral se venden al cosecharlas por 25 y 35 M. En el piso superior, la uva polar y la baya ámbar valen 45 y 55 M. Cada maceta tarda 30 segundos en regenerarse.
+El ascensor del piso 2 ofrece la ampliación por 2.500 M. Las ocho vitrinas del tercer piso guardan la forma, el nivel y las piezas de la creación activa. Confirma para sustituir una exhibición. Las copias son decorativas y no multiplican ingresos.

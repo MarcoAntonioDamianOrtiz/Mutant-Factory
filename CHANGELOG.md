@@ -2,6 +2,12 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.19.0
+
+- Tablero de Entrenamiento, Botánica y Logística con avisos por etapa y reposición individual.
+- Una pieza por viaje, modelo en la espalda, almacén con vistas 3D y monedas animadas al cobrar.
+- Nuevas huertas, ampliación con Mutacoins, ocho vitrinas persistentes y seis escenas del Dr. Brote.
+
 ## 0.18.0
 
 - Lanzamiento asistido desde la planta baja, alimento visible en la mano, animación del brazo y trayectoria en arco.

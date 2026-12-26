@@ -101,4 +101,16 @@ function P.rate(p,base) return base*(100+P.evolution(p)+10*P.level(p,"efficiency
 function P.day(wall) return math.floor(wall/86400) end
 function P.dailyNext(p) return (p.dailyCount or 0)%#P.daily+1 end
 function P.dailyReady(p,wall) return P.day(wall)>(p.lastDailyDay or -1) end
+P.jobs={
+    {name="Entrenamiento",task="Lanza 3 veces con Práctica",count=3,reward=60,wait=60,icon="practice"},
+    {name="Botánica",task="Cosecha en 3 macetas",count=3,reward=80,wait=90,icon="baya"},
+    {name="Logística",task="Deposita 1 pieza comprada",count=1,reward=90,wait=120,icon="Archivo"},
+}
+P.loftPrice=2500
+P.berries={
+    {name="Mora neón",value=25,color=Color3.fromRGB(177,91,255)},
+    {name="Baya coral",value=35,color=Color3.fromRGB(255,88,129)},
+    {name="Uva polar",value=45,color=Color3.fromRGB(80,183,255)},
+    {name="Baya ámbar",value=55,color=Color3.fromRGB(255,166,44)},
+}
 return P

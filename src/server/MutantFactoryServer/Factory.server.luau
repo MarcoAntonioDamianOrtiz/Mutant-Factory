@@ -87,27 +87,45 @@ local function state(player)
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
     for id in Progress.missions do S.mission(p,id,os.time(),false) end
-    return {quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function publish(player)
     local data=state(player);if data then
         local lab=world.labs[data.plot]
-        if lab.progress~=data.contractsDone then
-            Gallery.progress(lab,data.contractsDone);lab.progress=data.contractsDone
+        if lab.progress~=data.contractsDone or lab.owned~=data.loft then
+            Gallery.progress(lab,data.contractsDone,data.loft);lab.owned=data.loft;lab.progress=data.contractsDone
         end
         local char=player.Character;local r=rootOf(player);local carry=char and char:FindFirstChild("MFCarry")
         if data.pending==0 then if carry then carry:Destroy() end
         elseif r and not carry then
-            local box=Instance.new("Part");box.Name="MFCarry";box.Size=Vector3.new(1.7,1.7,.9);box.Color=Color3.fromRGB(255,173,68);box.Material=Enum.Material.SmoothPlastic;box.CanCollide=false;box.CanQuery=false;box.CanTouch=false;box.Massless=true;box.CFrame=r.CFrame*CFrame.new(0,.4,.9)
-            local weld=Instance.new("WeldConstraint");weld.Part0=r;weld.Part1=box;weld.Parent=box;box.Parent=char
+            for _,unit in data.units do
+                if unit.status~="pending" then continue end
+                local bag=Visual.buildPart(unit.part,Vector3.zero)
+                local _,size=bag:GetBoundingBox()
+                bag:ScaleTo(bag:GetScale()*2.35/math.max(size.X,size.Y,size.Z))
+                local bounds=bag:GetBoundingBox()
+                bag:PivotTo(r.CFrame*CFrame.new(0,.32,1.25)*bounds:ToObjectSpace(bag:GetPivot()))
+                for _,piece in bag:GetDescendants() do
+                    if piece:IsA("BasePart") then
+                        piece.CanTouch=false;piece.CanCollide=false;piece.CanQuery=false
+                        piece.Massless=true;piece.Anchored=false
+                        local weld=Instance.new("WeldConstraint")
+                        weld.Part0=r;weld.Part1=piece;weld.Parent=piece
+                    end
+                end
+                bag.Name="MFCarry";bag.Parent=char
+                break
+            end
         end
         update:FireClient(player,"state",data)
     end
 end
-local function exhibit(lab,album)
-    for i,id in Progress.formOrder do
-        local capsule=lab.capsules[i]
-        local entry=album[id]
+local function exhibit(lab,album,archive)
+    for i=1,13 do
+        local upper=i>5
+        local capsule=if upper then lab.pods[i-5] else lab.capsules[i]
+        local entry=if upper then archive and archive[tostring(i-5)] else album[Progress.formOrder[i]]
+        local id=entry and (entry.form or Progress.formOrder[i])
         if capsule.entry==entry then continue end
         capsule.entry=entry
         if capsule.model then capsule.model:Destroy();capsule.model=nil end
@@ -124,13 +142,13 @@ local function exhibit(lab,album)
         mini:ScaleTo(3.65/math.max(bounds.X,bounds.Y,bounds.Z))
         local center=mini:GetBoundingBox()
         mini:PivotTo(CFrame.new(capsule.center)*CFrame.Angles(0,capsule.side*math.pi/2,0)*center:ToObjectSpace(mini:GetPivot()))
-        mini.Parent=lab.deck;capsule.model=mini
+        mini.Parent=if upper then lab.loft else lab.deck;capsule.model=mini
     end
 end
 local function updateCreature(player,reveal)
     local p=active[player];local plot=plots:get(player.UserId);if not p or not plot then return end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
-    exhibit(world.labs[plot],p.album)
+    exhibit(world.labs[plot],p.album,p.archive)
     if not p.creature then return end
     local parts={};for i,id in p.creature.units do parts[i]=S.unit(p,id).part end
     local entry=p.album[p.creature.mutation]
@@ -164,10 +182,16 @@ local function updateCreature(player,reveal)
     if p.skin>0 then Visual.eventSkin(model,world.labs[plot].creaturePosition,p.skin) end
     model.Name="Creature";model:SetAttribute("OwnerUserId",player.UserId);model.Parent=world.labs[plot].model;CollectionService:AddTag(model,"MFAnimatedCreature");creatures[player]=model
 end
+local function progressJob(p,slot,msg)
+    local before=p.contractsDone
+    local result=S.advance(p,slot)
+    if p.contractsDone>before then reactor:award("contract") end
+    return if result then msg.." · "..result else msg
+end
 local function station(index,key,verb,title,callback)
     local part=world.labs[index][key];local prompt=W.prompt(part,verb,title)
     prompt.Triggered:Connect(function(player)
-        if not active[player] or plots:get(player.UserId)~=index or not near(player,part,12) or not allow(player,key,.45) then return end
+        if not active[player] or not part:IsDescendantOf(workspace) or not store:valid(player.UserId) or plots:get(player.UserId)~=index or not near(player,part,12) or not allow(player,key,.45) then return end
         callback(player,active[player]);publish(player)
     end)
 end
@@ -186,9 +210,45 @@ for i=1,#world.labs do
     lab.down.Interact.MaxActivationDistance=5.5
     Gallery.progress(lab,0)
     station(i,"assembly","Abrir","Ensamblaje",function(player) publish(player);update:FireClient(player,"openAssembly") end)
-    station(i,"deposit","Depositar","Inventario seguro",function(player,p) local n=S.deposit(p);notify(player,if n>0 then n.." pieza(s) protegidas" else "No llevas piezas pendientes") end)
-    station(i,"collect","Cobrar","Mutacoins",function(player,p) local n=S.collect(p,time());notify(player,"+"..n.." M cobrados") end)
-    station(i,"contract","Aceptar","Demostracion Inferno",function(player,p) if S.acceptContract(p) then notify(player,"Contrato activo: 3 aciertos de practica") else notify(player,"Primero descubre Inferno o termina el contrato actual") end end)
+    station(i,"deposit","Depositar / Ver","Almacén",function(player,p)
+        local n=S.deposit(p)
+        if n>0 then notify(player,progressJob(p,3,"Pieza protegida")) else update:FireClient(player,"storage") end
+    end)
+    station(i,"collect","Cobrar","Mutacoins",function(player,p)
+        local n=S.collect(p,time())
+        if n>0 then update:FireClient(player,"coins",n) end
+        notify(player,"+"..n.." M cobrados")
+    end)
+    station(i,"contract","Ver tablero","Contratos",function(player) update:FireClient(player,"contracts") end)
+    W.label(lab.up,"PISO 3","Comprar · "..Progress.loftPrice.." M")
+    station(i,"up","Ampliar","Piso 3",function(player,p)
+        if not p.loft then update:FireClient(player,"upgradeFloor");return end
+        player.Character:PivotTo(CFrame.new(lab.return2.Position+Vector3.new(0,3,0)))
+    end)
+    station(i,"return2","Bajar","Piso 2",function(player)
+        player.Character:PivotTo(CFrame.new(lab.up.Position+Vector3.new(0,3,0)))
+    end)
+    for j,spec in Progress.berries do
+        local key="berry"..j
+        local bed=lab[key]
+        station(i,key,"Cosechar +"..spec.value.." M",spec.name,function(player,p)
+            local now=workspace:GetServerTimeNow()
+            local left=(bed:GetAttribute("ReadyAt") or 0)-now
+            if left>0 then notify(player,"Vuelve en "..math.ceil(left).." s");return end
+            bed:SetAttribute("ReadyAt",now+30)
+            S.credit(p,spec.value)
+            notify(player,progressJob(p,2,spec.name.." +"..spec.value.." M"))
+        end)
+        bed.Interact.MaxActivationDistance=6
+    end
+    for j=1,8 do
+        local key="pod"..j
+        station(i,key,"Guardar diseño","Vitrina "..j,function(player,p)
+            if not p.loft or not p.creature or not p.album[p.creature.mutation] then notify(player,"Activa una mutación primero");return end
+            update:FireClient(player,"preserve",{slot=j,old=p.archive[tostring(j)] and p.archive[tostring(j)].form})
+        end)
+        lab[key].Interact.MaxActivationDistance=6
+    end
 end
 local function plantGarden(lab,p)
     for key,plants in lab.extensions do
@@ -222,7 +282,7 @@ for i,lab in world.labs do
                 bed:SetAttribute("ReadyAt",now+(crop.seconds or Progress.growTime))
                 local prize=S.mission(p,"daily",os.time(),true)
                 if prize>0 then msg="Misión diaria +"..prize.." M" end
-                msg=eventMessage(p,"harvest",msg)
+                msg=progressJob(p,2,eventMessage(p,"harvest",msg))
             end
             notify(player,msg);publish(player)
         end)
@@ -299,7 +359,7 @@ local function leave(player)
     local p=active[player]; local index=plots:get(player.UserId)
     if p then leaving[uid]=true;S.disconnect(p,time());active[player]=nil end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
-    if index then local lab=world.labs[index];vacancy(lab,true);W.layout(lab,{1,4,3,6});lab.avatar.Image="";plantGarden(lab,nil);exhibit(lab,{});lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil;for _,bed in lab.crops do bed:SetAttribute("ReadyAt",nil) end end
+    if index then local lab=world.labs[index];vacancy(lab,true);W.layout(lab,{1,4,3,6});lab.avatar.Image="";plantGarden(lab,nil);exhibit(lab,{});lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil;for j=1,4 do lab["berry"..j]:SetAttribute("ReadyAt",nil) end;for _,bed in lab.crops do bed:SetAttribute("ReadyAt",nil) end end
     plots:release(player.UserId);cooldowns[player.UserId]=nil
     if p then
         local limit=time()+20;while saving[uid] and time()<limit do task.wait(.1) end
@@ -373,6 +433,25 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         notify(player,"No quedan bases libres en este servidor");return
     end
     local lab=index and world.labs[index];if not lab then return end
+    if not store:valid(player.UserId) then return end
+    if kind=="job" then
+        if type(a)~="number" or not Progress.jobs[a] or not near(player,lab.contract,12) then notify(player,"Acércate al tablero");return end
+        if not S.acceptContract(p,a,os.time()) then notify(player,"Contrato no disponible");return end
+        update:FireClient(player,"accepted","Inicio · "..Progress.jobs[a].task)
+        publish(player);return
+    elseif kind=="buyFloor" then
+        if not lab.deck.Parent or not near(player,lab.up,7) then return end
+        if S.buyLoft(p) then update:FireClient(player,"accepted","¡Piso 3 abierto! Usa la plataforma para subir")
+        else notify(player,"Revisa tu saldo") end
+        publish(player);return
+    elseif kind=="savePod" then
+        if type(a)~="number" or a%1~=0 or a<1 or a>8 or not lab.loft.Parent or not near(player,lab["pod"..a],7) then return end
+        if S.preserve(p,a) then
+            exhibit(lab,p.album,p.archive)
+            update:FireClient(player,"accepted","Diseño guardado · Vitrina "..a)
+        end
+        return
+    end
     if kind=="preferences" then
         if type(a)~="number" or a%1~=0 or a<0 or a>3 or type(b)~="boolean" then return end
         p.quality=a;p.particles=b;publish(player);return
@@ -507,7 +586,7 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         if not near(player,lab.machine,42) or math.abs(root.Position.Y-lab.machine.Position.Y)>9 then
             notify(player,"Vuelve a la planta baja de tu laboratorio");return
         end
-        if (a=="practice" and p.contract<=0) or (a~="practice" and p.foods[a]<=0) then notify(player,"Sin alimento disponible");return end
+        if (a=="practice" and p.job~=1) or (a~="practice" and p.foods[a]<=0) then notify(player,"Sin alimento disponible");return end
         local destination=target.Cabeza.Position
         update:FireAllClients("throwFX",{player=player,food=a,target=destination})
         task.wait(.58)
@@ -522,7 +601,6 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
             if not discovered and p.discovered then reactor:award("discovery") end
             if p.contractsDone>completed then
                 reactor:award("contract")
-                if p.contractsDone==Gallery.required then message="¡Galería abierta! Busca el ascensor de tu parcela." end
             end
             if completedRecipe or p.creature.mutation~=prior or p.aura~=priorAura then updateCreature(player,completedRecipe) end
             creatures[player]:SetAttribute("FedAt",workspace:GetServerTimeNow())

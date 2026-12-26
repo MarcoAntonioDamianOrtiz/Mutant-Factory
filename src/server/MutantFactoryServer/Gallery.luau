@@ -1,6 +1,7 @@
 local Shared=game.ReplicatedStorage.MutantFactoryShared
 local Themes=require(Shared.LabThemes)
 local Tween=game:GetService("TweenService")
+local P=require(Shared.Progression)
 local G={required=6}
 function G.unlocked(count) return type(count)=="number" and count>=G.required end
 local neon=Enum.Material.Neon
@@ -20,7 +21,53 @@ function G.build(lab,side,center)
     local deck=Instance.new("Model");deck.Name="ObservationDeck";lab.deck=deck
     part(deck,"Deck",2,11,17,40,.8,11,"panel",true)
     part(deck,"Edge",2,11,11.4,40,.3,.24,"accent")
-    for _,z in {11.65,22.35} do
+    local loft=Instance.new("Model");loft.Name="SkyGarden";lab.loft=loft
+    part(deck,"Nursery",2,11,5.5,40,.8,12,"panel",true)
+    part(loft,"Deck",2,23,11,40,.8,23,"panel",true)
+    for _,floor in {deck,loft} do
+        local y=if floor==deck then 11 else 23
+        for _,x in {-17.8,21.8} do
+            local depth=if floor==deck then 12 else 23
+            part(floor,"Guard",x,y+1.8,depth/2-.5,.3,3,depth,"wall",true).Transparency=.45
+            part(floor,"Trim",x,y+3.3,depth/2-.5,.35,.15,depth,"accent")
+        end
+        for _,z in (if floor==deck then {-.35} else {-.35,22.35}) do
+            part(floor,"Guard",2,y+1.8,z,40,3,.3,"wall",true).Transparency=.5
+            part(floor,"Trim",2,y+3.3,z,40,.15,.35,"accent")
+        end
+    end
+    lab.up=part(deck,"Upgrade",-14,11.55,5,6,.3,6,"accent",true)
+    lab.return2=part(loft,"Return2",-14,23.55,5,6,.3,6,"accent",true)
+    lab.pods={}
+    for i=1,8 do
+        local x=-5+((i-1)%4)*7.6
+        local z=if i<=4 then 3 else 19
+        local pad=part(loft,"Pod"..i,x,23.9,z,.9,5,5,"wall",true)
+        pad.Shape=Enum.PartType.Cylinder;pad.CFrame*=CFrame.Angles(0,0,math.pi/2)
+        local rim=part(loft,"Halo",x,24.4,z,.14,5.2,5.2,"accent")
+        rim.Shape=Enum.PartType.Cylinder;rim.CFrame*=CFrame.Angles(0,0,math.pi/2)
+        lab["pod"..i]=pad
+        lab.pods[i]={center=pos(x,26.45,z),rim=rim,side=if i<=4 then 2 else 0}
+    end
+    for i,spec in P.berries do
+        local floor=if i<=2 then deck else loft
+        local y=if i<=2 then 12 else 24
+        local x=if i<=2 then (i*14-17) else -14
+        local z=if i<=2 then 4 else (i-3)*7+12
+        local bed=part(floor,"Berry"..i,x,y,z,6,1,4,"wall",true)
+        lab["berry"..i]=bed
+        part(floor,"Water",x,y+.52,z,5.6,.1,3.7,"accent")
+        for j=-1,1 do
+            local a=x+j*1.75
+            local leaf=part(floor,"Leaf",a,y+1.4,z,1.9,2,2.3,"panel")
+            leaf.Shape=Enum.PartType.Ball;leaf:SetAttribute("Finish",nil);leaf.Color=Color3.fromRGB(38,174,103)
+            for k=-1,1 do
+                local fruit=part(floor,"Berry",a+.55*k,y+2.3-.35*math.abs(k),z+.56*k,.88,.88,.88,"accent")
+                fruit.Shape=Enum.PartType.Ball;fruit:SetAttribute("Finish",nil);fruit.Color=spec.color
+            end
+        end
+    end
+    for _,z in {22.35} do
         local rail=part(deck,"Rail",2,12.9,z,40,3,.26,"floor",true)
         rail.Transparency=.6;rail.Material=Enum.Material.Glass
         part(deck,"Rim",2,14.45,z,40,.16,.31,"accent")
@@ -56,7 +103,13 @@ function G.theme(lab,id)
         if role then p.Color=t[role] end
     end
 end
-function G.progress(lab,count)
+function G.progress(lab,count,owned)
+    lab.loft.Parent=if owned and G.unlocked(count) then lab.model else nil
+    if lab.up:FindFirstChild("Interact") then
+        lab.up.Interact.ActionText=if owned then "Subir" else "Ampliar"
+        lab.up.Interact.ObjectText=if owned then "Piso 3" else "Piso 3 · "..P.loftPrice.." M"
+        lab.up.Sign.Frame.Detail.Text=if owned then "Subir al invernadero" else "Comprar · "..P.loftPrice.." M"
+    end
     local unlocked=G.unlocked(count)
     lab.deck.Parent=if unlocked then lab.model else nil
     lab.lift.Interact.ActionText=if unlocked then "Subir" else "Contratos "..count.."/"..G.required
