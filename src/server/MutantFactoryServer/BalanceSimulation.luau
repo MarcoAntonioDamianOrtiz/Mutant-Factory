@@ -13,7 +13,7 @@ local function run(seed,baseline)
         for i=#offers,1,-1 do if offers[i].sold or offers[i].expiresAt<=t then table.remove(offers,i) end end
         for _,o in m:step(t) do
             counts[o.part.tier]+=1
-            if baseline and o.part.index>16 then local d=table.clone(o.part);d.price=oldPrices[d.index-16];o.part=d end
+            if baseline and o.part.index>16 and o.part.index<=28 then local d=table.clone(o.part);d.price=oldPrices[d.index-16];o.part=d end
             offers[#offers+1]=o
         end
         local chosen=nil

@@ -504,8 +504,152 @@
         0.57264
       ],
       "bytes": 83288
+    },
+    {
+      "index": 29,
+      "name": "Cabeza Ajolux",
+      "objects": 21,
+      "triangles": 4704,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        2.75,
+        -0.4
+      ],
+      "boundsMeters": [
+        1.26,
+        0.6174,
+        0.5754
+      ],
+      "bytes": 136960
+    },
+    {
+      "index": 30,
+      "name": "Corazon de Arrecife",
+      "objects": 9,
+      "triangles": 1908,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.75,
+        0.24
+      ],
+      "boundsMeters": [
+        1.04994,
+        0.7672,
+        0.6076
+      ],
+      "bytes": 80532
+    },
+    {
+      "index": 31,
+      "name": "Patas Paleta",
+      "objects": 10,
+      "triangles": 2240,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        0.8,
+        0.25
+      ],
+      "boundsMeters": [
+        0.90261,
+        0.5698,
+        0.4284
+      ],
+      "bytes": 64996
+    },
+    {
+      "index": 32,
+      "name": "Cola de Marea",
+      "objects": 9,
+      "triangles": 2016,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.7,
+        1.5
+      ],
+      "boundsMeters": [
+        1.12259,
+        0.84271,
+        0.74661
+      ],
+      "bytes": 59784
+    },
+    {
+      "index": 33,
+      "name": "Cabeza Noctiluz",
+      "objects": 14,
+      "triangles": 2716,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        2.75,
+        -0.4
+      ],
+      "boundsMeters": [
+        0.92019,
+        0.70499,
+        0.69963
+      ],
+      "bytes": 110180
+    },
+    {
+      "index": 34,
+      "name": "Nucleo Lunar",
+      "objects": 9,
+      "triangles": 1676,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.75,
+        0.24
+      ],
+      "boundsMeters": [
+        0.9752,
+        0.8106,
+        0.6496
+      ],
+      "bytes": 81920
+    },
+    {
+      "index": 35,
+      "name": "Garras de Medianoche",
+      "objects": 10,
+      "triangles": 2168,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        0.8,
+        0.25
+      ],
+      "boundsMeters": [
+        0.80956,
+        0.51134,
+        0.39338
+      ],
+      "bytes": 77432
+    },
+    {
+      "index": 36,
+      "name": "Alas de Eclipse",
+      "objects": 19,
+      "triangles": 3096,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.7,
+        1.5
+      ],
+      "boundsMeters": [
+        1.62258,
+        0.26754,
+        0.89063
+      ],
+      "bytes": 136428
     }
   ],
-  "totalTriangles": 60612,
-  "maxModuleTriangles": 4256
+  "totalTriangles": 81136,
+  "maxModuleTriangles": 4704
 }

@@ -25,12 +25,19 @@ return function()
         P:release(3); assert(P:assign(9)==3 and P:get(3)==nil)
     end)
     test("03 index, slots, rarity and percentages", function()
-        local C=catalog(); assert(#C.parts==28 and #C.tiers==7)
+        local C=catalog(); assert(#C.parts==36 and #C.tiers==7)
         local total=0; for _,t in C.tiers do total+=t.weight end
         assert(math.abs(total-100)<0.000001)
-        for i,d in C.parts do
-            assert(d.index==i and d.slot==C.slots[(i-1)%4+1] and d.tier==math.ceil(i/4))
-            if i>1 then assert(d.rate>C.parts[i-1].rate and d.price>C.parts[i-1].price) end
+        local prev=nil
+        for page,group in C.pages do
+            for k=1,4 do
+                local i=(group-1)*4+k
+                local d=C.parts[i]
+                assert(d.index==i and d.slot==C.slots[k] and d.rank==(page-1)*4+k)
+                assert(table.find(C.byTier[d.tier],i) and (i>28 or d.tier==math.ceil(i/4)))
+                if prev then assert(d.rate>prev.rate and d.price>prev.price) end
+                prev=d
+            end
         end
     end)
     test("04 independent guarantee clocks and weighted normalization",function()
@@ -149,7 +156,7 @@ return function()
     end)
     test("18 original visual catalog: every module fits the named socket",function()
         local C=catalog();local A=module(shared,"CreatureArtData");local V=module(shared,"CreatureVisual")
-        assert(#A.modules==28)
+        assert(#A.modules==36)
         local slots={}
         for i,d in A.modules do
             assert(d.index==i and d.name==C.parts[i].name and d.slot==C.parts[i].slotIndex)
@@ -428,10 +435,10 @@ return function()
             assert(lamps==2 and clamps==2)
         end
     end)
-    test("46 all 28 pieces fit the belt at full display scale",function()
+    test("46 all 36 pieces fit the belt at full display scale",function()
         local V=module(shared,"CreatureVisual")
         local anchor=Instance.new("Part");anchor.Anchored=true
-        for i=1,28 do
+        for i=1,#catalog().parts do
             local model,offset=V.attachOffer(i,anchor)
             anchor.CFrame=CFrame.new(14.1,3.65,200-i*12)
             model:PivotTo(anchor.CFrame*offset)
@@ -721,6 +728,36 @@ return function()
         q.contractsDone=9;assert(S.equipTheme(q,"crio") and S.rate(q)==11 and not S.equipTheme(q,"celestial"))
         q.contractsDone=20;assert(S.equipTheme(q,"celestial") and S.rate(q)==11.5)
         q.companion="notOwned";assert(not codec.decode(q,321,0))
+    end)
+    test("73 legacy discovery flags expand without shifting IDs",function()
+        local codec=module(script.Parent,"ProfileCodec")
+        local p=state().new(321,0)
+        p.foundParts=table.create(28,true)
+        local q=assert(codec.decode(p,321,0))
+        assert(#q.foundParts==36 and q.foundParts[28] and not q.foundParts[29])
+        p.foundParts[29]=true
+        assert(not codec.decode(p,321,0))
+    end)
+    test("74 both series can be bought, stored, assembled and saved",function()
+        local S=state();local M=market().new(0)
+        for _,base in {28,32} do
+            local p=S.new(321,0);p.coins=1000000
+            local ids={}
+            for k=1,4 do
+                assert(S.buy(p,M:offer(base+k,0,false),0))
+                assert(S.deposit(p)==1)
+                ids[k]=p.units[#p.units].id
+            end
+            assert(S.assemble(p,ids,0))
+            local q=assert(module(script.Parent,"ProfileCodec").decode(p,321,0))
+            assert(q.foundParts[base+4] and S.rate(q)==S.rate(p))
+        end
+    end)
+    test("75 guarantees include both new series",function()
+        local rng={NextInteger=function(_,a,b) return b end,NextNumber=function() return 0 end}
+        local seen={}
+        for _,o in market().new(0,rng):step(120) do if o.guaranteed then seen[o.part.index]=true end end
+        assert(seen[32] and seen[36])
     end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end

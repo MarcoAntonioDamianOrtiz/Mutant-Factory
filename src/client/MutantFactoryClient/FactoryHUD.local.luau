@@ -178,7 +178,7 @@ local function openAssembly()
             b.TextColor3=if category==i then colors.bg else colors.white
         end
         local units=availableFor(category)
-        table.sort(units,function(a,b) return a.part>b.part end)
+        table.sort(units,function(a,b) return C.parts[a.part].rank>C.parts[b.part].rank end)
         local height=math.clamp(math.floor(list.AbsoluteSize.Y*.52),86,156)
         list.CanvasSize=UDim2.new(0,0,0,math.ceil(#units/2)*height)
         if #units==1 then
@@ -228,7 +228,7 @@ local function cardView(card,index,unlocked,count)
         end
     end
     local x=.48;local width=.49
-    scaled(label(card,"Number",string.format("#%02d",index),UDim2.fromScale(x,.03),UDim2.fromScale(width,.18),12,bookColors.ink,true),8,12)
+    scaled(label(card,"Number",string.format("#%02d",d.rank),UDim2.fromScale(x,.03),UDim2.fromScale(width,.18),12,bookColors.ink,true),8,12)
     local name=if unlocked then d.name else "Objeto no encontrado"
     scaled(label(card,"ObjectName",name,UDim2.fromScale(x,.20),UDim2.fromScale(width,.31),16,bookColors.ink,true),9,16)
     if unlocked then
@@ -245,9 +245,9 @@ local function redrawCatalog()
     if mode~="catalog" or not pageProgress then return end
     local count=0;for i=1,#C.parts do if found(i) then count+=1 end end
     pageProgress.Text=count.." / "..#C.parts.." descubiertos"
-    local tier=C.tiers[catalogPage];local chance=marketData and marketData.odds[catalogPage] or tier.weight/100
-    local remaining=marketData and marketData.remaining[catalogPage] or tier.guarantee
-    pageOdds.Text=string.format("Tirada %.3f%%  |  %s",chance*100,if catalogPage==1 then "normal" else string.format("Garantia %02d:%02d",math.floor(remaining/60),remaining%60))
+    local tierIndex=C.parts[(C.pages[catalogPage]-1)*4+1].tier;local tier=C.tiers[tierIndex];local chance=marketData and marketData.odds[tierIndex] or tier.weight/100
+    local remaining=marketData and marketData.remaining[tierIndex] or tier.guarantee
+    pageOdds.Text=string.format("Rareza %.3f%%   ·   Por pieza %.5f%%   |   %s",chance*100,chance*100/#C.byTier[tierIndex],if catalogPage==1 then "normal" else string.format("Garantia %02d:%02d",math.floor(remaining/60),remaining%60))
     local counts={};if state then for _,u in state.units do counts[u.part]=(counts[u.part] or 0)+1 end end
     for index,card in catalogCards do
         local unlocked=found(index);local owned=counts[index] or 0
@@ -256,7 +256,7 @@ local function redrawCatalog()
 end
 local function openCatalog()
     mode="catalog";reveal();title.Text="Libro de descubrimientos";clear();catalogCards={}
-    local tier=C.tiers[catalogPage]
+    local tierIndex=C.parts[(C.pages[catalogPage]-1)*4+1].tier;local tier=C.tiers[tierIndex]
     local book=frame(body,"CollectionBook",UDim2.fromScale(0,0),UDim2.fromScale(1,1),bookColors.cover);stroke(book,bookColors.gold,2)
     local top=label(book,"TierTitle",tier.name,UDim2.fromScale(.03,.015),UDim2.fromScale(.53,.08),18,tier.color,true);scaled(top,10,21)
     pageProgress=label(book,"Progress","",UDim2.fromScale(.57,.015),UDim2.fromScale(.40,.08),14,bookColors.gold,true);pageProgress.TextXAlignment=Enum.TextXAlignment.Right;scaled(pageProgress,10,15)
@@ -266,19 +266,19 @@ local function openCatalog()
         stroke(page,Color3.fromRGB(148,119,75))
         local line=frame(page,"PageEdge",UDim2.new(if side==1 then .965 else .025,0,.05,0),UDim2.fromScale(.009,.90),bookColors.paper2);line.BorderSizePixel=0
         for row=1,2 do
-            local i=(catalogPage-1)*4+(side-1)*2+row
+            local i=(C.pages[catalogPage]-1)*4+(side-1)*2+row
             local card=frame(page,"Part"..i,UDim2.fromScale(.045,.045+(row-1)*.46),UDim2.fromScale(.91,.435),bookColors.paper2);stroke(card,Color3.fromRGB(169,143,101));catalogCards[i]=card
         end
         local pageNum=centered(scaled(label(page,"PageNumber",tostring((catalogPage-1)*2+side),UDim2.fromScale(0,.94),UDim2.fromScale(1,.06),10,bookColors.ink,true),7,10))
     end
     local function change(delta)
-        local nextPage=math.clamp(catalogPage+delta,1,#C.tiers)
+        local nextPage=math.clamp(catalogPage+delta,1,#C.pages)
         if nextPage~=catalogPage then catalogPage=nextPage;openCatalog() end
     end
     local prev=button(book,"PreviousPage","< Anterior",UDim2.fromScale(.025,.885),UDim2.fromScale(.28,.095),if catalogPage>1 then bookColors.gold else colors.muted,function() change(-1) end)
-    local nextBtn=button(book,"NextPage","Siguiente >",UDim2.fromScale(.695,.885),UDim2.fromScale(.28,.095),if catalogPage<#C.tiers then bookColors.gold else colors.muted,function() change(1) end)
+    local nextBtn=button(book,"NextPage","Siguiente >",UDim2.fromScale(.695,.885),UDim2.fromScale(.28,.095),if catalogPage<#C.pages then bookColors.gold else colors.muted,function() change(1) end)
     scaled(prev,9,15);scaled(nextBtn,9,15)
-    centered(scaled(label(book,"Spread",catalogPage.." / "..#C.tiers,UDim2.fromScale(.33,.885),UDim2.fromScale(.34,.095),13,bookColors.gold,true),9,14))
+    centered(scaled(label(book,"Spread",catalogPage.." / "..#C.pages,UDim2.fromScale(.33,.885),UDim2.fromScale(.34,.095),13,bookColors.gold,true),9,14))
     redrawCatalog()
 end
 
@@ -807,7 +807,7 @@ local function refreshInventory()
         local preview=partImage(r,u.part,true)
         preview.Size=UDim2.fromScale(.135,.86)
         frame(r,"Rarity",UDim2.fromScale(0,0),UDim2.fromScale(.015,1),t.color)
-        scaled(label(r,"Part","#"..d.index.." "..d.name,UDim2.fromScale(.18,.05),UDim2.fromScale(.46,.48),15,t.color,true),10,16)
+        scaled(label(r,"Part","#"..d.rank.." "..d.name,UDim2.fromScale(.18,.05),UDim2.fromScale(.46,.48),15,t.color,true),10,16)
         scaled(label(r,"Type",C.slots[d.slotIndex].." · "..t.name.."  |  +"..d.rate.." M/s",UDim2.fromScale(.18,.55),UDim2.fromScale(.46,.42),11,colors.muted),8,12)
         local status=if u.status=="pending" then "SIN DEPOSITAR" elseif u.status=="installed" then "INSTALADA" else "PROTEGIDA"
         centered(scaled(label(r,"Status",status,UDim2.fromScale(.65,.10),UDim2.fromScale(.33,.80),12,if u.status=="pending" then colors.orange else colors.lime,true),8,13))
@@ -874,8 +874,40 @@ local function openAlbum(page)
 end
 openInventory=function()
     openPanel("inventory","Almacén · Piezas")
-    inventoryHeader=scaled(label(body,"Summary","Cargando",UDim2.fromScale(.02,0),UDim2.fromScale(.62,.12),15,colors.teal,true),8,15)
-    scaled(button(body,"Mutants","Mutantes  >",UDim2.fromScale(.66,0),UDim2.fromScale(.32,.125),colors.lime,openAlbum),8,15)
+    inventoryHeader=scaled(label(body,"Summary","Cargando",UDim2.fromScale(.02,0),UDim2.fromScale(.47,.12),15,colors.teal,true),8,15)
+    scaled(button(body,"Series","Series",UDim2.fromScale(.50,0),UDim2.fromScale(.22,.125),colors.teal,function()
+        openPanel("series","Marea y eclipse   /   Series")
+        local pos=UDim2.fromScale
+        for j,base in {28,32} do
+            local d=C.parts[base+1]
+            local tier=C.tiers[d.tier]
+            local card=frame(body,d.family,pos(.015+(j-1)*.495,.02),pos(.475,.78),colors.panel)
+            stroke(card,tier.color,2)
+            local count=0
+            for k=1,4 do
+                local known=found(base+k)
+                if known then count+=1 end
+                frame(card,"Segment"..k,pos(.05+(k-1)*.23,.92),pos(.21,.025),if known then tier.color else colors.muted)
+            end
+            centered(scaled(label(card,"Name",d.family,pos(.03,.02),pos(.94,.12),22,tier.color,true),10,24))
+            local view=Instance.new("ViewportFrame");view.Size=pos(.92,.56);view.Position=pos(.04,.17)
+            view.BackgroundColor3=if j==1 then Color3.fromRGB(14,58,77) else Color3.fromRGB(38,29,75)
+            view.Ambient=Color3.fromRGB(205,215,239);view.Parent=card;rounded(view)
+            local model=Visual.build({base+1,base+2,base+3,base+4},nil,Vector3.zero,1);model.Parent=view
+            local cf,size=model:GetBoundingBox()
+            local camera=Instance.new("Camera");camera.FieldOfView=39;camera.Parent=view;view.CurrentCamera=camera
+            local function fit()
+                local aspect=view.AbsoluteSize.X/math.max(1,view.AbsoluteSize.Y)
+                local distance=math.max(size.Y,(size.X+.3*size.Z)/math.max(.15,aspect))*1.6+size.Z*.42
+                camera.CFrame=CFrame.lookAt(cf.Position+Vector3.new(if j==1 then .28 else -.28,.16,-1).Unit*distance,cf.Position)
+            end
+            view:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit);fit()
+            centered(scaled(label(card,"Progress",tier.name.."   /   "..count.." de 4 descubiertas",pos(.03,.76),pos(.94,.12),15,colors.white,true),8,16))
+        end
+        button(body,"Back","Volver",pos(.015,.84),pos(.23,.14),colors.teal,openInventory)
+        scaled(label(body,"Tip","Combina sus piezas con las de cualquier otro mutante.",pos(.27,.84),pos(.715,.14),15,colors.white,true),8,16)
+    end),8,15)
+    scaled(button(body,"Mutants","Mutantes  >",UDim2.fromScale(.74,0),UDim2.fromScale(.24,.125),colors.lime,openAlbum),8,15)
     inventoryList=scroller(body,UDim2.fromScale(.02,.13),UDim2.fromScale(.96,.85));refreshInventory()
 end
 local function refreshRanks()
@@ -889,7 +921,7 @@ local function refreshRanks()
     for _,child in rankList:GetChildren() do if child:IsA("Frame") then child:Destroy() end end
     for i,r in rows do
         local line=frame(rankList,"Rank"..i,UDim2.new(),UDim2.new(1,-7,0,49),if r.uid==player.UserId then Color3.fromRGB(37,76,76) else colors.panel);line.LayoutOrder=i
-        local vals={i..". "..r.name,tostring(r.rate),formatNumber(r.coins),tostring(r.found).."/28",(C.tiers[r.rarity] and C.tiers[r.rarity].name or "-")}
+        local vals={i..". "..r.name,tostring(r.rate),formatNumber(r.coins),tostring(r.found).."/"..#C.parts,(C.tiers[r.rarity] and C.tiers[r.rarity].name or "-")}
         local widths={.31,.17,.20,.12,.20};local x=.015
         for k,v in vals do scaled(label(line,"Stat"..k,v,UDim2.fromScale(x,.06),UDim2.fromScale(widths[k]-.015,.88),13,if k==5 and C.tiers[r.rarity] then C.tiers[r.rarity].color else colors.white,true),8,14);x+=widths[k] end
     end

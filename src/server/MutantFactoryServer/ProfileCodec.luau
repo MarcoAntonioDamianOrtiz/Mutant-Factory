@@ -31,7 +31,7 @@ function Codec.encode(p,uid)
     copy.dailyCount=dailyCount;copy.lastDailyDay=lastDay;copy.communityClaimed=community
     local found=table.create(#C.parts,false)
     if p.foundParts~=nil then
-        if not array(p.foundParts,#C.parts,#C.parts) then return nil end
+        if not array(p.foundParts,28,28) and not array(p.foundParts,#C.parts,#C.parts) then return nil end
         for i,v in p.foundParts do if type(v)~="boolean" then return nil end;found[i]=v end
     end
     copy.foundParts=found

@@ -456,7 +456,7 @@ local function spawnOffer(offer)
     part:SetAttribute("OfferId",offer.id);part:SetAttribute("PartIndex",d.index)
     part:SetAttribute("Departure",workspace:GetServerTimeNow())
     CollectionService:AddTag(part,"MFMovingOffer")
-    local title,detail=W.label(part,"#"..d.index.." "..d.name,Catalog.tiers[d.tier].name.." | "..d.price.." M | +"..d.rate.."/s",tint)
+    local title,detail=W.label(part,"#"..d.rank.." "..d.name,Catalog.tiers[d.tier].name.." | "..d.price.." M | +"..d.rate.."/s",tint)
     title.Parent.Parent.StudsOffsetWorldSpace=Vector3.new(0,3.65,0)
     title.Parent.Parent.Size=UDim2.fromOffset(180,62);title.Parent.Parent.MaxDistance=26
     local prompt=W.prompt(part,"Comprar "..d.price.." M",d.name);prompt.MaxActivationDistance=9

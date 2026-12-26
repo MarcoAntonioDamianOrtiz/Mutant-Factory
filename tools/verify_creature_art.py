@@ -22,7 +22,7 @@ def read_glb(path):
 
 def main():
     design=json.loads((SOURCE/'design.json').read_text(encoding='utf8'));report=json.loads((SOURCE/'mesh_report.json').read_text(encoding='utf8'))
-    assert len(design['modules'])==len(report['modules'])==28
+    assert len(design['modules'])==len(report['modules'])==36
     total=0
     for d,r in zip(design['modules'],report['modules']):
         i=d['index'];path=EXPORT/f'p{i:02}.glb';doc,triangles=read_glb(path)
@@ -39,6 +39,6 @@ def main():
             acc=starter['accessors'][sampler['input']];durations.append(acc['max'][0]-acc['min'][0])
     assert all(3.9<=duration<=4.1 for duration in durations),durations
     blend=(SOURCE/'MutantFactory_Modular.blend').read_bytes();assert len(blend)>100000
-    print(f'PASS: 28 static GLBs, {total:,} triangles; max {report["maxModuleTriangles"]:,}; no nonmanifold edges reported; starter idle {len(anims)} tracks, {max(durations):.2f} sec; {len(blend):,} byte .blend')
+    print(f'PASS: 36 static GLBs, {total:,} triangles; max {report["maxModuleTriangles"]:,}; no nonmanifold edges reported; starter idle {len(anims)} tracks, {max(durations):.2f} sec; {len(blend):,} byte .blend')
 
 if __name__=='__main__':main()

@@ -27,13 +27,13 @@ end
 function Market:step(now,boost)
     local offers={}
     for tier=2,#C.tiers do
-        if self:remaining(tier,now)==0 then offers[#offers+1]=self:offer((tier-1)*4+self.rng:NextInteger(1,4),now,true) end
+        if self:remaining(tier,now)==0 then offers[#offers+1]=self:offer(C.byTier[tier][self.rng:NextInteger(1,#C.byTier[tier])],now,true) end
     end
     if now-self.lastOrdinary>=C.config.cadence then
         self.lastOrdinary=now
         local roll,chosen=self.rng:NextNumber(),#C.tiers
         for tier,p in self:odds(now,boost) do roll-=p; if roll<=0 then chosen=tier; break end end
-        offers[#offers+1]=self:offer((chosen-1)*4+self.rng:NextInteger(1,4),now,false)
+        offers[#offers+1]=self:offer(C.byTier[chosen][self.rng:NextInteger(1,#C.byTier[chosen])],now,false)
     end
     return offers
 end

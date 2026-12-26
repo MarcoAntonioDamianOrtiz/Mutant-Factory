@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.21.0)
+## Prueba rápida: prototipo (base de versionado 0.22.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -189,3 +189,19 @@ En Archivo > Mutantes, pulsa Seguirme para llevar una copia visual de una forma 
 En la tienda, Volcánico cuesta 3.500 M una sola vez y otorga 8 %. Criogénico requiere 9 contratos y otorga 10 %. Celestial requiere 20 contratos y otorga 15 %. Se mantiene Aurora al completar 15 contratos. Solo se aplica el estilo equipado.
 Brote ofrece abono por 120 M durante 180 segundos de la sesión. Reduce a la mitad los tiempos de las cosechas iniciadas mientras esté activo. Salir termina el efecto. Las semillas siguen modificando la probabilidad de variantes de forma independiente.
 El recurso 100371667096118 reúne los iconos originales de navegación y laboratorios.
+
+## Marea y eclipse v0.22.0
+
+En **Archivo → Series** puedes ver a Ajolux y Noctiluz en 3D. Compra una pieza en la banda, llévala al almacén y elige su ranura en Ensamblaje. Las cuatro piezas de cada serie se pueden combinar libremente. El progreso cuenta descubrimientos históricos.
+
+El libro ordena por producción y mantiene los identificadores guardados. Las series ocupan las páginas dobles 5 y 7. Las tiradas épicas y legendarias se dividen ahora entre ocho piezas por rareza. Sus relojes siguen en 40 y 120 segundos.
+
+![Noctiluz y Ajolux](assets/preview/Tide_Eclipse.png)
+
+El juego usa geometría nativa generada a partir del mismo diseño que Blender. Para regenerar la expansión desde la raíz del repositorio con Blender 5.1 en PATH, ejecuta en orden
+
+```sh
+python tools/creature_design.py
+blender --background --factory-startup --python tools/build_creature_blender.py -- --expansion
+python tools/verify_creature_art.py
+```

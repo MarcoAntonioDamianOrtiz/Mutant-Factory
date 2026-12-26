@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.22.0
+
+- Marea y eclipse incorpora ocho piezas intercambiables de Ajolux y Noctiluz, con modelos originales de Blender y vistas 3D en Archivo → Series.
+- El libro crece a 36 piezas, distingue la probabilidad por rareza y por pieza y mantiene ocultas las fichas pendientes.
+- Las partidas de 28 piezas conservan su progreso. Los precios y la producción aumentan según el orden del libro.
+- 75 pruebas en Studio y 36 GLB validados.
+
 ## 0.21.0
 
 - Secuencia 3D de ensamblaje con piezas reales, brazos, suero y activación por rareza. Se puede omitir.
