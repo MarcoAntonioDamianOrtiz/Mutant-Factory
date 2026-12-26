@@ -1,6 +1,73 @@
 -- Cosmetic, locally evaluated rigid idle. Server hitboxes never move.
 local CollectionService=game:GetService("CollectionService")
 local RunService=game:GetService("RunService")
+-- The held item and the flight use the same small model on every rig.
+local player=game.Players.LocalPlayer
+local crops=require(game.ReplicatedStorage:WaitForChild("MutantFactoryShared").Progression).crops
+local function fruit(key)
+    local m=Instance.new("Model");m.Name="Food_"..key
+    local tint=if crops[key] then crops[key].color else Color3.fromRGB(193,117,255)
+    local function bead(x,y,z,d,c)
+        local o=Instance.new("Part");o.Shape=Enum.PartType.Ball;o.Size=Vector3.one*d
+        o.Color=c;o.Anchored=true;o.CanTouch=false;o.CanQuery=false;o.CanCollide=false;o.CastShadow=false
+        o.Position=Vector3.new(x,y,z);o.Material=Enum.Material.SmoothPlastic;o.Parent=m
+    end
+    if key=="chile" then
+        for j=0,5 do bead(j*j*.018-.14,.28-.145*j,0,.53-.069*j,tint) end
+    elseif key=="baya" then
+        for j=0,2 do bead(.25*math.cos(j*2.1),.05,.25*math.sin(j*2.1),.55,tint) end
+        bead(0,-.22,0,.55,tint)
+    else bead(0,0,0,.9,tint) end
+    if key~="practice" then bead(-.05,.5,0,.26,Color3.fromRGB(119,237,59));bead(.11,.6,0,.16,Color3.fromRGB(70,190,77)) end
+    m.WorldPivot=CFrame.identity;m.Parent=workspace
+    return m
+end
+local held,heldKey=nil,nil
+local flights={}
+local function handOf(char)
+    return char and (char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm"))
+end
+local function grip(hand)
+    return hand.CFrame*CFrame.new(0,-hand.Size.Y*.42,-.44)
+end
+game.ReplicatedStorage:WaitForChild("MutantFactoryRemotes"):WaitForChild("Update").OnClientEvent:Connect(function(kind,data)
+    if kind~="throwFX" or not data.player then return end
+    local char=data.player.Character;local hand=handOf(char)
+    if not hand or (hand.Position-workspace.CurrentCamera.CFrame.Position).Magnitude>125 then return end
+    local m=fruit(data.food);m:PivotTo(grip(hand))
+    local upper=char:FindFirstChild("RightUpperArm") or char:FindFirstChild("Torso")
+    local joint=upper and (upper:FindFirstChild("RightShoulder") or upper:FindFirstChild("Right Shoulder"))
+    table.insert(flights,{item=m,hand=hand,to=data.target,start=time(),joint=joint,own=data.player==player,from=grip(hand).Position})
+end)
+RunService.PreSimulation:Connect(function()
+    local throwing=false
+    for i=#flights,1,-1 do
+        local f=flights[i];local age=time()-f.start
+        if f.own then throwing=true end
+        if f.joint and f.joint.Parent and age>=.5 then
+            f.joint.Transform=CFrame.identity;f.joint=nil
+        end
+        if f.joint and f.joint.Parent and age<.5 then
+            local swing=math.sin(math.pi*age/.5)
+            f.joint.Transform=CFrame.Angles(2.25*swing,0,.28*swing)
+        end
+        if age>=.58 then f.item:Destroy();table.remove(flights,i)
+        elseif age<.21 and f.hand.Parent then
+            local cf=grip(f.hand);f.from=cf.Position;f.item:PivotTo(cf)
+        else
+            local t=math.clamp((age-.21)/.37,0,1)
+            local point=f.from:Lerp(f.to,t)+Vector3.yAxis*(16*t*(1-t))
+            f.item:PivotTo(CFrame.new(point)*CFrame.Angles(t*6,0,0))
+        end
+    end
+    local hand=handOf(player.Character)
+    local key=if hand and not throwing then player:GetAttribute("MFHeld") else nil
+    if key~=heldKey then
+        if held then held:Destroy() end
+        heldKey=key;held=if key then fruit(key) else nil
+    end
+    if held then held:PivotTo(grip(hand)) end
+end)
 local tracked={}
 local function track(model)
     if not model:IsA("Model") then return end

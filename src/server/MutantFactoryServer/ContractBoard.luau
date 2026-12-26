@@ -32,4 +32,53 @@ function Board.new(store,resolve,clock)
     end
     return board
 end
+-- One ledger per player. A receipt retry never adds the same Robux twice.
+function Board.receipt(old,receipt)
+    local data=old or {total=0,seen={}}
+    if not data.seen[receipt.PurchaseId] then
+        data.seen[receipt.PurchaseId]=true
+        data.total+=receipt.CurrencySpent
+    end
+    return data
+end
+function Board.park(panels,live,active)
+    local ds=game:GetService("DataStoreService")
+    local cash=live and ds:GetOrderedDataStore("MFWallet_v1")
+    local spent=live and ds:GetOrderedDataStore("MFSpent_v1")
+    local ledger=live and ds:GetDataStore("MFReceiptLog_v1")
+    local function resolve(uid) return game.Players:GetNameFromUserIdAsync(uid) end
+    local lists={cash=Board.new(cash,resolve,time),spent=Board.new(spent,resolve,time)}
+    local function redraw()
+        for key,list in lists do
+            local rows,msg=list.read()
+            if not live and key=="cash" then
+                for player,p in active do table.insert(rows,{name=player.Name,total=p.coins}) end
+                table.sort(rows,function(a,b) return a.total>b.total end)
+            end
+            for i=1,8 do
+                local row=rows[i]
+                panels[key][i].Text=if row then string.format("%d.  %s     %d %s",i,row.name,row.total,if key=="cash" then "M" else "R$") elseif i==1 then (if live and msg~="" then "Actualizando…" else "Sin registros") else ""
+            end
+        end
+    end
+    task.spawn(function() while true do redraw();task.wait(if live then 65 else 4) end end)
+    local last={}
+    local api={}
+    function api.wallet(uid,value)
+        if not cash or uid<=0 or last[uid]==value then return end
+        local ok=pcall(function() cash:SetAsync(tostring(uid),value) end)
+        if ok then last[uid]=value end
+    end
+    function api.recordReceipt(receipt)
+        if not ledger then return false end
+        local ok,data=pcall(function()
+            return ledger:UpdateAsync(tostring(receipt.PlayerId),function(old) return Board.receipt(old,receipt) end)
+        end)
+        if not ok then return false end
+        return pcall(function()
+            spent:UpdateAsync(tostring(receipt.PlayerId),function(old) return math.max(old or 0,data.total) end)
+        end)
+    end
+    return api
+end
 return Board

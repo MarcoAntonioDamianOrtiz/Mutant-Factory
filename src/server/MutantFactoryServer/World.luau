@@ -130,8 +130,23 @@ function W.build()
         local floor=lp("Floor",0,.62,0,Vector3.new(48,.65,48),Color3.fromRGB(158,199,196))
         lp("BackWall",23.5,4.5,0,Vector3.new(1,8,48),dark)
         lp("Trim",22.95,8,0,Vector3.new(.22,.35,47),teal,Enum.Material.Neon)
-        for _,zz in {-23.5,23.5} do lp("SideWall",5,2,zz,Vector3.new(37,3,.9),metal) end
-        local sign=lp("LabSign",-21,2,-17,Vector3.new(3,3,3),dark); local nameLabel,detailLabel=W.label(sign,"LAB "..i,"Disponible",lime);sign.Sign.MaxDistance=48
+        for _,zz in {-23.5,23.5} do lp("SideWall",0,2,zz,Vector3.new(47,3,.9),metal) end
+        local sign=lp("LabSign",-24.25,6,-13,Vector3.new(.4,4.2,11),dark)
+        sign.CFrame=CFrame.lookAt(sign.Position,sign.Position-Vector3.xAxis*side)
+        sign.Size=Vector3.new(11,4.2,.4)
+        local face=Instance.new("SurfaceGui");face.Name="Sign";face.CanvasSize=Vector2.new(660,252);face.Parent=sign
+        local plate=Instance.new("Frame");plate.Name="Frame";plate.Size=UDim2.fromScale(1,1);plate.BackgroundColor3=dark;plate.Parent=face
+        local function line(name,y,color)
+            local l=Instance.new("TextLabel");l.Name=name;l.BackgroundTransparency=1;l.Position=UDim2.fromScale(.32,y);l.Size=UDim2.fromScale(.64,.38)
+            l.TextScaled=true;l.Font=Enum.Font.GothamBlack;l.TextColor3=color;l.Parent=plate;return l
+        end
+        local nameLabel=line("Title",.1,lime);nameLabel.Text="LAB "..i
+        local detailLabel=line("Owner",.52,pale);detailLabel.Text="Disponible"
+        local pad=lp("Claim",-27,1,0,Vector3.new(.54,5.4,5.4),Color3.fromRGB(245,43,62),Enum.Material.Neon)
+        pad.Shape=Enum.PartType.Cylinder;pad.CFrame*=CFrame.Angles(0,0,math.pi/2)
+        local prompt=W.prompt(pad,"Reclamar","Laboratorio "..i);prompt.MaxActivationDistance=7
+        local padTitle=W.label(pad,"RECLAMAR","Laboratorio "..i,lime)
+        pad.Sign.MaxDistance=32;pad.Sign.StudsOffsetWorldSpace=Vector3.new(0,3,0)
         local assemble=lp("Assembly",-7,1.95,-10,Vector3.new(6,2,5),teal);W.label(assemble,"ENSAMBLAJE","Selecciona cuatro piezas",lime)
         local deposit=lp("Deposit",-7,1.9,10,Vector3.new(5,1.9,5),orange);W.label(deposit,"ALMACÉN","Protege las compras",orange)
         local machine=lp("Machine",10,1.42,0,Vector3.new(8,1.1,8),dark)
@@ -254,7 +269,8 @@ function W.build()
         end
         W.layout(lab,{1,4,3,6})
         local avatar=Instance.new("ImageLabel");avatar.Name="Portrait";avatar.Size=UDim2.fromOffset(42,42);avatar.Position=UDim2.new(.5,-21,0,-44);avatar.BackgroundTransparency=1;avatar.Parent=sign.Sign.Frame
-        lab.avatar=avatar
+        avatar.Size=UDim2.fromOffset(174,174);avatar.Position=UDim2.fromOffset(18,39)
+        lab.avatar=avatar;lab.claim=pad
         lab.crops={}
         for k,food in {"chile","baya"} do
             local x=if k==1 then -7 else 4
@@ -328,7 +344,47 @@ function W.build()
     local core=deco(root,"ReactorLabelAnchor",Vector3.new(45,3.95,0),Vector3.new(.1,.1,.1),lime,Enum.Material.SmoothPlastic)
     core.Transparency=1
     W.label(core,"REACTOR","Suerte comunitaria",lime)
-    local spawn=workspace:FindFirstChildOfClass("SpawnLocation"); if spawn then spawn.Position=Vector3.new(-28,1,0);spawn.Size=Vector3.new(9,1,9);spawn.Color=teal;spawn.Material=Enum.Material.SmoothPlastic end
+    local park=Instance.new("Model");park.Name="PlazaBrote";park.Parent=root
+    local function plaza(name,x,y,z,w,h,d,color,material)
+        return part(name,Vector3.new(x,y,120+z),Vector3.new(w,h,d),color,material,park)
+    end
+    local spawn=workspace:FindFirstChildOfClass("SpawnLocation") or Instance.new("SpawnLocation",workspace)
+    spawn.Position=Vector3.new(-51,.6,120);spawn.Size=Vector3.new(8,.5,8);spawn.Transparency=1;spawn.CanCollide=false;spawn.Neutral=true
+    for _,o in spawn:GetChildren() do if o:IsA("Decal") then o.Transparency=1 end end
+    for j,color in {dark,teal,metal} do
+        local ring=plaza("Arrival",-51,.43+j*.1,0,.14,13-j,13-j,color,if j==2 then Enum.Material.Neon else Enum.Material.Slate)
+        ring.Shape=Enum.PartType.Cylinder;ring.CFrame*=CFrame.Angles(0,0,math.pi/2)
+    end
+    local boards={}
+    for _,k in {-1,1} do
+        local accent=if k<0 then lime else orange
+        local panel=plaza("Ranking",-74,7,k*8,14,12,.65,dark)
+        panel.CFrame=CFrame.lookAt(panel.Position,Vector3.new(-51,7,120))
+        local face=Instance.new("SurfaceGui");face.CanvasSize=Vector2.new(700,600);face.Parent=panel
+        local rows={}
+        for n=0,8 do
+            local t=Instance.new("TextLabel");t.Size=UDim2.fromOffset(664,if n==0 then 70 else 53)
+            t.Position=UDim2.fromOffset(18,if n==0 then 13 else 36+n*61)
+            t.BackgroundColor3=if n==0 then accent elseif n%2==0 then metal else dark
+            t.TextColor3=if n==0 then dark elseif n==1 then accent else pale
+            t.Font=Enum.Font.GothamBold;t.TextSize=if n==0 then 38 else 31
+            t.Text=if n==0 then (if k<0 then "MUTACOINS" else "ROBUX GASTADOS").."  •  GLOBAL" else ""
+            t.Parent=face;rows[n]=t
+        end
+        boards[if k<0 then "cash" else "spent"]=rows
+        for _,x in {-59,-42} do
+            plaza("Planter",x,1,k*9,6,1.6,2,dark)
+            for j=-1,1 do
+                local bush=plaza("Hedge",x+j*1.72,2,k*9,2.35,2.35,2.35,if j==0 then lime else teal)
+                bush.Shape=Enum.PartType.Ball
+            end
+        end
+        plaza("Seat",-51,1.6,k*9,7,.5,2,orange,Enum.Material.Wood)
+        plaza("Back",-51,2.3,k*10,7,2,.45,metal)
+        for j=-1,1,2 do plaza("Foot",-51+j*2.6,.94,k*9,.4,1.2,1.6,dark) end
+        plaza("Lamp",-64,4,k*11,.45,8,.45,dark)
+        local globe=plaza("Lantern",-64,8,k*11,2,2,2,accent,Enum.Material.Neon);globe.Shape=Enum.PartType.Ball
+    end
     -- Perimeter planting and alternating light pylons keep the central walkways clear.
     for _,side in {-1,1} do
         for z=-216,216,24 do
@@ -423,6 +479,6 @@ function W.build()
         end
     end
     local offers=Instance.new("Folder");offers.Name="Offers";offers.Parent=root
-    return {root=root,counter=counter,labs=labs,offers=offers,belt=belt,reactor=reactor,reactorCore=core}
+    return {boards=boards,arrival=spawn.Position+Vector3.new(0,4,0),root=root,counter=counter,labs=labs,offers=offers,belt=belt,reactor=reactor,reactorCore=core}
 end
 return W

@@ -30,18 +30,28 @@ function T.entrance(lab,side,center)
     local facade=Instance.new("Model");facade.Name="Facade";facade.Parent=lab.model
     lab.facade=facade;lab.doors={};lab.entry=pos(-23,4,0)
     for _,k in {-1,1} do
-        part(facade,"Wing",-23,4.6,k*11,1.3,7.4,8,"panel",true)
+        part(facade,"Wing",-23,4.6,k*15.4,1.3,8.8,17.2,"panel",true)
         part(facade,"Pillar",-23,5.5,k*7,2,9,1.5,"wall",true)
         part(facade,"Guide",-24.05,5.5,k*7,.18,7,.4,"accent")
-        local door=part(facade,"Slide",-23,4.9,k*3.2,.55,7.9,6.4,"wall")
-        door.Transparency=.22;door.Material=Enum.Material.Glass
+        local door=part(facade,"Slide",-23,4.9,k*3.2,.55,7.9,6.44,"wall",true)
+        door.Material=Enum.Material.Metal
+        for _,face in {Enum.NormalId.Left,Enum.NormalId.Right} do
+            local panel=Instance.new("SurfaceGui");panel.Face=face;panel.CanvasSize=Vector2.new(310,400);panel.Parent=door
+            for j=1,5 do
+                local bar=Instance.new("Frame");bar.BorderSizePixel=0
+                bar.Size=UDim2.fromScale(if j==3 then .88 else .74,if j==3 then .036 else .022)
+                bar.Position=UDim2.fromScale(if j==3 then .06 else .13,j/6)
+                bar.BackgroundColor3=if j==3 then Color3.fromRGB(97,242,221) else Color3.fromRGB(21,36,53)
+                bar.Parent=panel
+            end
+        end
         table.insert(lab.doors,{door,door.Position,door.Position+Vector3.new(0,0,k*6.25)})
         for j=1,3 do
             local slash=part(facade,"Fin",-23.8,4.6,k*(8+j*1.55),.3,4.2,.6,"accent")
             slash.CFrame*=CFrame.Angles(k*.38,0,0)
         end
     end
-    part(facade,"Header",-23,9.9,0,2,2,30,"wall")
+    part(facade,"Header",-23,9.9,0,2,2,48,"wall")
     part(facade,"Strip",-24.1,9.6,0,.25,.26,25,"accent")
     local badge=part(facade,"Crest",-24.4,10,0,.64,3.3,3.3,"panel")
     badge.CFrame*=CFrame.Angles(math.pi/4,0,0)

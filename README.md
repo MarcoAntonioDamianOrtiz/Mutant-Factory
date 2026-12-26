@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.17.0)
+## Prueba rápida: prototipo (base de versionado 0.18.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -152,3 +152,11 @@ Ajustes aparece junto al saldo. Auto empieza en Media y mide los FPS en ventanas
 El tutorial se ofrece en perfiles nuevos y se puede repetir desde Ajustes. Las cápsulas de la galería se llenan automáticamente con la última versión de cada forma registrada en el álbum. Tras seis contratos, usa el ascensor en la esquina de tu parcela. Las copias de exhibición no generan ingresos adicionales.
 
 La banda recorre 432 studs en 72 segundos. Probar de pie y con un objeto libre sobre un carril. Los elementos de decoración pequeña y las ofertas visuales no bloquean al jugador. Las pruebas 64 y 65 verifican preferencias, migración y velocidad de las superficies.
+
+## Plaza y lanzamiento v0.18.0
+
+Al entrar, busca una base disponible. Pisa el círculo rojo o usa Reclamar. La reserva dura una sesión y el perfil viaja contigo. Selecciona Chile, pulsa LANZAR dos veces y cambia a Baya para el tercer lanzamiento. El servidor valida la propiedad, el inventario y la cercanía a la incubadora.
+
+Las tablas de la plaza leen hasta ocho posiciones globales cada 65 segundos. Mutacoins refleja el saldo de la última escritura confirmada, sin incluir producción pendiente. En Studio se muestran saldos de la sesión. El registro de Robux solo admite recibos verificados con CurrencySpent y deduplicación por PurchaseId. supportProducts está vacío por defecto. Solo se deben registrar productos de apoyo sin beneficio adicional en ese filtro. El pase dorado no informa del importe exacto por esta vía y sigue fuera de venta. No se imputan gastos históricos ni precios de catálogo.
+
+Las pruebas 66 a 68 comprueban exclusividad de las parcelas, recibos repetidos y estructura de la plaza. La validación entre servidores requiere una experiencia en ejecución con acceso a datos reales.

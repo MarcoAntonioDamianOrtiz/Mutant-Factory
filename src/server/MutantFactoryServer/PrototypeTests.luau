@@ -462,7 +462,7 @@ return function()
             assert(not old or not old.Parent)
             assert(lab.facade.Signature:FindFirstChild(names[i]))
             assert(lab.facade.Signature.Sill.Welcome.Color==T.themes[id].accent)
-            assert(#lab.doors==2 and not lab.doors[1][1].CanCollide)
+            assert(#lab.doors==2 and lab.doors[1][1].CanCollide)
         end
         lab.model:Destroy()
     end)
@@ -641,6 +641,28 @@ return function()
             end
         end
         assert(count==8)
+    end)
+    test("66 claims reject occupied plots and second claims",function()
+        local p=module(script.Parent,"Plots").new(8)
+        assert(not p:claim(11,0) and p:claim(11,5))
+        assert(not p:claim(11,6) and not p:claim(12,5))
+        p:release(11);assert(p:claim(12,5) and p:get(12)==5)
+    end)
+    test("67 spending ledger ignores receipt retries",function()
+        local B=module(script.Parent,"ContractBoard")
+        local receipt={PurchaseId="test",CurrencySpent=18}
+        local saved=B.receipt(nil,receipt)
+        assert(B.receipt(saved,receipt).total==18)
+        assert(B.receipt(saved,{PurchaseId="second",CurrencySpent=7}).total==25)
+    end)
+    test("68 plaza and claim controls",function()
+        local map=workspace.MutantFactoryMap
+        local count=0
+        for _,v in map.PlazaBrote:GetChildren() do if v.Name=="Ranking" then count+=1 end end
+        assert(count==2)
+        for i=1,8 do
+            local lab=map["Lab"..i];assert(lab.Claim.Interact and lab.LabSign.Sign.Frame.Owner)
+        end
     end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end

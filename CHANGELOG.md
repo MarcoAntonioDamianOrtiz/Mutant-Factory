@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.18.0
+
+- Lanzamiento asistido desde la planta baja, alimento visible en la mano, animación del brazo y trayectoria en arco.
+- El tutorial ilumina el siguiente alimento o el botón LANZAR y confirma el descubrimiento de Inferno con un trofeo.
+- Plaza de aparición con bancos, luces y tablas globales de saldo y gastos verificados. La de Robux permanece vacía sin productos de apoyo configurados.
+- Ocho bases reclamables con botón rojo, cartel del propietario y puertas correderas sólidas.
+
 ## 0.17.0
 
 - Ajustes de calidad automática según los FPS, tres niveles manuales y control independiente de partículas. Las preferencias se guardan en el perfil.

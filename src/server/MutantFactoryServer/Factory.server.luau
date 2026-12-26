@@ -37,6 +37,14 @@ local ordered=if RunService:IsStudio() or game.GameId==0 then nil else game:GetS
 local board=require(script.Parent.ContractBoard).new(ordered,function(uid) return Players:GetNameFromUserIdAsync(uid) end,time)
 local store=ProfileStore.new(backend,if game.JobId~="" then game.JobId else "local",os.time)
 local active,cooldowns,creatures,offerParts={},{},{},{}
+local park=require(script.Parent.ContractBoard).park(world.boards,ordered~=nil,active)
+-- Only explicitly configured support products. Never consume an unknown receipt.
+local supportProducts={}
+if ordered and #supportProducts>0 then
+    MarketplaceService:BindReceiptHandler(Enum.ReceiptType.DeveloperProduct,function(receipt)
+        return if park.recordReceipt(receipt) then Enum.ReceiptDecision.Processed else Enum.ReceiptDecision.NotProcessedYet
+    end,supportProducts)
+end
 local loading,saving,leaving={},{},{};local closing=false
 local remotes=Instance.new("Folder");remotes.Name="MutantFactoryRemotes";remotes.Parent=ReplicatedStorage
 local action=Instance.new("RemoteEvent");action.Name="Action";action.Parent=remotes
@@ -232,8 +240,6 @@ local function join(player)
     local uid=player.UserId
     if closing or player.Parent~=Players or active[player] then return end
     if loading[uid] or leaving[uid] then player:Kick("Tu sesion anterior se esta guardando. Intenta de nuevo.");return end
-    local index=plots:assign(player.UserId)
-    if not index then notify(player,"Servidor sin parcelas libres");return end
     loading[uid]=true
     local owned=goldOwned(player)
     local p,reason=store:load(uid,time())
@@ -243,17 +249,42 @@ local function join(player)
     S.reconnect(p,time());p.goldOwned=owned
     if p.theme=="dorada" and not p.goldOwned then p.theme="industrial" end
     active[player]=p;cooldowns[player.UserId]={}
-    player:SetAttribute("MFPlot",index)
-    local lab=world.labs[index];lab.sign.Text="LAB "..index.." | OCUPADO";lab.signDetail.Text=player.DisplayName;lab.model:SetAttribute("OwnerUserId",player.UserId);W.applyTheme(lab,p.theme)
-    W.layout(lab,p.bays)
-    W.customize(lab,p.finishes)
-    lab.avatar.Image="rbxthumb://type=AvatarHeadShot&id="..player.UserId.."&w=150&h=150"
     local function spawnCharacter(char)
         player:SetAttribute("CarryingBay",nil)
-        local r=char:WaitForChild("HumanoidRootPart",10);if r and active[player] then char:PivotTo(CFrame.lookAt(lab.spawn,Vector3.new(lab.machine.Position.X,lab.spawn.Y,lab.spawn.Z))) end
+        local r=char:WaitForChild("HumanoidRootPart",10)
+        if not r or not active[player] then return end
+        local lab=world.labs[plots:get(uid)]
+        if lab then char:PivotTo(CFrame.lookAt(lab.spawn,lab.machine.Position))
+        else char:PivotTo(CFrame.lookAt(world.arrival,world.arrival-Vector3.xAxis)) end
     end
     player.CharacterAdded:Connect(spawnCharacter);if player.Character then task.spawn(spawnCharacter,player.Character) end
-    plantGarden(lab,p);updateCreature(player);publish(player)
+    player:SetAttribute("MFReady",true)
+end
+local function vacancy(lab,free)
+    lab.claim.Interact.Enabled=free;lab.claim.Sign.Enabled=free
+    lab.claim.Transparency=if free then 0 else 1;lab.claim.CanCollide=free
+    lab.claim:SetAttribute("Vacant",free)
+end
+for index,lab in world.labs do
+    vacancy(lab,true)
+    local function claim(player)
+        local p=active[player]
+        if not p or not near(player,lab.claim,8) or not allow(player,"claimLab",.5) then return end
+        if not plots:claim(player.UserId,index) then notify(player,"Esta base ya tiene dueño o ya tienes una base.");return end
+        vacancy(lab,false)
+        player:SetAttribute("MFPlot",index)
+        lab.sign.Text="LAB "..index;lab.signDetail.Text=player.DisplayName
+        lab.model:SetAttribute("OwnerUserId",player.UserId)
+        W.applyTheme(lab,p.theme);W.layout(lab,p.bays);W.customize(lab,p.finishes)
+        lab.avatar.Image="rbxthumb://type=AvatarHeadShot&id="..player.UserId.."&w=150&h=150"
+        plantGarden(lab,p);updateCreature(player);publish(player)
+        player.Character:PivotTo(CFrame.lookAt(lab.spawn,Vector3.new(lab.machine.Position.X,lab.spawn.Y,lab.spawn.Z)))
+    end
+    lab.claim.Interact.Triggered:Connect(claim)
+    lab.claim.Touched:Connect(function(hit)
+        local player=Players:GetPlayerFromCharacter(hit.Parent)
+        if player and not plots:get(player.UserId) and not plots.owners[index] then claim(player) end
+    end)
 end
 local function added(player)
     if player.Presence==Enum.PlayerPresence.Connected then join(player) else
@@ -268,12 +299,12 @@ local function leave(player)
     local p=active[player]; local index=plots:get(player.UserId)
     if p then leaving[uid]=true;S.disconnect(p,time());active[player]=nil end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
-    if index then local lab=world.labs[index];W.layout(lab,{1,4,3,6});lab.avatar.Image="";plantGarden(lab,nil);exhibit(lab,{});lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil;for _,bed in lab.crops do bed:SetAttribute("ReadyAt",nil) end end
+    if index then local lab=world.labs[index];vacancy(lab,true);W.layout(lab,{1,4,3,6});lab.avatar.Image="";plantGarden(lab,nil);exhibit(lab,{});lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil;for _,bed in lab.crops do bed:SetAttribute("ReadyAt",nil) end end
     plots:release(player.UserId);cooldowns[player.UserId]=nil
     if p then
         local limit=time()+20;while saving[uid] and time()<limit do task.wait(.1) end
         if not saving[uid] then
-            for attempt=1,3 do local ok,reason=store:save(p,true);if ok then board.record(uid,p.contractsDone);break end;warn("MF final save: "..tostring(reason));if reason~="backend" then break end;if attempt<3 then task.wait(1) end end
+            for attempt=1,3 do local ok,reason=store:save(p,true);if ok then park.wallet(uid,p.coins);board.record(uid,p.contractsDone);break end;warn("MF final save: "..tostring(reason));if reason~="backend" then break end;if attempt<3 then task.wait(1) end end
         else
             warn("MF final save skipped: autosave still in progress")
         end
@@ -290,9 +321,9 @@ task.spawn(function()
             if not saving[uid] then
                 saving[uid]=true;S.settle(p,time())
                 task.spawn(function()
-                    local score=p.contractsDone
+                    local score,balance=p.contractsDone,p.coins
                     local ok,reason=store:save(p,false);saving[uid]=nil
-                    if ok then board.record(uid,score) end
+                    if ok then park.wallet(uid,balance);board.record(uid,score) end
                     if not ok then warn("MF autosave: "..tostring(reason)) end
                     if active[player] and not store:valid(uid) then player:Kick("Conexion de guardado perdida. Intenta mas tarde.") end
                 end)
@@ -321,19 +352,27 @@ local function spawnOffer(offer)
     local tween=TweenService:Create(part,TweenInfo.new(Catalog.config.exposure,Enum.EasingStyle.Linear),{Position=Vector3.new(pos.X,pos.Y,Catalog.config.beltEnd)});tween:Play()
     local function remove() if offerParts[offer.id] then offerParts[offer.id]=nil;tween:Cancel();part:Destroy() end end
     prompt.Triggered:Connect(function(player)
-        local p=active[player];if not p or not offerParts[offer.id] or not near(player,part,11) or not allow(player,"buy",.35) then return end
+        local p=active[player];if not p or not plots:get(player.UserId) or not offerParts[offer.id] or not near(player,part,11) or not allow(player,"buy",.35) then return end
         local ok,message=S.buy(p,offer,time());if ok then remove() end;notify(player,message);publish(player)
     end)
     task.delay(Catalog.config.exposure,remove)
 end
-local function finiteVector(v) return typeof(v)=="Vector3" and math.isfinite(v.X) and math.isfinite(v.Y) and math.isfinite(v.Z) end
-local function projectile(origin,target,name)
-    local ball=W.part(world.root,"FoodProjectile",origin,Vector3.new(.65,.65,.65),if Progress.crops[name] then Progress.crops[name].color else Color3.fromRGB(196,124,255),Enum.Material.Neon);ball.Shape=Enum.PartType.Ball;ball.CanCollide=false;ball.CanQuery=false;ball.CanTouch=false
-    task.spawn(function() for i=1,12 do if not ball.Parent then return end;local t=i/12;ball.Position=origin:Lerp(target,t)+Vector3.new(0,3*4*t*(1-t),0);task.wait(.025) end;ball:Destroy() end)
-end
 action.OnServerEvent:Connect(function(player,kind,a,b)
     local p=active[player];if not p or type(kind)~="string" or #kind>24 or not allow(player,"remote",.15) then return end
-    local index=plots:get(player.UserId);local lab=index and world.labs[index];if not lab then return end
+    local index=plots:get(player.UserId)
+    if not index and kind=="findLab" and allow(player,"findLab",.8) and rootOf(player) then
+        local start=player:GetAttribute("LastPad") or 0
+        for offset=1,#world.labs do
+            local n=(start+offset-1)%#world.labs+1
+            if not plots.owners[n] then
+                local lab=world.labs[n];player:SetAttribute("LastPad",n)
+                local point=lab.claim.Position+Vector3.new(-lab.side*5,3.5,0)
+                player.Character:PivotTo(CFrame.lookAt(point,lab.claim.Position));return
+            end
+        end
+        notify(player,"No quedan bases libres en este servidor");return
+    end
+    local lab=index and world.labs[index];if not lab then return end
     if kind=="preferences" then
         if type(a)~="number" or a%1~=0 or a<0 or a>3 or type(b)~="boolean" then return end
         p.quality=a;p.particles=b;publish(player);return
@@ -462,14 +501,17 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         if type(a)~="table" or #a~=4 then return end
         local ok,message=S.assemble(p,a,time());if ok then updateCreature(player,true) end;notify(player,message);publish(player)
     elseif kind=="throw" then
-        if not allow(player,"throw",.65) or not finiteVector(b) or (type(a)~="string" or (not Progress.crops[a] and a~="practice")) then return end
-        local root=rootOf(player);local target=creatures[player];if not root or not target or not near(player,lab.machine,28) then notify(player,"Acercate a tu mutante");return end
+        if not allow(player,"throw",.78) or type(a)~="string" or (not Progress.crops[a] and a~="practice") then return end
+        local root=rootOf(player);local target=creatures[player]
+        if not root or not target then notify(player,"Primero ensambla tu mutante");return end
+        if not near(player,lab.machine,42) or math.abs(root.Position.Y-lab.machine.Position.Y)>9 then
+            notify(player,"Vuelve a la planta baja de tu laboratorio");return
+        end
         if (a=="practice" and p.contract<=0) or (a~="practice" and p.foods[a]<=0) then notify(player,"Sin alimento disponible");return end
-        local head=player.Character:FindFirstChild("Head");if not head then return end
-        local origin=head.Position;local ray=b-origin;if ray.Magnitude<.1 or ray.Magnitude>36 then return end
-        local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances={player.Character}
-        local hit=workspace:Raycast(origin,ray.Unit*(ray.Magnitude+.8),params);projectile(origin,hit and hit.Position or b,a)
-        if not hit or not hit.Instance:IsDescendantOf(target) then notify(player,"Fallo: recuperaste el alimento");return end
+        local destination=target.Cabeza.Position
+        update:FireAllClients("throwFX",{player=player,food=a,target=destination})
+        task.wait(.58)
+        if active[player]~=p or not store:valid(player.UserId) or creatures[player]~=target then return end
         local priorAura=p.aura;local prior=p.creature.mutation;local discovered=p.discovered;local completed=p.contractsDone
         local ok,message,completedRecipe=S.hit(p,a,a=="practice",time())
         if ok then
@@ -523,9 +565,9 @@ task.spawn(function()
         local positions={}
         for player in active do
             local root=rootOf(player)
-            if root then table.insert(positions,root.Position) end
+            if root and plots:get(player.UserId) then table.insert(positions,root.Position) end
         end
-        for _,lab in world.labs do Gallery.animate(lab,positions) end
+        for _,lab in world.labs do Gallery.animate(lab,if lab.model:GetAttribute("OwnerUserId") then positions else {}) end
         local now=time();local view=reactor:view(now,eligible());for _,o in market:step(now,view.boost) do spawnOffer(o) end
         if now>=nextPublish then
             nextPublish=now+1;local odds,remaining=market:odds(now,view.boost),{};for i=1,#Catalog.tiers do remaining[i]=math.ceil(market:remaining(i,now)) end
@@ -537,7 +579,7 @@ task.spawn(function()
             world.reactorCore.Color=if view.boost>1 then Color3.fromRGB(255,181,72) else Color3.fromRGB(174,241,96)
             for player,p in active do
                 if not store:valid(player.UserId) then player:Kick("Conexion de guardado perdida. Intenta mas tarde.")
-                else publish(player);local lab=world.labs[plots:get(player.UserId)];lab.balance.Text=p.bank.." M | +"..S.rate(p).."/s" end
+                elseif plots:get(player.UserId) then publish(player);local lab=world.labs[plots:get(player.UserId)];lab.balance.Text=p.bank.." M | +"..S.rate(p).."/s" end
             end
         end
         task.wait(.25)

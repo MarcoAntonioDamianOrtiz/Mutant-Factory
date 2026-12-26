@@ -75,6 +75,9 @@ Run.RenderStepped:Connect(function(dt)
         local height=if h<500 then 66 else 84
         card.Size=UDim2.fromOffset(size,height)
         card.Position=UDim2.fromOffset(if portrait then (w-size)/2 else w-size-14,if portrait then 258 else math.max(105,h*.42-height/2))
+        if obj.Name=="Claim" and not portrait then
+            card.Position=UDim2.fromOffset(14,math.max(90,h*.42-height/2))
+        end
         local sign=obj:FindFirstChild("Sign")
         local f=sign and sign:FindFirstChild("Frame")
         local tint=if f then f.Title.TextColor3 else Color3.fromRGB(87,249,201)
@@ -97,7 +100,7 @@ Run.RenderStepped:Connect(function(dt)
         if a and a:IsA("BasePart") and not panel.Visible and a~=obj then
             local dist=(a.Position-cam.CFrame.Position).Magnitude
             local offer=Tags:HasTag(a,"MFMovingOffer")
-            if dist<=g.MaxDistance and not (offer and obj) then
+            if a:GetAttribute("Vacant")~=false and dist<=g.MaxDistance and not (offer and obj) then
                 local point,visible=cam:WorldToViewportPoint(a.Position+g.StudsOffsetWorldSpace)
                 if visible then
                     table.insert(list,{g=g,point=point,score=dist-(if a.Name=="Header" then 150 elseif offer then 50 else 0),offer=offer})

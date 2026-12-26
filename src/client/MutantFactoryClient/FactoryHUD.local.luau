@@ -928,7 +928,12 @@ scaled(foodStatus,9,14)
 local cross=label(gui,"Aim","+",UDim2.fromScale(.5,.5),UDim2.fromOffset(34,34),30,colors.lime,true);cross.AnchorPoint=Vector2.new(.5,.5);cross.TextXAlignment=Enum.TextXAlignment.Center;cross.Visible=false;cross.TextStrokeTransparency=.25
 local foodButtons={}
 local function selectFood(food)
-    if chosenFood==food then chosenFood=nil else chosenFood=food end;cross.Visible=chosenFood~=nil
+    if state and food~="practice" and state.foods[food]==0 and chosenFood~=food then
+        message("Cosecha "..food.." en el huerto");return
+    end
+    if chosenFood==food then chosenFood=nil else chosenFood=food end
+    player:SetAttribute("MFHeld",chosenFood)
+    cross.Visible=false
     for k,b in foodButtons do
         b.BackgroundColor3=if chosenFood==k then Color3.fromRGB(45,106,87) else colors.bg
         b.UIStroke.Thickness=if chosenFood==k then 4 else 2
@@ -944,11 +949,11 @@ end
 foodButtons.practice=button(foodBar,"Practice","Practica",UDim2.new(.5,0,0,35),UDim2.new(.25,-6,0,40),colors.teal,function() if state and state.contract>0 then selectFood("practice") else message("Acepta un contrato Inferno") end end)
 button(foodBar,"Throw","LANZAR",UDim2.new(.75,0,0,35),UDim2.new(.25,-8,0,40),colors.lime,function()
     if not chosenFood then message("Selecciona alimento");return end
-    local camera=workspace.CurrentCamera;if not camera then return end
-    local size=camera.ViewportSize;local ray=camera:ViewportPointToRay(size.X/2,size.Y/2);local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances={player.Character}
-    local hit=workspace:Raycast(ray.Origin,ray.Direction*70,params);local char=player.Character;local head=char and char:FindFirstChild("Head");local point=if hit then hit.Position else ray.Origin+ray.Direction*30
-    if not head or (point-head.Position).Magnitude>36 then message("Apunta al mutante cercano con la cruz");return end
-    action:FireServer("throw",chosenFood,point)
+    if not state or not state.hasCreature then message("Primero ensambla tu mutante");return end
+    if chosenFood~="practice" and state.foods[chosenFood]<=0 then message("Cosecha más alimento");return end
+    if time()<(player:GetAttribute("MFThrowUntil") or 0) then return end
+    player:SetAttribute("MFThrowUntil",time()+.84)
+    action:FireServer("throw",chosenFood)
 end)
 foodStatus.BackgroundTransparency=.08;foodStatus.BackgroundColor3=colors.bg;rounded(foodStatus,7)
 local function tileFood(b,key,tint)
@@ -981,7 +986,7 @@ layoutFoods()
 local tip=label(foodBar,"AimTip","Selecciona alimento y alinea la cruz con tu mutante",UDim2.fromOffset(8,78),UDim2.new(1,-16,0,23),12,colors.muted,false);tip.TextXAlignment=Enum.TextXAlignment.Center
 panel:GetPropertyChangedSignal("Visible"):Connect(function()
     local show=not panel.Visible;pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList,show) end);local size=workspace.CurrentCamera.ViewportSize;local compact=size.Y<540 or size.X<800
-    hud.Visible=show;objective.Visible=show and not compact;foodBar.Visible=show;navDock.Visible=show and not compact;mobileNav.Visible=show and compact;cross.Visible=show and chosenFood~=nil
+    hud.Visible=show;objective.Visible=show and not compact;foodBar.Visible=show;navDock.Visible=show and not compact;mobileNav.Visible=show and compact;cross.Visible=false
 end)
 do
     local input=game:GetService("UserInputService")
@@ -1092,6 +1097,9 @@ local function resizeHUD()
     end
     hud.Brand.TextSize=if compact then 13 else 17
     panel.Size=UDim2.new(.94,0,if compact then .78 else .82,0)
+    if not player:GetAttribute("MFPlot") then
+        hud.Visible=false;objective.Visible=false;foodBar.Visible=false;navDock.Visible=false;mobileNav.Visible=false
+    end
 end
 if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resizeHUD) end
 resizeHUD()
@@ -1099,6 +1107,38 @@ local function setupAssistance()
     local pos=UDim2.fromScale
     local modes={"Auto","Baja","Media","Alta"}
     local first,guiding=true,false
+    local shades={}
+    for i=1,4 do
+        local shade=Instance.new("Frame");shade.Name="Dim";shade.BackgroundColor3=Color3.fromRGB(32,35,42)
+        shade.BackgroundTransparency=.26;shade.BorderSizePixel=0;shade.ZIndex=15;shade.Visible=false;shade.Parent=gui
+        shades[i]=shade
+    end
+    local hint=centered(scaled(label(gui,"TapHere","",UDim2.new(),UDim2.fromOffset(184,34),16,colors.bg,true),10,16))
+    hint.BackgroundTransparency=0;hint.BackgroundColor3=colors.lime;hint.ZIndex=16;hint.Visible=false;rounded(hint)
+    local function focus(b,text)
+        for _,s in shades do s.Visible=b~=nil end
+        hint.Visible=b~=nil
+        if not b then return end
+        local p=b.AbsolutePosition-gui.AbsolutePosition;local size=b.AbsoluteSize
+        local w,h=gui.AbsoluteSize.X,gui.AbsoluteSize.Y
+        local x,y=p.X-4,p.Y-4;local right,bottom=p.X+size.X+4,p.Y+size.Y+4
+        local function rect(i,l,t,dx,dy)
+            shades[i].Position=UDim2.fromOffset(l,t);shades[i].Size=UDim2.fromOffset(dx,dy)
+        end
+        rect(1,0,0,w,y);rect(2,0,bottom,w,h-bottom)
+        rect(3,0,y,x,bottom-y);rect(4,right,y,w-right,bottom-y)
+        hint.Text=text.."  ↓"
+        hint.Position=UDim2.fromOffset(math.clamp((x+right)/2-92,0,math.max(0,w-184)),y-44+5*math.sin(time()*6))
+    end
+    local function complete()
+        guiding=false;focus(nil)
+        action:FireServer("tutorialDone")
+        openPanel("finished","¡Tutorial completado!")
+        emblem(body,"Top",pos(.5,.23),pos(.34,.41))
+        centered(scaled(label(body,"Success","3/3  •  ¡Descubriste a Inferno!",pos(.04,.45),pos(.92,.12),22,colors.lime,true),10,22))
+        centered(scaled(label(body,"Tip","Cobra la producción y compra mejores piezas en la banda. Guárdalas en tu almacén.",pos(.07,.59),pos(.86,.14),16,colors.white,true),9,16))
+        scaled(button(body,"Done","SEGUIR JUGANDO",pos(.16,.79),pos(.68,.18),colors.lime,close),9,18)
+    end
     local function finish()
         guiding=false
         action:FireServer("tutorialDone")
@@ -1110,7 +1150,7 @@ local function setupAssistance()
         local pages={
             {"Archivo","Ensambla tu primer mutante","Ya tienes cuatro piezas. Sigue las flechas hasta Ensamblaje, abre la mesa y confirma. El primer montaje es gratis."},
             {"coins","Cobra la producción","Tu mutante genera Mutacoins cada segundo. Ve a Cobrar para pasar lo acumulado a tu saldo."},
-            {"chile","Descubre Inferno","Elige Chile, apunta con la cruz y pulsa Lanzar. Repite con otro Chile y después con Baya. Si te falta comida, cosecha en tu parcela."},
+            {"chile","Descubre Inferno","Elige Chile y pulsa LANZAR dos veces. Luego selecciona Baya y pulsa LANZAR. Tu mutante recibe el alimento automáticamente. Si te falta comida, cosecha en tu parcela."},
             {"Tienda","Haz crecer tu fábrica","Compra piezas en la banda, protégelas en el almacén y cambia las de menor producción. Completa seis contratos para abrir la galería superior."},
         }
         local art=frame(body,"Art",pos(.035,.08),pos(.26,.54),colors.bg)
@@ -1174,7 +1214,8 @@ local function setupAssistance()
     RunService.Heartbeat:Connect(function(dt)
         elapsed+=dt;if elapsed<.065 then return end;elapsed=0
         for _,part in arrows do part.Transparency=1 end
-        if not guiding or panel.Visible or not state then return end
+        if not guiding or panel.Visible or not state or time()<(player:GetAttribute("MFThrowUntil") or 0) then focus(nil);return end
+        focus(nil)
         local map=workspace:FindFirstChild("MutantFactoryMap")
         local lab=map and map:FindFirstChild("Lab"..state.plot)
         local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -1185,9 +1226,16 @@ local function setupAssistance()
         elseif not state.discovered then
             local crop=if state.recipe==2 then "baya" else "chile"
             if state.foods[crop]==0 then target=crop;text="3/3 · Cosecha "..crop.." en tu huerto."
-            else target="Machine";text="3/3 · Apunta y lanza "..crop.." al mutante." end
+            else
+                target="Machine"
+                local ready=chosenFood==crop
+                text=if ready then "3/3 · Pulsa LANZAR para alimentar." else "3/3 · Selecciona "..crop.."."
+                if (lab.Machine.Position-root.Position).Magnitude<41 and math.abs(root.Position.Y-lab.Machine.Position.Y)<9 then
+                    focus(if ready then foodBar.Throw else foodButtons[crop],if ready then "PULSA LANZAR" else "ELIGE "..string.upper(crop))
+                else text="3/3 · Regresa a tu laboratorio." end
+            end
         else
-            guiding=false;action:FireServer("tutorialDone");message("¡Listo! Compra piezas y llévalas al almacén.");return
+            complete();return
         end
         if objective.Visible then goal.Text=text else income.Text=text end
         local obj=lab:FindFirstChild(target);if not obj then return end
@@ -1216,9 +1264,31 @@ local function setupAssistance()
     end
 end
 local updateAssistance=setupAssistance()
+do
+    local lobby=frame(gui,"Arrival",UDim2.new(.5,0,1,-16),UDim2.new(.64,0,0,86),colors.bg)
+    lobby.AnchorPoint=Vector2.new(.5,1);cap(lobby,490,86)
+    centered(scaled(label(lobby,"Prompt","Pisa el botón rojo de una base libre para reclamarla",UDim2.fromScale(.035,.06),UDim2.fromScale(.93,.35),15,colors.white,true),9,15))
+    local find=scaled(button(lobby,"Find","BUSCAR BASE LIBRE",UDim2.fromScale(.09,.47),UDim2.fromScale(.82,.44),colors.lime,function()
+        action:FireServer("findLab")
+    end),9,16)
+    local function arrival()
+        local waiting=player:GetAttribute("MFPlot")==nil
+        lobby.Visible=waiting
+        if waiting then
+            find.Text=if not player:GetAttribute("MFReady") then "CARGANDO…" elseif player:GetAttribute("LastPad") then "BUSCAR OTRA BASE" else "BUSCAR BASE LIBRE"
+            hud.Visible=false;objective.Visible=false;foodBar.Visible=false;navDock.Visible=false;mobileNav.Visible=false
+        else
+            hud.Visible=not panel.Visible;foodBar.Visible=not panel.Visible;resizeHUD()
+        end
+    end
+    for _,key in {"MFPlot","MFReady","LastPad"} do player:GetAttributeChangedSignal(key):Connect(arrival) end
+    gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() task.defer(arrival) end)
+    arrival()
+end
 local function refresh(s)
+    if chosenFood and chosenFood~="practice" and s.foods[chosenFood]==0 then selectFood(chosenFood) end
     state=s;hud.Brand.Text=if Themes.bonus(s)>0 then "MUTANT FACTORY   +"..Themes.bonus(s).."%" else "MUTANT FACTORY";coins.Text=formatNumber(s.coins).." M";income.Text=s.rate.." M/s  |  "..formatNumber(s.bank).." M acumulados";inventory.Text="LAB "..s.plot.."  |  Piezas "..#s.units.."/"..s.capacity.."  |  Carga "..s.pending
-    if s.pending>0 then goal.Text="Lleva tu carga al ALMACÉN de tu laboratorio." elseif not s.hasCreature then goal.Text="Ve a ENSAMBLAJE en tu laboratorio. El primer mutante es gratis." elseif not s.discovered then goal.Text="Apunta al mutante: Chile, Chile, Baya. Cosecha en el huerto." elseif s.contract>0 then goal.Text="Contrato: "..(s.contract-1).."/3 aciertos de practica." elseif s.contractsDone==0 then goal.Text="Inferno descubierta. Acepta el CONTRATO de tu laboratorio." elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
+    if s.pending>0 then goal.Text="Lleva tu carga al ALMACÉN de tu laboratorio." elseif not s.hasCreature then goal.Text="Ve a ENSAMBLAJE en tu laboratorio. El primer mutante es gratis." elseif not s.discovered then goal.Text="Pulsa LANZAR con Chile, Chile y Baya. Cosecha en el huerto." elseif s.contract>0 then goal.Text="Contrato: "..(s.contract-1).."/3 aciertos de practica." elseif s.contractsDone==0 then goal.Text="Inferno descubierta. Acepta el CONTRATO de tu laboratorio." elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
     foodButtons.chile.Text="Chile "..s.foods.chile;foodButtons.baya.Text="Baya "..s.foods.baya;foodButtons.practice.Text=if s.contract>0 then "Practica "..(s.contract-1).."/3" else "Practica"
     local form=Progress.forms[s.targetForm]
     local secret=form.parents and not s.album[s.targetForm]
