@@ -455,7 +455,7 @@ return function()
         local T=module(shared,"LabThemes")
         local lab={model=Instance.new("Model")}
         T.entrance(lab,-1,Vector3.zero)
-        local names={"Vent","Spore","Prism","Crown"}
+        local names={"Vent","Spore","Spire","Spire","Prism","Spire","Crown"}
         for i,id in T.order do
             local old=lab.facade:FindFirstChild("Signature")
             T.finishEntrance(lab,id)
@@ -706,6 +706,21 @@ return function()
         local q=assert(codec.decode(p,320,0))
         assert(S.specimen(q,other)==q.archive["8"] and S.specimen(q,13)==q.album.Inferno)
         q.tankOrder[1]=q.tankOrder[2];assert(not codec.decode(q,320,0))
+    end)
+    test("72 lab ownership, unlock thresholds and companion restore",function()
+        local S=state();local p=S.new(321,0)
+        assert(not S.buyVolcano(p) and not S.equipTheme(p,"volcanico"))
+        p.coins=3600;assert(S.buyVolcano(p) and not S.buyVolcano(p) and p.coins==100)
+        assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
+        for _,name in {"chile","chile","baya"} do assert(S.hit(p,name,false)) end
+        assert(S.equipTheme(p,"volcanico") and S.rate(p)==10.8)
+        p.companion="Inferno"
+        local codec=module(script.Parent,"ProfileCodec")
+        local q=assert(codec.decode(p,321,0))
+        assert(q.volcano and q.companion=="Inferno" and not S.equipTheme(q,"crio"))
+        q.contractsDone=9;assert(S.equipTheme(q,"crio") and S.rate(q)==11 and not S.equipTheme(q,"celestial"))
+        q.contractsDone=20;assert(S.equipTheme(q,"celestial") and S.rate(q)==11.5)
+        q.companion="notOwned";assert(not codec.decode(q,321,0))
     end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end

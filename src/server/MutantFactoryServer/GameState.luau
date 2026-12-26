@@ -10,12 +10,17 @@ local function addUnit(p,part,status)
     local u={id=tostring(p.userId)..":"..tostring(p.serial),part=part,status=status}; p.units[#p.units+1]=u; return u
 end
 function S.new(userId,now)
-    local p={schema=1,job=0,refreshAt={0,0,0},loft=false,archive={},tankOrder={1,2,3,4,5,6,7,8,9,10,11,12,13},quality=0,particles=true,taught=false,collected=false,bays={1,4,3,6},finishes={0,0,0},eventSlot=-1,eventScore=0,skins={false,false,false},skin=0,seeds={},gardenColor=1,missions={},album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={},sol={},luna={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1,sol=0,luna=0},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
+    local p={schema=1,volcano=false,job=0,refreshAt={0,0,0},loft=false,archive={},tankOrder={1,2,3,4,5,6,7,8,9,10,11,12,13},quality=0,particles=true,taught=false,collected=false,bays={1,4,3,6},finishes={0,0,0},eventSlot=-1,eventScore=0,skins={false,false,false},skin=0,seeds={},gardenColor=1,missions={},album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={},sol={},luna={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1,sol=0,luna=0},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
     for i=1,4 do addUnit(p,i,"stored") end
     return p
 end
+function S.buyVolcano(p)
+    if p.volcano or not S.spend(p,Themes.price) then return false end
+    p.volcano=true
+    return true
+end
 function S.equipTheme(p,id,goldOwned,now)
-    if type(id)~="string" or not Themes.canEquip(id,p.contractsDone,goldOwned) then return false end
+    if type(id)~="string" or not Themes.canEquip(id,p.contractsDone,goldOwned,p.volcano) then return false end
     if now then S.settle(p,now) end
     p.theme=id;return true
 end
@@ -253,7 +258,7 @@ function S.pick(p,food,owner,roll,variantRoll,rain)
         for _=1,amount do table.insert(p.flavors[food],strain) end
     end
     local quality=if strain>0 then P.strains[strain].name else({"Normal","Abundante x2","Extraordinaria x3"})[mult]
-    return true,quality.." · +"..amount.." "..food..(if amount<base*mult then " (límite)" else "")
+    return true,quality.." · +"..amount.." "..food..(if amount<base*mult then " (límite)" else ""),strain,amount
 end
 -- Only successful server-side activities can reach this function.
 function S.eventAction(p,kind,wall)

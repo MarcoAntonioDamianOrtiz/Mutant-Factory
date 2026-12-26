@@ -87,7 +87,7 @@ local function state(player)
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
     for id in Progress.missions do S.mission(p,id,os.time(),false) end
-    return {moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),volcano=p.volcano,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function publish(player)
     local data=state(player);if data then
@@ -150,7 +150,7 @@ local function exhibit(lab,p)
         mini.Parent=if upper then lab.loft else lab.deck;capsule.model=mini
     end
 end
-local function updateCreature(player,reveal)
+local function updateCreature(player,reveal,assembly)
     local p=active[player];local plot=plots:get(player.UserId);if not p or not plot then return end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
     exhibit(world.labs[plot],p)
@@ -160,6 +160,11 @@ local function updateCreature(player,reveal)
     local model=Visual.build(parts,p.creature.mutation,world.labs[plot].creaturePosition,entry and entry.level)
     local tier=1
     for _,index in parts do tier=math.max(tier,Catalog.parts[index].tier) end
+    if assembly then
+        model:SetAttribute("BuildStart",workspace:GetServerTimeNow())
+        model:SetAttribute("BuildTier",tier)
+        model:SetAttribute("BuildOrigin",world.labs[plot].creaturePosition)
+    end
     if tier>1 then
         local sparks=Instance.new("ParticleEmitter")
         sparks.Name="Rarity";sparks.Texture="rbxasset://textures/particles/sparkles_main.dds"
@@ -240,7 +245,7 @@ for i=1,#world.labs do
             local now=workspace:GetServerTimeNow()
             local left=(bed:GetAttribute("ReadyAt") or 0)-now
             if left>0 then notify(player,"Vuelve en "..math.ceil(left).." s");return end
-            bed:SetAttribute("ReadyAt",now+30)
+            bed:SetAttribute("ReadyAt",now+(if (p.fertilized or 0)>time() then 15 else 30))
             S.credit(p,spec.value)
             notify(player,progressJob(p,2,spec.name.." +"..spec.value.." M"))
         end)
@@ -323,9 +328,10 @@ for i,lab in world.labs do
             if plots:get(player.UserId)~=i then notify(player,"Usa el huerto de tu parcela");return end
             local now=workspace:GetServerTimeNow()
             if (bed:GetAttribute("ReadyAt") or 0)>now then return end
-            local ok,msg=S.pick(p,food,lab.model:GetAttribute("OwnerUserId"),harvestRng:NextInteger(1,100),harvestRng:NextInteger(1,1000),Progress.rain(os.time()))
+            local ok,msg,strain,amount=S.pick(p,food,lab.model:GetAttribute("OwnerUserId"),harvestRng:NextInteger(1,100),harvestRng:NextInteger(1,1000),Progress.rain(os.time()))
             if ok then
-                bed:SetAttribute("ReadyAt",now+(crop.seconds or Progress.growTime))
+                bed:SetAttribute("ReadyAt",now+(crop.seconds or Progress.growTime)*(if (p.fertilized or 0)>time() then .5 else 1))
+                update:FireClient(player,"harvestFX",{origin=bed.Position,color=if strain>0 then Progress.strains[strain].color else crop.color,amount=amount})
                 local prize=S.mission(p,"daily",os.time(),true)
                 if prize>0 then msg="Misión diaria +"..prize.." M" end
                 msg=progressJob(p,2,eventMessage(p,"harvest",msg))
@@ -562,6 +568,13 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
             if ok then plantGarden(lab,p) end
             notify(player,msg);publish(player);return
         end
+        if a=="fertilizer" then
+            if (p.fertilized or 0)>time() then notify(player,"El abono ya está activo");return end
+            if not S.spend(p,120) then notify(player,"Necesitas 120 M");return end
+            p.fertilized=time()+180
+            notify(player,"Abono activo · Crecimiento doble durante 3 min")
+            publish(player);return
+        end
         local fn=if a=="seeds" then S.buySeeds else S.buyTool
         local _,msg=fn(p,a);notify(player,msg);publish(player)
     elseif kind=="evolve" then
@@ -612,6 +625,16 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
             notify(player,"No hay otros laboratorios ocupados");return
         end
         if target then player.Character:PivotTo(if a=="stand" then CFrame.lookAt(target,target+Vector3.zAxis) else CFrame.new(target));notify(player,"Traslado completado") end
+    elseif kind=="companion" then
+        if type(a)~="string" or not p.album[a] then return end
+        p.companion=if p.companion==a then nil else a
+        notify(player,if p.companion then a.." te acompaña" else "Acompañante guardado")
+        publish(player)
+    elseif kind=="buyVolcano" then
+        if not S.buyVolcano(p) then notify(player,"Ya lo tienes o faltan Mutacoins");return end
+        S.equipTheme(p,"volcanico",false,time())
+        p.finishes={0,0,0};W.applyTheme(lab,p.theme)
+        notify(player,"Laboratorio volcánico equipado");publish(player)
     elseif kind=="equipTheme" then
         if not allow(player,"equipTheme",.5) then return end
         if a=="dorada" then
@@ -624,7 +647,7 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
     elseif kind=="assemble" then
         if not near(player,lab.assembly,12) or not allow(player,"assemble",.75) then notify(player,"Acercate a tu mesa de ensamblaje");return end
         if type(a)~="table" or #a~=4 then return end
-        local ok,message=S.assemble(p,a,time());if ok then updateCreature(player,true) end;notify(player,message);publish(player)
+        local ok,message=S.assemble(p,a,time());if ok then updateCreature(player,true,true) end;notify(player,message);publish(player)
     elseif kind=="throw" then
         if not allow(player,"throw",.78) or type(a)~="string" or (not Progress.crops[a] and a~="practice") then return end
         local root=rootOf(player);local target=creatures[player]

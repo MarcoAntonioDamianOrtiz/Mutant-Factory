@@ -30,16 +30,24 @@ map.DescendantAdded:Connect(function(floor)
     end)
 end)
 local stand=map:WaitForChild("Brote")
-local poses,plants={},{}
+local poses,plants,berries={},{},{}
 local function register(o)
     if o.Parent==stand and o:IsA("BasePart") and table.find({"Glove","Leaf","Head","Eye","Visor"},o.Name) then
         poses[o]=o.CFrame
+    elseif o:IsA("BasePart") and o.Name=="Berry" then
+        local closest,dist=nil,6
+        for _,bed in o.Parent:GetChildren() do
+            if bed.Name:match("^Berry%d$") and (bed.Position-o.Position).Magnitude<dist then
+                closest=bed;dist=(bed.Position-o.Position).Magnitude
+            end
+        end
+        if closest then berries[o]={bed=closest,size=o.Size} end
     elseif o:IsA("Model") and o:GetAttribute("Crop") then
         plants[o]={scale=o:GetScale(),progress=1}
     end
 end
 map.DescendantAdded:Connect(register)
-map.DescendantRemoving:Connect(function(o) poses[o]=nil;plants[o]=nil end)
+map.DescendantRemoving:Connect(function(o) poses[o]=nil;plants[o]=nil;berries[o]=nil end)
 for _,o in map:GetDescendants() do register(o) end
 local cloud=Instance.new("Part")
 cloud.Name="LocalRain";cloud.Anchored=true;cloud.CanCollide=false;cloud.CanQuery=false;cloud.CanTouch=false;cloud.Transparency=1
@@ -181,11 +189,26 @@ Run.Heartbeat:Connect(function(dt)
             obj.CFrame=cf+Vector3.new(0,bob,0)
         end
     end
+    for berry,record in berries do
+        if (berry.Position-cam.CFrame.Position).Magnitude<85 then
+            local left=(record.bed:GetAttribute("ReadyAt") or 0)-now
+            if left>(record.left or 0) then record.duration=if left<=15 then 15 else 30 end
+            record.left=left
+            local scale=math.clamp(1-left/(record.duration or 30),.08,1)
+            if scale~=record.scale then
+                record.scale=scale;berry.Size=record.size*scale
+                berry.Transparency=if left>28 then 1 else 0
+            end
+        end
+    end
     for model,record in plants do
         local bed=model.Parent and model.Parent:FindFirstChild(model:GetAttribute("Crop"))
         if bed and (bed.Position-cam.CFrame.Position).Magnitude<(if tier==1 then 65 else 125) then
             local left=(bed:GetAttribute("ReadyAt") or 0)-now
-            local progress=math.clamp(1-left/(P.crops[bed.Name].seconds or P.growTime),.14,1)
+            local duration=P.crops[bed.Name].seconds or P.growTime
+            if left>(record.left or 0) then record.duration=if left<=duration/2 then duration/2 else duration end
+            record.left=left
+            local progress=math.clamp(1-left/(record.duration or duration),.14,1)
             if progress~=record.progress then
                 record.progress=progress;model:ScaleTo(record.scale*progress)
             end

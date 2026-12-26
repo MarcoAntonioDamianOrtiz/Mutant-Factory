@@ -1,17 +1,26 @@
 -- Production bonuses are exclusive per equipped lab.
 local T={}
-T.order={"industrial","bioluminescente","aurora","dorada"}
+T.order={"industrial","bioluminescente","volcanico","crio","aurora","celestial","dorada"}
+T.price=3500
 T.themes={
     industrial={name="Industrial",description="Estilo inicial",floor=Color3.fromRGB(158,199,196),wall=Color3.fromRGB(36,53,68),accent=Color3.fromRGB(31,198,181),panel=Color3.fromRGB(84,112,132)},
     bioluminescente={name="Bioluminiscente",description="3 contratos · +5% de producción",floor=Color3.fromRGB(114,174,125),wall=Color3.fromRGB(25,59,47),accent=Color3.fromRGB(174,244,101),panel=Color3.fromRGB(57,110,84)},
+    volcanico={name="Volcánico",description="3.500 M · +8% de producción",floor=Color3.fromRGB(108,66,61),wall=Color3.fromRGB(51,27,37),accent=Color3.fromRGB(255,113,48),panel=Color3.fromRGB(142,58,42)},
+    crio={name="Criogénico",description="9 contratos · +10% de producción",floor=Color3.fromRGB(176,225,254),wall=Color3.fromRGB(28,59,95),accent=Color3.fromRGB(115,239,255),panel=Color3.fromRGB(78,154,211)},
+    celestial={name="Celestial",description="20 contratos · +15% de producción",floor=Color3.fromRGB(223,213,255),wall=Color3.fromRGB(53,61,135),accent=Color3.fromRGB(255,230,150),panel=Color3.fromRGB(135,139,224)},
     aurora={name="Aurora",description="15 contratos · +15% de producción",floor=Color3.fromRGB(173,167,225),wall=Color3.fromRGB(44,34,84),accent=Color3.fromRGB(200,150,255),panel=Color3.fromRGB(102,78,158)},
     dorada={name="Dorada",description="Pase exclusivo · +15% de producción",floor=Color3.fromRGB(218,177,96),wall=Color3.fromRGB(84,64,38),accent=Color3.fromRGB(255,216,91),panel=Color3.fromRGB(150,113,49)},
 }
-function T.canEquip(id,contractsDone,goldOwned)
+function T.canEquip(id,contractsDone,goldOwned,volcano)
+    if id=="volcanico" then return volcano==true end
+    if id=="crio" or id=="celestial" then return type(contractsDone)=="number" and contractsDone>=(if id=="crio" then 9 else 20) end
     return id=="industrial" or (id=="bioluminescente" and type(contractsDone)=="number" and contractsDone>=3) or (id=="aurora" and type(contractsDone)=="number" and contractsDone>=15) or (id=="dorada" and goldOwned==true)
 end
 function T.bonus(p)
-    if not T.canEquip(p.theme,p.contractsDone,p.goldOwned) then return 0 end
+    if not T.canEquip(p.theme,p.contractsDone,p.goldOwned,p.volcano) then return 0 end
+    if p.theme=="volcanico" then return 8 end
+    if p.theme=="crio" then return 10 end
+    if p.theme=="celestial" then return 15 end
     if p.theme=="bioluminescente" then return 5 end
     return if p.theme=="dorada" or p.theme=="aurora" then 15 else 0
 end
@@ -88,6 +97,16 @@ function T.finishEntrance(lab,id)
                 local z=k*(4+j*2.4)
                 detail("Prism",0,10.6+h/2,z,1.6,h,1.65,"panel",-k*.38)
                 detail("Facet",.85,10.6+h/2,z,.16,h,.6,"accent",-k*.38)
+            end
+        elseif id=="volcanico" or id=="crio" or id=="celestial" then
+            for j=1,4 do
+                local z=k*(5+j*3.4)
+                local h=if id=="volcanico" then 3+j%2*2 elseif id=="crio" then 8-j else 4+math.sin(j)*2
+                local angle=if id=="crio" then k*.32 else 0
+                detail("Spire",0,10+h/2,z,1.65,h,1.55,"panel",angle)
+                detail("Core",1,10+h/2,z,.45,h*.84,.45,"accent",angle)
+                detail("Gem",0,10+h,z,1.9,1.9,1.9,"accent",if id=="volcanico" then 0 else math.pi/4)
+                if id=="celestial" then detail("Halo",0,11.9+h,z,2,.18,3.3,"floor",0) end
             end
         elseif id=="dorada" then
             detail("Wing",.25,12.4,k*9,1.6,1.4,11,"floor",-k*.22)

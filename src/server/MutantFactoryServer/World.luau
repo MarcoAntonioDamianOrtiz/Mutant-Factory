@@ -39,6 +39,19 @@ function W.applyTheme(lab,id)
         elseif part.Name=="SideWall" or part.Name=="LabWallPanel" then part.Color=t.panel
         elseif part.Name=="Trim" or part.Name=="FloorGuide" or part.Name=="WallSignal" then part.Color=t.accent end
     end end
+    for _,shell in lab.shells do
+        for _,part in shell:GetDescendants() do
+            if part:IsA("BasePart") and part.Material==Enum.Material.Neon then
+                if not part:GetAttribute("FactoryTint") then part:SetAttribute("FactoryTint",part.Color) end
+                part.Color=if id=="industrial" then part:GetAttribute("FactoryTint") else t.accent
+            end
+        end
+    end
+    for _,level in {lab.deck,lab.loft} do
+        for _,lamp in level:GetDescendants() do
+            if lamp:IsA("Light") then lamp.Color=t.accent:Lerp(Color3.new(1,1,1),.7) end
+        end
+    end
     Gallery.theme(lab,id)
     lab.model:SetAttribute("MFTheme",id)
 end

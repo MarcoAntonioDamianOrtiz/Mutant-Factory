@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.20.0)
+## Prueba rápida: prototipo (base de versionado 0.21.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -181,3 +181,11 @@ Usa E o toca Recoger junto a un tanque. Ve al destino y elige Colocar o Intercam
 Las cinco reservas del álbum y las ocho vitrinas compradas cambian de posición junto con sus contenidos. Al cancelar sobre una vitrina de diseño puedes confirmar una sustitución.
 El editor muestra las piezas instaladas y depositadas por parte del cuerpo. Las que aún estén en tránsito deben entregarse en el almacén.
 Las ilustraciones del Dr. Brote usan la lámina de seis escenas de Roblox 85884032739509. El tutorial mantiene una alternativa 3D si la textura tarda más de cuatro segundos.
+
+## La fábrica cobra vida v0.21.0
+
+El servidor valida el montaje y aplica su coste antes de la secuencia local de 4,8 segundos. Omitir la presentación conserva el resultado. La rareza corresponde a la pieza de mayor categoría. Se muestra la producción base antes de bonificaciones.
+En Archivo > Mutantes, pulsa Seguirme para llevar una copia visual de una forma descubierta o Guardar para ocultarla. La elección se conserva. El acompañante solo es visible para su dueño, sin ingresos ni colisiones.
+En la tienda, Volcánico cuesta 3.500 M una sola vez y otorga 8 %. Criogénico requiere 9 contratos y otorga 10 %. Celestial requiere 20 contratos y otorga 15 %. Se mantiene Aurora al completar 15 contratos. Solo se aplica el estilo equipado.
+Brote ofrece abono por 120 M durante 180 segundos de la sesión. Reduce a la mitad los tiempos de las cosechas iniciadas mientras esté activo. Salir termina el efecto. Las semillas siguen modificando la probabilidad de variantes de forma independiente.
+El recurso 100371667096118 reúne los iconos originales de navegación y laboratorios.

@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.21.0
+
+- Secuencia 3D de ensamblaje con piezas reales, brazos, suero y activación por rareza. Se puede omitir.
+- Acompañantes desde el álbum, reacciones de los mutantes y animación al cosechar.
+- Laboratorios Volcánico, Criogénico y Celestial. Se conservan todos los estilos anteriores.
+- Abono temporal en el puesto de Brote, crecimiento de bayas en altura, nuevos iconos y almacén ordenado por categoría y rareza.
+
 ## 0.20.0
 
 - Traslado e intercambio de creaciones entre 13 tanques con posiciones persistentes.

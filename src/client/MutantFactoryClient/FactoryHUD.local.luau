@@ -32,6 +32,13 @@ end
 local function button(parent,name,text,pos,size,color,fn)
     local b=Instance.new("TextButton");b.Name=name;b.Position=pos;b.Size=size;b.BackgroundColor3=color or colors.teal;b.TextColor3=colors.bg;b.Font=Enum.Font.GothamBlack;b.TextSize=14;b.TextWrapped=true;b.Text=text;b.AutoButtonColor=true;b.BorderSizePixel=0;b.Parent=parent;rounded(b,11)
     finish(b,Color3.fromRGB(8,16,37),Color3.new(1,1,1),Color3.fromRGB(195,209,235))
+    local base=b.BackgroundTransparency
+    b.InputBegan:Connect(function(input)
+        if b.Active and (input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch) then
+            b.BackgroundTransparency=.33
+            game:GetService("TweenService"):Create(b,TweenInfo.new(.22),{BackgroundTransparency=base}):Play()
+        end
+    end)
     b.Activated:Connect(fn);return b
 end
 local function cap(f,maxX,maxY) local s=Instance.new("UISizeConstraint");s.MaxSize=Vector2.new(maxX,maxY);s.Parent=f end
@@ -67,6 +74,16 @@ end
 local sectionColors={assembly=colors.teal,tutorial=colors.orange,finished=colors.lime,contracts=Color3.fromRGB(184,139,255),inventory=colors.teal,themes=colors.orange,upgrades=colors.lime,catalog=Color3.fromRGB(193,159,255),rewards=colors.red,gardenShop=colors.lime,events=Color3.fromRGB(180,159,255)}
 local header=frame(panel,"Header",UDim2.new(0,6,0,5),UDim2.new(1,-12,0,39),colors.teal)
 header.ZIndex=1;title.ZIndex=2;title.TextColor3=colors.white;title.TextStrokeColor3=colors.bg;title.TextStrokeTransparency=.08
+do
+    local blur=Instance.new("BlurEffect")
+    blur.Name="LabFocus";blur.Size=0;blur.Parent=game:GetService("Lighting")
+    local function focus()
+        TweenService:Create(blur,TweenInfo.new(.19),{Size=if panel.Visible and player:GetAttribute("MFQuality")~=1 then 12 else 0}):Play()
+    end
+    panel:GetPropertyChangedSignal("Visible"):Connect(focus)
+    player:GetAttributeChangedSignal("MFQuality"):Connect(focus)
+    gui.Destroying:Connect(function() blur:Destroy() end)
+end
 local function close()
     if closing then return end
     closing=true
@@ -273,6 +290,16 @@ local function emblem(parent,name,pos,size)
     local f=frame(parent,"Icon",pos,size,colors.bg)
     f.BackgroundTransparency=1;f.AnchorPoint=Vector2.new(.5,.5)
     local ratio=Instance.new("UIAspectRatioConstraint");ratio.Parent=f
+    local atlas={Libro=1,Tienda=2,Mejoras=3,Regalos=4,Archivo=5,Portal=6,Reactor=7,Top=8,industrial=9,bioluminescente=10,volcanico=11,crio=12,aurora=13,celestial=14,dorada=15,mascota=16}
+    if atlas[name] then
+        local index=atlas[name]-1
+        f.ClipsDescendants=true
+        local image=Instance.new("ImageLabel")
+        image.Name="Art";image.BackgroundTransparency=1
+        image.Size=UDim2.fromScale(4,4);image.Position=UDim2.fromScale(-(index%4),-(index//4))
+        image.Image="rbxassetid://100371667096118";image.Parent=f
+        return f
+    end
     local rgb=Color3.fromRGB
     local ink,white,gold,rose,blue,mint=rgb(16,12,45),rgb(255,255,242),rgb(255,193,23),rgb(255,66,108),rgb(53,175,255),rgb(76,255,182)
     local function part(x,y,w,h,c,angle,r,outline)
@@ -415,7 +442,12 @@ local function refreshThemes()
         b.BackgroundColor3=({colors.teal,Color3.fromRGB(72,177,187),Color3.fromRGB(175,140,240),Color3.fromRGB(248,137,86)})[n+1]
     end
     for id,b in themeButtons do
-        local unlocked=Themes.canEquip(id,state.contractsDone,state.goldOwned)
+        local unlocked=Themes.canEquip(id,state.contractsDone,state.goldOwned,state.volcano)
+        if id=="volcanico" and not unlocked then
+            b.Text=if state.coins>=Themes.price then "COMPRAR · 3.500 M" else "Faltan "..formatNumber(Themes.price-state.coins).." M"
+            b.Active=state.coins>=Themes.price;b.BackgroundColor3=if b.Active then colors.lime else colors.muted
+            continue
+        end
         local eq=state.theme==id;local sale=id=="dorada" and passOffer~=nil and not unlocked
         b.Text=if eq then "EQUIPADO" elseif unlocked then "EQUIPAR" elseif sale then tostring(passOffer).." ROBUX" elseif id=="dorada" then "FUERA DE VENTA" else "BLOQUEADO"
         b.Active=(unlocked and not eq) or sale;b.AutoButtonColor=b.Active;b.BackgroundColor3=if eq then colors.teal elseif sale then colors.orange elseif unlocked then colors.lime else colors.muted
@@ -457,7 +489,9 @@ local function openThemes()
     local selected=state.theme
     local equip=control("Equip","",.7,.82,.295,.16,colors.muted,function()
         local id=selected
-        if state and id~=state.theme and Themes.canEquip(id,state.contractsDone,state.goldOwned) then
+        if id=="volcanico" and not state.volcano then
+            if state.coins>=Themes.price then action:FireServer("buyVolcano") end
+        elseif state and id~=state.theme and Themes.canEquip(id,state.contractsDone,state.goldOwned,state.volcano) then
             action:FireServer("equipTheme",id)
         elseif id=="dorada" and not state.goldOwned and Progress.goldPassId>0 and passOffer and not RunService:IsStudio() then
             local ok=pcall(function() Marketplace:PromptGamePassPurchase(player,Progress.goldPassId) end)
@@ -493,8 +527,8 @@ local function openThemes()
     end
     for i,id in Themes.order do
         local t=Themes.themes[id]
-        local y=(i-1)*.2
-        local tile=frame(body,"Card_"..id,pos(.005,y),pos(.33,.18),colors.panel)
+        local y=(i-1)*.115
+        local tile=frame(body,"Card_"..id,pos(.005,y),pos(.33,.105),colors.panel)
         emblem(tile,id,pos(.181,.5),pos(.32,.92))
         tabs[id]=scaled(button(tile,"Theme_"..id,t.name,pos(.37,.1),pos(.6,.8),t.accent,function() preview(id) end),7,16)
     end
@@ -761,14 +795,20 @@ local function refreshInventory()
     inventoryHeader.Text=#state.units.."/"..state.capacity.." piezas  ·  "..state.pending.." en tránsito  ·  Galería "..(if state.contractsDone>=6 then "abierta" else state.contractsDone.."/6 contratos")
     if listSignature==sig then return end;listSignature=sig
     for _,child in inventoryList:GetChildren() do if child:IsA("Frame") then child:Destroy() end end
-    for i,u in state.units do
+    local sorted=table.clone(state.units)
+    table.sort(sorted,function(a,b)
+        local x,y=C.parts[a.part],C.parts[b.part]
+        if x.slotIndex~=y.slotIndex then return x.slotIndex<y.slotIndex end
+        return x.tier>y.tier
+    end)
+    for i,u in sorted do
         local d=C.parts[u.part];local t=C.tiers[d.tier]
         local r=frame(inventoryList,"Unit"..i,UDim2.new(),UDim2.new(1,-7,0,49),colors.panel);r.LayoutOrder=i
         local preview=partImage(r,u.part,true)
         preview.Size=UDim2.fromScale(.135,.86)
         frame(r,"Rarity",UDim2.fromScale(0,0),UDim2.fromScale(.015,1),t.color)
         scaled(label(r,"Part","#"..d.index.." "..d.name,UDim2.fromScale(.18,.05),UDim2.fromScale(.46,.48),15,t.color,true),10,16)
-        scaled(label(r,"Type",t.name.."  |  +"..d.rate.." M/s",UDim2.fromScale(.18,.55),UDim2.fromScale(.46,.42),11,colors.muted),8,12)
+        scaled(label(r,"Type",C.slots[d.slotIndex].." · "..t.name.."  |  +"..d.rate.." M/s",UDim2.fromScale(.18,.55),UDim2.fromScale(.46,.42),11,colors.muted),8,12)
         local status=if u.status=="pending" then "SIN DEPOSITAR" elseif u.status=="installed" then "INSTALADA" else "PROTEGIDA"
         centered(scaled(label(r,"Status",status,UDim2.fromScale(.65,.10),UDim2.fromScale(.33,.80),12,if u.status=="pending" then colors.orange else colors.lime,true),8,13))
     end
@@ -817,6 +857,13 @@ local function openAlbum(page)
             if available and not current then action:FireServer("targetForm",id);close() end
         end),7,14)
         b.Active=available and not current
+        if entry then
+            b.Size=pos(.52,.18)
+            local follow=state.companion==id
+            scaled(button(card,"Follow",if follow then "Guardar" else "Seguirme",pos(.59,.79),pos(.37,.18),if follow then colors.orange else colors.lime,function()
+                action:FireServer("companion",id);close()
+            end),7,14)
+        end
     end
     scaled(button(body,"Back","Volver a piezas",pos(.005,.84),pos(.308,.15),colors.teal,openInventory),8,15)
     scaled(button(body,"AlbumPage",if hybrid then "Formas" else "Híbridos",pos(.33,.84),pos(.22,.15),colors.teal,function()
@@ -892,10 +939,13 @@ local function refreshGarden()
     local n=state.gardenTool
     local tool=Progress.gardenTools[n]
     body.Current.Text=tool.name.." · x2 "..tool.double.."%  /  x3 "..tool.triple.."%     |     "..formatNumber(state.coins).." M"
+    local boost=body.Fertilizer
+    boost.Text=if state.fertilizer>0 then "Abono · "..countdown(state.fertilizer) else "Abono · 120 M"
+    enabled(boost,state.fertilizer==0 and state.coins>=120)
     local seeds=body.Seeds
     seeds.Text=if state.seedUses>0 then "Semillas · "..state.seedUses.." usos" else "Semillas · 350 M"
     enabled(seeds,state.seedUses==0 and state.coins>=Progress.seedPrice)
-    body.Help.Text="Variantes: "..(10+(if state.rain then 10 else 0)+(if state.seedUses>0 then 10 else 0)).."% · Semillas +10 puntos durante 10 cosechas"
+    body.Help.Text="Variantes: "..(10+(if state.rain then 10 else 0)+(if state.seedUses>0 then 10 else 0)).."% · Semillas +10 puntos (10 usos) · Abono x2 crecimiento (3 min en sesión)"
     for i,b in gardenRows do
         local t=Progress.gardenTools[i]
         local canBuy=i==n+1 and state.coins>=t.price
@@ -945,10 +995,13 @@ openGarden=function()
             if state.gardenTool+1==i and state.coins>=t.price then action:FireServer("buyTool",i) end
         end),8,14)
     end
-    scaled(button(body,"Seeds","Semillas",UDim2.fromScale(.01,.87),UDim2.fromScale(.40,.125),colors.lime,function()
+    scaled(button(body,"Seeds","Semillas",UDim2.fromScale(.01,.87),UDim2.fromScale(.26,.125),colors.lime,function()
         if state.seedUses==0 and state.coins>=Progress.seedPrice then action:FireServer("buyTool","seeds") end
     end),8,15)
-    scaled(label(body,"Help","",UDim2.fromScale(.44,.863),UDim2.fromScale(.55,.13),13,colors.muted,true),8,14)
+    scaled(button(body,"Fertilizer","",UDim2.fromScale(.28,.87),UDim2.fromScale(.24,.125),colors.lime,function()
+        if state.fertilizer==0 and state.coins>=120 then action:FireServer("buyTool","fertilizer") end
+    end),8,14)
+    scaled(label(body,"Help","",UDim2.fromScale(.54,.863),UDim2.fromScale(.45,.13),13,colors.muted,true),8,14)
     refreshGarden()
 end
 local function openPortal()
@@ -1582,6 +1635,10 @@ local function refresh(s)
     if chosenFood=="practice" and s.contract==0 then selectFood("practice") end;redrawCatalog();refreshThemes();refreshExtras();drawEvent();updateAssistance(s)
 end
 update.OnClientEvent:Connect(function(kind,data)
+    if kind=="state" then
+        local archive=navDock:FindFirstChild("NavArchivo")
+        if archive then archive.Glyph.Text=if data.pending>0 then "1" else "" end
+    end
     if kind=="contracts" then jobs();return end
     if kind=="coins" then burst();return end
     if kind=="storage" then openInventory();return end

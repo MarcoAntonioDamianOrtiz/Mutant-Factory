@@ -36,7 +36,8 @@ function Codec.encode(p,uid)
     end
     copy.foundParts=found
     local theme=p.theme or "industrial"
-    if not Themes.canEquip(theme,p.contractsDone,theme=="dorada") then return nil end -- preference only; server rechecks ownership before applying
+    copy.volcano=p.volcano==true
+    if not Themes.canEquip(theme,p.contractsDone,theme=="dorada",copy.volcano) then return nil end -- preference only; server rechecks ownership before applying
     if p.carry~=nil and not int(p.carry,0,99) then return nil end
     copy.carry=p.carry or 0
     if p.gardenTool~=nil and not int(p.gardenTool,0,#P.gardenTools) then return nil end
@@ -164,6 +165,8 @@ function Codec.encode(p,uid)
             copy.archive[key]={form=v.form,level=v.level,parts=table.clone(v.parts)}
         end
     end
+    if p.companion~=nil and (type(p.companion)~="string" or not copy.album[p.companion]) then return nil end
+    copy.companion=p.companion
     copy.quality=if p.quality==nil then 0 else p.quality
     if not int(copy.quality,0,3) then return nil end
     for key,default in {particles=true,taught=p.discovered,collected=false} do
