@@ -10,7 +10,7 @@ local function addUnit(p,part,status)
     local u={id=tostring(p.userId)..":"..tostring(p.serial),part=part,status=status}; p.units[#p.units+1]=u; return u
 end
 function S.new(userId,now)
-    local p={schema=1,seeds={},gardenColor=1,missions={},album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={},sol={},luna={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1,sol=0,luna=0},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
+    local p={schema=1,eventSlot=-1,eventScore=0,skins={false,false,false},skin=0,seeds={},gardenColor=1,missions={},album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={},sol={},luna={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1,sol=0,luna=0},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
     for i=1,4 do addUnit(p,i,"stored") end
     return p
 end
@@ -204,5 +204,37 @@ function S.pick(p,food,owner,roll,variantRoll,rain)
     end
     local quality=if strain>0 then P.strains[strain].name else({"Normal","Abundante x2","Extraordinaria x3"})[mult]
     return true,quality.." · +"..amount.." "..food..(if amount<base*mult then " (límite)" else "")
+end
+-- Only successful server-side activities can reach this function.
+function S.eventAction(p,kind,wall)
+    local e=P.eventAt(wall)
+    if not e.live or p.eventSlot>e.slot or (kind~="harvest" and kind~="hit" and kind~="finish") then return 0 end
+    if p.eventSlot~=e.slot then p.eventSlot=e.slot;p.eventScore=0 end
+    local spec=P.events[e.id]
+    local prior=p.eventScore
+    local points=if kind=="finish" then spec.hit+spec.recipe else spec[kind]
+    p.eventScore=math.min(9999,prior+points)
+    local reward=0
+    if prior<5 and p.eventScore>=5 then reward+=200 end
+    if prior<12 and p.eventScore>=12 then reward+=400;p.skins[e.id]=true end
+    if reward>0 then S.credit(p,reward) end
+    return reward
+end
+function S.equipSkin(p,index)
+    if type(index)~="number" or (index~=0 and not p.skins[index]) then return false end
+    p.skin=index;return true
+end
+function S.eventBoard(active,e)
+    local rows={}
+    for player,p in active do
+        if p.eventSlot==e.slot and p.eventScore>0 then
+            table.insert(rows,{name=player.DisplayName,uid=player.UserId,score=p.eventScore})
+        end
+    end
+    table.sort(rows,function(a,b)
+        if a.score==b.score then return a.uid<b.uid end
+        return a.score>b.score
+    end)
+    return rows
 end
 return S

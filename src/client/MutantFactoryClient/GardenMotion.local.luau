@@ -46,12 +46,52 @@ local function nearestStation()
         if prompt.MaxActivationDistance~=desired then prompt.MaxActivationDistance=desired end
     end
 end
+-- Local pool, no replicated physics or interaction targets.
+local effects={}
+local current=0
+local function animateEvent(now,cam)
+    local id=map:GetAttribute("Event") or 0
+    if id~=current then
+        for _,obj in effects do obj:Destroy() end
+        table.clear(effects)
+        current=id
+        if P.events[id] then
+            for i=1,18 do
+                local obj=cloud:Clone()
+                obj:ClearAllChildren()
+                obj.Name="FactoryEffect"
+                obj.Material=Enum.Material.Neon
+                obj.Color=P.events[id].color
+                obj.Size=if id==1 then Vector3.one*.43 elseif id==2 then Vector3.new(.17,.17,5) else Vector3.new(.2,.2,3)
+                obj.Parent=workspace
+                effects[i]=obj
+            end
+        end
+    end
+    for i,obj in effects do
+        local t=(now*.45+i*.618)%1
+        local x=math.floor(cam.Focus.X/100+.5)*100+(i*37%100)-50
+        local z=if i%2==0 then 18 else -18
+        if id==1 then
+            obj.CFrame=CFrame.new(x,1+52*t*(1-t),z*(1+t*.35))*CFrame.Angles(t*7,i,t*5)
+        elseif id==2 then
+            obj.CFrame=CFrame.new(x+20*t,60-52*t,z*1.6)*CFrame.Angles(1.2,1.57,0)
+        else
+            local phase=(now*.5)%1
+            local angle=math.pi*i/9
+            obj.CFrame=CFrame.new(45,4+phase*4,0)*CFrame.Angles(0,angle,0)*CFrame.new(6+phase*22,0,0)
+            t=phase
+        end
+        obj.Transparency=1-.85*math.sin(t*math.pi)
+    end
+end
 local elapsed=0
 Run.Heartbeat:Connect(function(dt)
     elapsed+=dt;if elapsed<.05 then return end;elapsed=0
     local cam=workspace.CurrentCamera;if not cam then return end
     nearestStation()
     local now=workspace:GetServerTimeNow()
+    animateEvent(now,cam)
     rain.Enabled=P.rain(math.floor(now))
     if rain.Enabled then cloud.Position=cam.CFrame.Position+Vector3.new(0,21,0) end
     if (cam.CFrame.Position-Vector3.new(-45,4,0)).Magnitude<85 then

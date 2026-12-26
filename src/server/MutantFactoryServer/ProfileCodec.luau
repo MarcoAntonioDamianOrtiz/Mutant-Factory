@@ -119,6 +119,19 @@ function Codec.encode(p,uid)
     if p.discovered and (not copy.album.Inferno or not copy.album[copy.creature.mutation]) then return nil end
     if not P.available(copy,copy.targetForm) then return nil end
     for id in copy.album do if not P.available(copy,id) then return nil end end
+    copy.skins={false,false,false}
+    if p.skins~=nil then
+        if not array(p.skins,3,3) then return nil end
+        for i,v in p.skins do
+            if type(v)~="boolean" then return nil end
+            copy.skins[i]=v
+        end
+    end
+    copy.skin=if p.skin==nil then 0 else p.skin
+    if not int(copy.skin,0,3) or (copy.skin>0 and not copy.skins[copy.skin]) then return nil end
+    copy.eventSlot=if p.eventSlot==nil then -1 else p.eventSlot
+    copy.eventScore=if p.eventScore==nil then 0 else p.eventScore
+    if not int(copy.eventSlot,-1,MAX) or not int(copy.eventScore,0,9999) or (copy.eventSlot<0 and copy.eventScore>0) then return nil end
     return copy
 end
 function Codec.decode(saved,uid,now)

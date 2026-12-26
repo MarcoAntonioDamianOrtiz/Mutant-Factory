@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.14.0)
+## Prueba rápida: prototipo (base de versionado 0.15.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -120,3 +120,17 @@ Tras ensamblar, acierta Chile / Chile / Baya para descubrir Inferno. En Archivo 
 En el puesto de Brote, elige Ampliar huerto. Sol vuelve a crecer en 8 segundos y Luna en 12. En Archivo > Mutantes > Híbridos, las pistas se habilitan con la semilla y las dos formas de origen. La receta exacta aparece tras descubrir el híbrido. El bono del nivel activo se suma a los demás porcentajes sobre la producción base.
 
 Los objetivos se reinician a medianoche UTC y los lunes a medianoche UTC. El servidor cuenta cosechas exitosas y recetas terminadas, incluidas las repetidas. Los pagos son automáticos. Las pruebas 54 a 57 cubren el huerto, la progresión híbrida, los cambios de periodo y la migración.
+
+## Eventos de fábrica v0.15.0
+
+Pulsa el reloj junto a las Mutacoins. Cada diez minutos UTC empieza un evento de tres minutos. Durante la pausa de siete minutos se muestran las reglas del siguiente y los resultados del anterior entre los jugadores conectados. La tabla muestra hasta ocho participantes por servidor. Los puntos personales se reinician al cambiar de ronda.
+
+| Evento | Cosecha | Acierto con alimento | Extra por receta | Aspecto |
+| --- | ---: | ---: | ---: | --- |
+| Erupción mutante | 2 | 1 | 2 | Magma |
+| Lluvia de meteoritos | 1 | 2 | 2 | Estelar |
+| Sobrecarga del reactor | 1 | 1 | 5 | Plasma |
+
+Los tiros de práctica quedan fuera del marcador. En cada ronda ganas 200 M a los 5 puntos y otros 400 M a los 12. También desbloqueas el aspecto de esa ronda a los 12 puntos. El aspecto equipado se conserva entre sesiones y no afecta a la producción.
+
+Pruebas 58 a 61. En Play, desde el servidor de Studio, asigna al atributo numérico MFEventTestTime de Workspace los valores 1800000010, 1800000610 y 1800001210 en orden. Suma 180 para probar la pausa. Elimina el atributo o reinicia Play para volver al reloj normal. El servidor en producción ignora el atributo.

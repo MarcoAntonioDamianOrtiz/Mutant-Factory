@@ -1,6 +1,17 @@
 -- Balance values for progression v0.4.0; no paid currency or random purchases.
 local Themes=require(script.Parent.LabThemes)
 local P={}
+P.events={
+    {name="Erupción mutante",short="Erupción",skin="Magma",color=Color3.fromRGB(255,126,60),harvest=2,hit=1,recipe=2},
+    {name="Lluvia de meteoritos",short="Meteoritos",skin="Estelar",color=Color3.fromRGB(191,152,255),harvest=1,hit=2,recipe=2},
+    {name="Sobrecarga del reactor",short="Sobrecarga",skin="Plasma",color=Color3.fromRGB(69,238,244),harvest=1,hit=1,recipe=5},
+}
+function P.eventAt(wall)
+    local slot=math.floor(wall/600)
+    local elapsed=math.floor(wall)%600
+    local live=elapsed<180
+    return {slot=slot,id=slot%3+1,live=live,nextId=(slot+1)%3+1,remaining=(if live then 180 else 600)-elapsed}
+end
 P.formOrder={"Inferno","Flora","Volt","Solara","Nebula"}
 P.crops={
     chile={name="Chile",tier="Común",color=Color3.fromRGB(255,95,79)},

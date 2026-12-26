@@ -91,6 +91,25 @@ function V.build(indices,mutation,origin,level)
     return model
 end
 
+function V.eventSkin(model,origin,index)
+    local spec=require(script.Parent.Progression).events[index]
+    model:SetAttribute("EventSkin",spec.skin)
+    for _,k in {-1,1} do
+        for j=1,3 do
+            local cf=CFrame.new(origin+Vector3.new(k*(1.4+j*.37),2.8+.35*j,1))
+            if index==1 then
+                cf*=CFrame.Angles(0,0,-k*.35)
+                part(model.Slot2,"Basalt",cf,Vector3.new(.48,1+j*.39,.6),colors.ink,Enum.PartType.Block,false)
+                part(model.Slot2,"Magma",cf*CFrame.new(0,.52+j*.19,0),Vector3.one*.48,spec.color,Enum.PartType.Block,true)
+            elseif index==2 then
+                part(model.Slot2,"Estelar",cf*CFrame.Angles(.6,0,.78),Vector3.one*(.3+j*.09),spec.color,Enum.PartType.Block,true)
+                part(model.Slot2,"Stardust",cf*CFrame.new(0,.6,0),Vector3.one*.19,Color3.new(1,1,1),Enum.PartType.Ball,true)
+            else
+                part(model.Slot2,"Plasma",cf*CFrame.Angles(0,0,k*(if j==2 then .85 else -.85)),Vector3.new(.22,1.14,.32),spec.color,Enum.PartType.Block,true)
+            end
+        end
+    end
+end
 function V.orbit(model,origin,tier,tint)
     local ring=Instance.new("Model");ring.Name="Orbit"
     local count=({3,4,5,6})[tier]

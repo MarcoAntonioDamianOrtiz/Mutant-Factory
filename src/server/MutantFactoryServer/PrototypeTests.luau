@@ -562,6 +562,44 @@ return function()
         assert(q.bank==100 and S.rate(q)==10.5)
         S.settle(q,12);assert(q.bank==121)
     end)
+    test("58 global UTC rotation and pause",function()
+        local at=module(shared,"Progression").eventAt
+        assert(at(0).id==1 and at(179).remaining==1 and at(179).live)
+        assert(not at(180).live and at(180).remaining==420 and at(599).remaining==1)
+        assert(at(600).id==2 and at(1200).id==3 and at(1800).id==1)
+    end)
+    test("59 event grants survive reload",function()
+        local S=state();local p=S.new(114,0)
+        assert(not S.equipSkin(p,1))
+        for _=1,6 do S.eventAction(p,"harvest",0) end
+        assert(p.coins==700 and S.equipSkin(p,1))
+        local q=assert(module(script.Parent,"ProfileCodec").decode(p,114,0))
+        assert(q.skin==1 and S.eventAction(q,"harvest",10)==0 and q.coins==700)
+        S.eventAction(q,"hit",180);S.eventAction(q,"practice",600)
+        assert(q.eventScore==14)
+        S.eventAction(q,"hit",600);assert(q.eventScore==2)
+        S.eventAction(q,"hit",0);assert(q.eventScore==2)
+        S.eventAction(q,"finish",1200);S.eventAction(q,"finish",1201)
+        assert(q.eventScore==12 and q.skins[3] and q.skins[1] and not S.equipSkin(q,2))
+    end)
+    test("60 ranking ties and rollover",function()
+        local S=state();local active={}
+        for i=1,3 do
+            local p=S.new(i,0)
+            active[{UserId=i,DisplayName="Test"}]=p
+            S.eventAction(p,if i==3 then "finish" else "hit",600)
+        end
+        local rows=S.eventBoard(active,{slot=1})
+        assert(rows[1].uid==3 and rows[2].uid==1 and #S.eventBoard(active,{slot=2})==0)
+    end)
+    test("61 legacy event data and invalid skin",function()
+        local codec=module(script.Parent,"ProfileCodec")
+        local p=state().new(114,0)
+        p.skins=nil;p.skin=nil;p.eventSlot=nil;p.eventScore=nil
+        local q=assert(codec.decode(p,114,0))
+        assert(q.skin==0 and q.eventSlot==-1)
+        q.skin=2;assert(not codec.decode(q,114,0))
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

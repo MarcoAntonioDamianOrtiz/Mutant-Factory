@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.15.0
+
+- Tres eventos gratuitos con horario UTC compartido, efectos locales y cuenta regresiva junto al saldo.
+- Clasificación por servidor y premios automáticos de 200 M y 400 M a los 5 y 12 puntos.
+- Magma, Estelar y Plasma son apariencias permanentes que puedes equipar y quitar desde Eventos de fábrica.
+- Migración de perfiles anteriores y pruebas de rotación, recompensas, empates y desbloqueos.
+
 ## 0.14.0
 
 - Brote vende dos semillas permanentes por Mutacoins. Sol cuesta 600 M y Luna cuesta 1 400 M. Hay tres colores de iluminación gratuitos.

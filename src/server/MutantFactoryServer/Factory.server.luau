@@ -19,6 +19,18 @@ local world=W.build()
 local plots=Plots.new(Catalog.config.plots)
 local market=Market.new(time())
 local reactor=Reactor.new()
+local function eventTime()
+    -- An optional Studio-only clock lets tests exercise all three windows.
+    if RunService:IsStudio() then return workspace:GetAttribute("MFEventTestTime") or os.time() end
+    return os.time()
+end
+local function eventMessage(p,kind,msg)
+    local wall=eventTime()
+    local prize=S.eventAction(p,kind,wall)
+    if prize==0 then return msg end
+    local skin=Progress.events[Progress.eventAt(wall).id].skin
+    return msg.."  •  +"..prize.." M"..(if prize>=400 then " + "..skin else "")
+end
 -- Studio and unpublished places never access the cloud, even if API access is enabled.
 local backend=if RunService:IsStudio() or game.GameId==0 then ProfileStore.memory() else game:GetService("DataStoreService"):GetDataStore("MutantFactoryProfiles_v1")
 local ordered=if RunService:IsStudio() or game.GameId==0 then nil else game:GetService("DataStoreService"):GetOrderedDataStore("MFContracts_v1")
@@ -67,7 +79,7 @@ local function state(player)
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
     for id in Progress.missions do S.mission(p,id,os.time(),false) end
-    return {seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {skins=p.skins,skin=p.skin,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function publish(player)
     local data=state(player);if data then
@@ -130,6 +142,7 @@ local function updateCreature(player,reveal)
         model:SetAttribute("Variant",strain.name)
         Visual.orbit(model,world.labs[plot].creaturePosition+Vector3.new(0,2,0),p.aura,strain.color)
     end
+    if p.skin>0 then Visual.eventSkin(model,world.labs[plot].creaturePosition,p.skin) end
     model.Name="Creature";model:SetAttribute("OwnerUserId",player.UserId);model.Parent=world.labs[plot].model;CollectionService:AddTag(model,"MFAnimatedCreature");creatures[player]=model
 end
 local function station(index,key,verb,title,callback)
@@ -190,6 +203,7 @@ for i,lab in world.labs do
                 bed:SetAttribute("ReadyAt",now+(crop.seconds or Progress.growTime))
                 local prize=S.mission(p,"daily",os.time(),true)
                 if prize>0 then msg="Misión diaria +"..prize.." M" end
+                msg=eventMessage(p,"harvest",msg)
             end
             notify(player,msg);publish(player)
         end)
@@ -305,6 +319,12 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
     local p=active[player];if not p or type(kind)~="string" or #kind>24 or not allow(player,"remote",.15) then return end
     local index=plots:get(player.UserId);local lab=index and world.labs[index];if not lab then return end
     if kind=="refresh" then publish(player);return end
+    if kind=="eventSkin" then
+        if allow(player,"eventSkin",.5) and p.skin~=a and S.equipSkin(p,a) then
+            updateCreature(player,false);publish(player)
+        end
+        return
+    end
     if kind=="targetForm" then
         if not allow(player,"targetForm",.3) or not S.selectForm(p,a) then return end
         publish(player);notify(player,"Receta activa: "..a);return
@@ -387,6 +407,7 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
             if p.contractsDone>completed then reactor:award("contract") end
             if completedRecipe or p.creature.mutation~=prior or p.aura~=priorAura then updateCreature(player,completedRecipe) end
             creatures[player]:SetAttribute("FedAt",workspace:GetServerTimeNow())
+            if a~="practice" then message=eventMessage(p,if completedRecipe then "finish" else "hit",message) end
             if p.aura~=priorAura then message=Progress.strains[p.aura].name.." · "..message end
         end
         notify(player,message);publish(player)
@@ -431,7 +452,11 @@ task.spawn(function()
         local now=time();local view=reactor:view(now,eligible());for _,o in market:step(now,view.boost) do spawnOffer(o) end
         if now>=nextPublish then
             nextPublish=now+1;local odds,remaining=market:odds(now,view.boost),{};for i=1,#Catalog.tiers do remaining[i]=math.ceil(market:remaining(i,now)) end
-            update:FireAllClients("market",{odds=odds,remaining=remaining,reactor=view})
+            local event=Progress.eventAt(eventTime())
+            event.rows=S.eventBoard(active,event)
+            update:FireAllClients("market",{odds=odds,remaining=remaining,reactor=view,event=event})
+            local effect=if event.live then event.id else 0
+            if world.root:GetAttribute("Event")~=effect then world.root:SetAttribute("Event",effect) end
             world.reactorCore.Color=if view.boost>1 then Color3.fromRGB(255,181,72) else Color3.fromRGB(174,241,96)
             for player,p in active do
                 if not store:valid(player.UserId) then player:Kick("Conexion de guardado perdida. Intenta mas tarde.")

@@ -99,7 +99,7 @@ local function openAssembly()
         local parts,rate={},0
         for i=1,4 do local u=selectedUnit(selected[i]); local d=u and C.parts[u.part];parts[i]=d and d.index or i;rate+=d and d.rate or 0;slotLabels[i].Text=if d then "#"..d.index.." "..d.name.."  +"..d.rate.."/s" else "Sin pieza disponible" end
         summary.Text="Produccion: "..Progress.rate(state,rate).." M/s   |   Coste exacto: "..state.assemblyCost.." M"
-        if model then model:Destroy() end;local entry=state.album[state.mutation];model=Visual.build(parts,state.mutation,Vector3.zero,entry and entry.level);model.Parent=viewport
+        if model then model:Destroy() end;local entry=state.album[state.mutation];model=Visual.build(parts,state.mutation,Vector3.zero,entry and entry.level);if state.skin>0 then Visual.eventSkin(model,Vector3.zero,state.skin) end;model.Parent=viewport
         local cf,size=model:GetBoundingBox();local center=cf.Position;local extent=math.max(size.X,size.Y,size.Z)
         cam.FieldOfView=43;cam.CFrame=CFrame.lookAt(center+Vector3.new(.66,.35,-.98).Unit*extent*2.05,center)
     end
@@ -286,6 +286,58 @@ end
 
 local reactorStatus,reactorOdds,reactorVotes=nil,nil,{}
 local function countdown(n) return string.format("%02d:%02d",math.floor(n/60),n%60) end
+local function drawEvent()
+    local e=marketData and marketData.event
+    if not e then return end
+    local spec=Progress.events[if e.live then e.id else e.nextId]
+    local timer=hud.EventTimer
+    timer.Text=(if e.live then "● " else "")..spec.short.."  "..countdown(e.remaining)
+    timer.BackgroundColor3=spec.color
+    if mode~="events" or not state then return end
+    body.Clock.Text=(if e.live then "EN CURSO  •  " else "SIGUIENTE  •  ")..spec.name.."   "..countdown(e.remaining)
+    body.Clock.TextColor3=spec.color
+    body.Rules.Text=string.format("Cosecha +%d   •   Acierto con alimento +%d   •   Completar receta +%d extra",spec.harvest,spec.hit,spec.recipe)
+    local mine=0
+    for _,r in e.rows do if r.uid==player.UserId then mine=r.score end end
+    body.Prize.Text="5 pts   +200 M     /     12 pts   +400 M y "..spec.skin
+    body.Board.Title.Text=(if e.live then "Servidor" else "Último evento").."   •   Tú: "..mine.." pts"
+    for i=1,8 do
+        local r=e.rows[i]
+        local row=body.Board["Rank"..i]
+        row.Text=if r then i..".   "..r.name.."    ·    "..r.score.." pts" elseif i==1 then "Aún sin participantes" else ""
+        row.TextColor3=if r and r.uid==player.UserId then colors.lime else colors.white
+    end
+    for i,v in Progress.events do
+        local b=body["Skin"..i]
+        local owned=state.skins[i]
+        b.Text=v.skin..(if state.skin==i then "   •   Quitar" elseif owned then "   •   Equipar" else "   •   12 pts")
+        b.Active=owned;b.AutoButtonColor=owned;b.BackgroundColor3=if owned then v.color else colors.muted
+    end
+end
+local function openEvents()
+    mode="events";reveal();title.Text="Eventos de fábrica";clear()
+    local pos=UDim2.fromScale
+    local function line(parent,name,text,y,h,color)
+        return centered(scaled(label(parent,name,text,pos(.015,y),pos(.97,h),16,color,true),7,16))
+    end
+    line(body,"Clock","Sincronizando...",0,.115,colors.teal)
+    line(body,"Rules","",.115,.09,colors.white)
+    line(body,"Prize","",.21,.095,colors.lime)
+    local board=frame(body,"Board",pos(.01,.33),pos(.48,.66),colors.panel)
+    line(board,"Title","Servidor",.01,.14,colors.teal)
+    for i=1,8 do line(board,"Rank"..i,"",.15+(i-1)*.104,.102,colors.white) end
+    local locker=frame(body,"Locker",pos(.51,.33),pos(.48,.66),colors.panel)
+    line(locker,"Title","Mutaciones de evento",.005,.15,colors.orange)
+    for i,spec in Progress.events do
+        scaled(button(body,"Skin"..i,spec.skin,pos(.53,.44+(i-1)*.145),pos(.44,.123),colors.muted,function()
+            if state and state.skins[i] then action:FireServer("eventSkin",if state.skin==i then 0 else i) end
+        end),8,15)
+    end
+    line(locker,"Tip","Solo visuales · Premios automáticos",.84,.14,colors.muted)
+    drawEvent()
+end
+coins.Size=UDim2.new(.46,-12,0,34);scaled(coins,9,26)
+scaled(button(hud,"EventTimer","Eventos",UDim2.new(.47,0,0,27),UDim2.new(.51,-3,0,34),colors.teal,openEvents),8,14)
 local function redrawReactor()
     if mode~="reactor" or not marketData or not marketData.reactor then return end
     local r=marketData.reactor
@@ -775,7 +827,7 @@ local function resizeHUD()
     end
     inventory.Visible=not compact
     income.TextScaled=compact
-    coins.TextScaled=compact
+    coins.TextScaled=true
     local portrait=size.X<size.Y
     foodBar.Position=UDim2.new(.5,0,1,if portrait then -160 elseif compact then -9 else -25)
     for _,child in foodBar:GetChildren() do
@@ -816,10 +868,10 @@ local function refresh(s)
     local aura=Progress.strains[s.aura]
     if aura then foodStatus.Text=aura.name.." · "..foodStatus.Text end
     if s.rain then foodStatus.Text="Lluvia +10% · "..foodStatus.Text end
-    if chosenFood=="practice" and s.contract==0 then selectFood("practice") end;redrawCatalog();refreshThemes();refreshExtras()
+    if chosenFood=="practice" and s.contract==0 then selectFood("practice") end;redrawCatalog();refreshThemes();refreshExtras();drawEvent()
 end
 update.OnClientEvent:Connect(function(kind,data)
-    if kind=="shopGarden" then openGarden() elseif kind=="worldTop" then renderGlobal(data) elseif kind=="state" then refresh(data) elseif kind=="market" then marketData=data;redrawCatalog();redrawReactor();if data.reactor then local b=navDock:FindFirstChild("NavReactor");if b then b.Glyph.Text=if data.reactor.boost>1 then "x"..data.reactor.boost else "" end end elseif kind=="message" then message(data) elseif kind=="openAssembly" then openAssembly() elseif kind=="openReactor" then openReactor() end
+    if kind=="shopGarden" then openGarden() elseif kind=="worldTop" then renderGlobal(data) elseif kind=="state" then refresh(data) elseif kind=="market" then marketData=data;redrawCatalog();redrawReactor();drawEvent();if data.reactor then local b=navDock:FindFirstChild("NavReactor");if b then b.Glyph.Text=if data.reactor.boost>1 then "x"..data.reactor.boost else "" end end elseif kind=="message" then message(data) elseif kind=="openAssembly" then openAssembly() elseif kind=="openReactor" then openReactor() end
 end)
 action:FireServer("refresh")
 print("MF_PROTOTYPE_CLIENT_READY")
