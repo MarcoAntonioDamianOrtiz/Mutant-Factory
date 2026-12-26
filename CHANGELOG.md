@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.23.0
+
+- Las nueve familias tienen movimientos propios. Los mutantes miran al jugador que se acerca por delante y reaccionan al evolucionar con un pulso de color.
+- Los tanques ocupados muestran suero del color de la mutación. La distancia y la calidad limitan los efectos. Se pueden desactivar las burbujas en Ajustes.
+- El ensamblaje incluye un escáner, burbujas y efectos de sonido. El audio del laboratorio se puede silenciar durante la sesión.
+- Incluye los ocho modelos de Blender aprobados de Ajolux y Noctiluz.
+
 ## 0.22.0
 
 - Marea y eclipse incorpora ocho piezas intercambiables de Ajolux y Noctiluz, con modelos originales de Blender y vistas 3D en Archivo → Series.

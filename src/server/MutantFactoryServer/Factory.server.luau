@@ -147,7 +147,10 @@ local function exhibit(lab,p)
         mini:ScaleTo(3.65/math.max(bounds.X,bounds.Y,bounds.Z))
         local center=mini:GetBoundingBox()
         mini:PivotTo(CFrame.new(capsule.center)*CFrame.Angles(0,capsule.side*math.pi/2,0)*center:ToObjectSpace(mini:GetPivot()))
+        mini:SetAttribute("TankCenter",capsule.center)
+        mini:SetAttribute("SerumColor",Progress.forms[id].color)
         mini.Parent=if upper then lab.loft else lab.deck;capsule.model=mini
+        CollectionService:AddTag(mini,"MFSpecimen")
     end
 end
 local function updateCreature(player,reveal,assembly)

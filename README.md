@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.22.0)
+## Prueba rápida: prototipo (base de versionado 0.23.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -205,3 +205,11 @@ python tools/creature_design.py
 blender --background --factory-startup --python tools/build_creature_blender.py -- --expansion
 python tools/verify_creature_art.py
 ```
+
+## Laboratorio vivo v0.23.0
+
+Reclama una parcela, ensambla una criatura y acércate de frente a menos de 14 studs. La mirada y la animación de los módulos son locales. Las zonas de impacto permanecen fijas. Prueba la cola de Marea y las alas de Eclipse con distintas cabezas.
+
+En los tanques ocupados se ve una línea de suero en calidad baja. Media y alta añaden volumen y 3 o 7 burbujas. El ajuste de partículas las oculta. El sonido de ambiente y las señales de ensamblaje reutilizan efectos incluidos en Roblox. El interruptor de audio dura una sesión.
+
+Pruebas en Studio con 75 casos de servidor y comprobaciones de cliente para calidad, distancia, silencio y ensamblaje. Guardado privado del lugar 25.

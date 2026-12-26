@@ -106,6 +106,80 @@ game.ReplicatedStorage.MutantFactoryRemotes.Update.OnClientEvent:Connect(functio
     end
 end)
 
+-- Effects are local. Only occupied tanks near the camera allocate geometry.
+local Debris=game:GetService("Debris")
+local audio=Instance.new("SoundGroup")
+audio.Name="MFWorkshop";audio.Parent=game:GetService("SoundService")
+local function mix()
+    audio.Volume=if player:GetAttribute("MFLabAudio")==false then 0 else 1
+end
+mix()
+player:GetAttributeChangedSignal("MFLabAudio"):Connect(mix)
+local function sound(parent,file,speed,volume,looped)
+    local s=Instance.new("Sound")
+    s.Name="MF_"..file;s.SoundId="rbxasset://sounds/"..file;s.SoundGroup=audio
+    s.PlaybackSpeed=speed;s.Volume=volume;s.Looped=looped or false
+    s.RollOffMinDistance=5;s.RollOffMaxDistance=32;s.Parent=parent
+    if not looped then Debris:AddItem(s,4);s:Play() end
+    return s
+end
+local air=sound(audio,"action_falling.ogg",.46,0,true)
+local tanks={}
+local function clearTank(record)
+    if record.folder then record.folder:Destroy();record.folder=nil;record.bubbles=nil end
+end
+local function register(m) tanks[m]={} end
+for _,m in CollectionService:GetTagged("MFSpecimen") do register(m) end
+CollectionService:GetInstanceAddedSignal("MFSpecimen"):Connect(register)
+CollectionService:GetInstanceRemovedSignal("MFSpecimen"):Connect(function(m)
+    if tanks[m] then clearTank(tanks[m]);tanks[m]=nil end
+end)
+local function glass(parent,center,color,height,width,alpha)
+    local p=Instance.new("Part")
+    p.Name="Serum";p.Shape=Enum.PartType.Cylinder;p.Material=Enum.Material.Neon
+    p.Anchored=true;p.CanQuery=false;p.CanTouch=false;p.CanCollide=false;p.CastShadow=false
+    p.Size=Vector3.new(height,width,width);p.Color=color;p.Transparency=alpha
+    p.CFrame=CFrame.new(center)*CFrame.Angles(0,0,math.pi/2);p.Parent=parent
+    return p
+end
+local function tankEffects(m,r,c,tier)
+    if r.folder and r.tier~=tier then clearTank(r) end
+    if not r.folder then
+        local f=Instance.new("Folder");f.Name="MFSerum";f.Parent=m
+        r.folder=f;r.tier=tier
+        local color=m:GetAttribute("SerumColor") or Color3.fromRGB(55,231,255)
+        local height=if m.Parent.Name=="SkyGarden" then 3.45 else 4
+        local top=c+Vector3.yAxis*(height*.5-.22)
+        glass(f,top,color,.045,4.52,.48)
+        if tier>1 then
+            glass(f,top-Vector3.yAxis*height*.5,color,height,4.48,.91)
+            r.bubbles={}
+            for j=1,if tier==3 then 7 else 3 do
+                local b=glass(f,c,color,.1,.1,1);b.Name="Bubble";b.Shape=Enum.PartType.Ball
+                b.Size=Vector3.one*(.08+.04*(j%3));r.bubbles[j]=b
+            end
+        end
+    end
+end
+local function floatBubbles(r,c,now)
+    if not r.bubbles then return end
+    for i,b in r.bubbles do
+        if player:GetAttribute("MFParticles")==false then b.Transparency=1;continue end
+        local phase=(now*(.32+.06*(i%3))+i*.39)%1
+        local angle=i*2.4+.13*math.sin(now*2+i)
+        b.Position=c+Vector3.new(1.94*math.cos(angle),3.4*phase-1.9,1.94*math.sin(angle))
+        b.Transparency=1-.75*math.sin(phase*math.pi)
+    end
+end
+local function pulse(root,color,tier)
+    if tier==1 or player:GetAttribute("MFParticles")==false then return end
+    local ring=glass(workspace,root.Position-Vector3.yAxis*1.5,color,.09,.5,.3)
+    ring.Name="MFEvolution"
+    game:GetService("TweenService"):Create(ring,TweenInfo.new(.8,Enum.EasingStyle.Quad),{
+        Size=Vector3.new(.03,7,7),Position=root.Position+Vector3.yAxis,Transparency=1}):Play()
+    Debris:AddItem(ring,.85)
+end
+
 local function chamber(model)
     local start=model:GetAttribute("BuildStart")
     local origin=model:GetAttribute("BuildOrigin")
@@ -149,6 +223,14 @@ local function chamber(model)
         shape(v(.14,7.12,7.12),v(0,y,0),tier.color,true)
     end
     local liquid=shape(v(.1,6.1,6.1),v(0,0,0),tier.color,true);liquid.Transparency=.72
+    local scanner=shape(v(.06,6.22,6.22),v(0,0,0),Color3.fromRGB(156,253,255),true)
+    local beads={}
+    if player:GetAttribute("MFParticles")~=false and player:GetAttribute("MFQuality")~=1 then
+        for j=1,14 do
+            local bubble=shape(Vector3.one*(.07+.04*(j%3)),Vector3.zero,Color3.fromRGB(202,252,255))
+            bubble.Shape=Enum.PartType.Ball;bubble.Transparency=1;beads[j]=bubble
+        end
+    end
     local arms,doors={},{}
     for _,k in {-1,1} do
         shape(v(.4,7,.42),v(k*3.3,3.25,1.2),metal)
@@ -170,11 +252,18 @@ local function chamber(model)
     local offsets={v(0,2.3,0),v(-3,1,0),v(0,-1,0),v(3,1,0)}
     local stage={"Sellando la cámara","Acoplando las piezas","Inyectando suero","Activando el núcleo","¡Mutante listo!"}
     gui.Parent=player.PlayerGui
+    local phase=0
     local began=time()
     while gui.Parent and model.Parent do
         local t=time()-began
         if t>4.8 then break end
         local step=if t<.55 then 1 elseif t<2.35 then 2 elseif t<3.15 then 3 elseif t<3.72 then 4 else 5
+        if phase~=step then
+            phase=step
+            if step==3 then sound(gui,"impact_water.mp3",1.55,.13)
+            elseif step==5 then sound(gui,"volume_slider.ogg",1.38,.18)
+            else sound(gui,"action_jump_land.mp3",.68+step*.12,.23) end
+        end
         title.Text=stage[step].."   ·   "..tier.name
         if step==5 then skip.Text=(model:GetAttribute("Form") or "Prototipo").."   ·   +"..rate.." M/s base" end
         local dist=math.max(15,15/math.max(.4,view.AbsoluteSize.X/math.max(1,view.AbsoluteSize.Y)))
@@ -197,6 +286,13 @@ local function chamber(model)
         end
         local fill=.06+6*math.clamp((t-2.3)*1.28,0,1)*seal
         liquid.Size=v(fill,6.1,6.1);liquid.Position=v(0,fill/2,0)
+        scanner.Position=v(0,fill,0);scanner.Transparency=if fill>.2 then .47 else 1
+        for j,b in beads do
+            local f=(t*(.48+.07*(j%3))+j*.31)%1
+            local angle=j*2.4+.16*math.sin(t*4+j)
+            b.Position=v(math.cos(angle)*2.76,f*fill,math.sin(angle)*2.76)
+            b.Transparency=if fill>.55 then 1-.84*math.sin(math.pi*f) else 1
+        end
         view.Ambient=Color3.fromRGB(172,196,206):Lerp(Color3.new(1,1,1),if step==4 then math.sin((t-3.15)*5.5)^2 else 0)
         RunService.RenderStepped:Wait()
     end
@@ -210,7 +306,7 @@ end
 for _,model in CollectionService:GetTagged("MFAnimatedCreature") do track(model) end
 CollectionService:GetInstanceAddedSignal("MFAnimatedCreature"):Connect(track)
 CollectionService:GetInstanceRemovedSignal("MFAnimatedCreature"):Connect(function(model) tracked[model]=nil end)
-local elapsed=0
+local elapsed,scan=0,0
 RunService.Heartbeat:Connect(function(dt)
     local tier=game.Players.LocalPlayer:GetAttribute("MFQuality") or 2
     elapsed+=dt;if elapsed<1/(if tier==1 then 18 elseif tier==2 then 30 else 60) then return end;dt=elapsed;elapsed=0
@@ -225,11 +321,35 @@ RunService.Heartbeat:Connect(function(dt)
             pet.Parent=workspace
         else pet.Parent=nil end
     end
+    local avatar=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    scan-=dt
+    local nearest=60
+    for m,r in tanks do
+        local c=m:GetAttribute("TankCenter")
+        if c and m:IsDescendantOf(workspace) then
+            local distance=(camera.CFrame.Position-c).Magnitude
+            nearest=math.min(distance,nearest)
+            if scan<=0 then
+                if distance<(if tier==1 then 24 elseif tier==2 then 38 else 54) then tankEffects(m,r,c,tier)
+                else clearTank(r) end
+            end
+            if r.folder then floatBubbles(r,c,now) end
+        elseif r.folder then clearTank(r) end
+    end
+    if scan<=0 then scan=.32 end
     for model,record in tracked do
         if not model:IsDescendantOf(workspace) then tracked[model]=nil;continue end
         local root=model.PrimaryPart
         if root and (camera.CFrame.Position-root.Position).Magnitude<(if tier==1 then 50 elseif tier==2 then 90 else 130) then
+            nearest=math.min(nearest,(camera.CFrame.Position-root.Position).Magnitude)
             local t=now+record.phase
+            local reveal=model:GetAttribute("RevealAt")
+            if reveal and reveal~=record.reveal and now-reveal<1 then
+                record.reveal=reveal
+                local form=require(shared.Progression).forms[model:GetAttribute("Form")]
+                pulse(root,if form then form.color else Color3.fromRGB(90,255,224),tier)
+                sound(root,"volume_slider.ogg",1.6,.24)
+            end
             local head=model:FindFirstChild("Slot1")
             if head and not record.scanned then
                 record.scanned=true;record.born=now
@@ -239,6 +359,16 @@ RunService.Heartbeat:Connect(function(dt)
                     end
                 end
             end
+            local headId=head and head:GetAttribute("PartIndex") or 1
+            local target=0
+            if avatar and record.modules[1] then
+                local delta=record.modules[1].pivot:PointToObjectSpace(avatar.Position)
+                if delta.Magnitude<14 and delta.Z<0 then
+                    target=math.clamp(math.atan2(-delta.X,-delta.Z),-.72,.72)
+                    if headId==33 then target*=1.45 end
+                end
+            end
+            record.look=(record.look or 0)+(target-(record.look or 0))*(1-math.exp(-6*dt))
             local blink=math.clamp(1-math.abs(t%4.1-2)*10,0,1)
             if blink>0 or record.blink then
                 for eye,size in record.eyes do eye.Size=size*Vector3.new(1,1-.9*blink,1) end
@@ -259,6 +389,15 @@ RunService.Heartbeat:Connect(function(dt)
             elseif form=="Inferno" then
                 wave=math.sin(t*3);lift=.25*math.max(0,wave)^3
             end
+            if headId==1 then sway+=.1*math.sin(t*1.65)
+            elseif headId==5 then sway+=.12*math.sin(4*t)^7
+            elseif headId==9 then lift+=.14*math.sin(3*t)
+            elseif headId==13 then sway+=.17*math.sin(1.22*t)
+            elseif headId==17 then lift+=.12*math.abs(math.sin(2*t))
+            elseif headId==21 then lift+=.15+.14*math.sin(t*1.6)
+            elseif headId==25 then sway+=.15*math.cos(2*t);lift+=.12*math.sin(2*t)
+            elseif headId==29 then lift+=.095*math.sin(2.7*t)
+            elseif headId==33 then lift+=.16*(.5+.5*math.sin(3.6*t)) end
             local intro=math.clamp((now-(model:GetAttribute("RevealAt") or 0))/1.1,0,1)
             local bounce=math.sin(intro*math.pi)^2
             local unfurl=math.sin(intro*math.pi)*.38
@@ -279,13 +418,30 @@ RunService.Heartbeat:Connect(function(dt)
                     local cached=record.modules[slot]
                     if not cached or cached.instance~=module then cached={instance=module,pivot=module:GetPivot()};record.modules[slot]=cached end
                     local pose=if slot==1 then CFrame.Angles(0,math.rad(4)*wave,0) elseif slot==2 then CFrame.new(0,.075*wave,0) elseif slot==3 then CFrame.Angles(0,0,math.rad(2)*wave) else CFrame.Angles(0,math.rad(7)*wave,0)
+                    local id=module:GetAttribute("PartIndex") or slot
+                    local species=math.ceil(id/4)
+                    local rhythm=math.sin(t*(1.35+species*.23)+record.phase)
+                    if slot==1 then
+                        local tilt=if id==33 then .23*math.sin(t*1.3) elseif id==29 then .13*rhythm else .04*rhythm
+                        pose*=CFrame.Angles(.055*rhythm,record.look,tilt)
+                    elseif slot==4 then
+                        if id==32 then pose*=CFrame.Angles(.13*rhythm,.44*math.sin(t*3.3),0)
+                        elseif id==36 then pose*=CFrame.Angles(.31*math.sin(4.7*t),0,.08*rhythm)
+                        elseif id==8 or id==20 or id==28 then pose*=CFrame.Angles(.18*rhythm,0,0)
+                        else pose*=CFrame.Angles(0,.14*rhythm,0) end
+                    elseif slot==3 then pose*=CFrame.Angles(.065*rhythm,0,0) end
                     local reaction=if slot==1 then CFrame.Angles(.38*nod+(if hungry then -.28 else 0),0,.09*wave) elseif slot==4 then CFrame.Angles(-.45*hop,0,0) else CFrame.identity
                     module:PivotTo((cached.pivot+Vector3.new(0,.48*hop+lift+bounce*.85,0))*pose*reaction*CFrame.Angles(0,if slot==1 then sway else 0,bounce*.14)*CFrame.Angles(0,if slot==4 then unfurl elseif slot==1 then -unfurl*.45 else 0,0))
                 end
             end
         elseif record.modules[1] then
             for _,cached in record.modules do if cached.instance.Parent then cached.instance:PivotTo(cached.pivot) end end
+            for eye,size in record.eyes do if eye.Parent then eye.Size=size end end
             record.modules={}
         end
     end
+    local goal=.065*math.clamp(1-nearest/45,0,1)
+    air.Volume+=(goal-air.Volume)*(1-math.exp(-4*dt))
+    if goal>0 and not air.IsPlaying then air:Play()
+    elseif goal==0 and air.Volume<.001 and air.IsPlaying then air:Stop() end
 end)

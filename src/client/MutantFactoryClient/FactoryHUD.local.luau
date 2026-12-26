@@ -1462,9 +1462,14 @@ local function setupAssistance()
         body.Particles.Text=if state.particles then "Partículas activadas" else "Partículas desactivadas"
         body.Particles.BackgroundColor3=if state.particles then colors.teal else colors.muted
     end
+    local function refreshAudio()
+        local enabled=player:GetAttribute("MFLabAudio")~=false
+        body.LabAudio.Text=if enabled then "Sonido del laboratorio" else "Laboratorio en silencio"
+        body.LabAudio.BackgroundColor3=if enabled then colors.teal else colors.muted
+    end
     local function settings()
         if not state then return end
-        openPanel("settings","Ajustes gráficos")
+        openPanel("settings","Ajustes de imagen y sonido")
         centered(scaled(label(body,"Performance","",pos(.02,.015),pos(.96,.12),18,colors.lime,true),9,18))
         for i,name in modes do
             scaled(button(body,"Mode"..i,name,pos(.015+(i-1)*.247,.17),pos(.23,.17),colors.muted,function()
@@ -1472,9 +1477,14 @@ local function setupAssistance()
             end),9,18)
         end
         centered(scaled(label(body,"Hint","Auto adapta sombras, nubes, animación y distancia de detalle según los FPS. Las partículas no cambian los premios.",pos(.05,.38),pos(.9,.19),16,colors.white,true),8,16))
-        scaled(button(body,"Particles","",pos(.02,.605),pos(.96,.16),colors.teal,function()
+        scaled(button(body,"Particles","",pos(.02,.605),pos(.47,.16),colors.teal,function()
             action:FireServer("preferences",state.quality,not state.particles)
         end),9,17)
+        scaled(button(body,"LabAudio","",pos(.51,.605),pos(.47,.16),colors.teal,function()
+            player:SetAttribute("MFLabAudio",player:GetAttribute("MFLabAudio")==false)
+            refreshAudio()
+        end),9,17)
+        refreshAudio()
         scaled(button(body,"Replay","Ver tutorial",pos(.02,.81),pos(.46,.16),colors.orange,tutorial),9,16)
         scaled(button(body,"End",if guiding then "Terminar guía" else "Volver",pos(.52,.81),pos(.46,.16),colors.muted,function()
             if guiding then finish() else close() end
