@@ -362,9 +362,25 @@
       "status": "Approved",
       "operationId": "08fbbaa1-2985-4eab-901d-80c98a807373",
       "verifiedInStudio": true
+    },
+    {
+      "name": "AccessConsole",
+      "dir": "world",
+      "operationId": "bcc613fe-8866-465c-8187-05eb5b59d11f",
+      "assetId": "126685725543801",
+      "status": "Approved",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "ServoPress",
+      "dir": "world",
+      "operationId": "4219d1ef-a2dd-4414-8931-c65c9398e886",
+      "assetId": "117245542369800",
+      "status": "Approved",
+      "verifiedInStudio": true
     }
   ],
   "placeVersion": 4,
   "uploadExpectedPriceRobux": 0,
-  "latestTemplateUpdate": "p29-p36"
+  "latestTemplateUpdate": "AccessConsole, ServoPress"
 }

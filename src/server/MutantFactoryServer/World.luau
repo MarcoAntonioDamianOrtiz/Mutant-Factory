@@ -244,16 +244,14 @@ function W.build()
                 end
                 for _,y in {3.3,5.55} do extra("Shelf",0,y,0,6.2,.23,3.6,dark) end
                 for j=-1,1 do
-                    extra("Cargo",j*1.82,4.36,0,1.68,1.7,2.9,if j==0 then metal else orange)
-                    extra("Band",j*1.82,4.36,0,.31,1.74,2.94,dark)
-                    for _,z in {-1.48,1.48} do extra("Label",j*1.82+.43,4.56,z,.45,.28,.04,pale) end
+                    extra("Tray",j*1.82,3.49,0,1.68,.12,2.9,metal)
+                    for _,z in {-1.48,1.48} do extra("BinLight",j*1.82,3.5,z,1.25,.08,.04,teal,true) end
                 end
                 extra("Beacon",0,5.72,0,5.8,.13,.35,orange,true)
                 deposit.Sign.StudsOffsetWorldSpace=Vector3.new(0,5,0)
             elseif station==assemble then
                 for _,x in {-2.65,2.65} do extra("Press",x,3.3,0,.42,4.3,.7,metal) end
-                extra("Bridge",0,5.43,0,5.75,.5,.83,dark)
-                extra("Laser",0,4.6,0,.24,1.2,.24,teal,true)
+                Art.place(shell,"ServoPress",CFrame.new(station.Position.X,5.43,station.Position.Z))
                 assemble.Sign.StudsOffsetWorldSpace=Vector3.new(0,5,0)
             elseif station==contract then
                 extra("Pinboard",0,4,0,6,3.25,.32,dark)
@@ -343,6 +341,22 @@ function W.build()
         end
         lab.garden=center+Vector3.new(0,4,-14)
         Gallery.build(labs[i],side,center)
+        local consolePos=center+Vector3.new(-side*19.8,1,8.5)
+        Art.place(lab.facade,"AccessConsole",CFrame.new(consolePos)*CFrame.Angles(0,math.pi/2,0))
+        lab.console=lp("Security",-19.8,3.2,8.5,Vector3.new(1.5,4.4,2.5),dark)
+        lab.console.Transparency=1
+        W.prompt(lab.console,"Privatizar","Acceso").MaxActivationDistance=6
+        lab.signal=lp("AccessLight",-24.1,9.45,0,Vector3.new(.28,.32,12),teal,neon)
+        for _,k in {-1,1} do
+            local z=k*15.5
+            trim("Canopy",-24.3,9.5,z,Vector3.new(4,.52,17),dark,Enum.Material.Metal)
+            trim("Eave",-26.2,9.3,z,Vector3.new(.2,.18,16),teal,neon)
+            for j=1,4 do
+                trim("Intake",-23.87,2+j*1.3,k*19.7,Vector3.new(.42,.58,5.4),metal,Enum.Material.Metal)
+            end
+            trim("Buttress",-24.7,5,k*22.8,Vector3.new(2,9,1.45),dark,Enum.Material.Metal)
+            trim("RunningLight",-25.76,5,k*22.8,Vector3.new(.14,6,.4),orange,neon)
+        end
         W.applyTheme(labs[i],"industrial")
     end
     local stand=Instance.new("Model");stand.Name="Brote";stand.Parent=root

@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.24.0
+
+- Las ocho fachadas tienen marquesinas, refuerzos, rejillas y luces de acceso. El dueño puede restringir las visitas desde la consola.
+- La prensa de doble pinza y la consola de seguridad se modelaron en Blender y se verificaron en Studio.
+- Las bandejas muestran hasta tres piezas almacenadas. Archivo permite filtrar por ranura y ordenar las piezas por producción.
+- Los rodillos laterales giran a la velocidad de la banda. Su distancia de renderizado se adapta a la calidad elegida.
+
 ## 0.23.0
 
 - Las nueve familias tienen movimientos propios. Los mutantes miran al jugador que se acerca por delante y reaccionan al evolucionar con un pulso de color.

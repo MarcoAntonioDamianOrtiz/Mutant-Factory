@@ -153,6 +153,18 @@ function G.progress(lab,count,owned)
     local unlocked=G.unlocked(count)
     lab.lift.Interact.ActionText=if unlocked then "Subir" else "Contratos "..count.."/"..G.required
 end
+function G.access(lab,private)
+    lab.private=private
+    lab.model:SetAttribute("Private",private)
+    lab.signal.Color=if private then Color3.fromRGB(255,83,70) else Color3.fromRGB(59,245,186)
+    lab.console.Interact.ActionText=if private then "Permitir visitas" else "Privatizar"
+    lab.console.Interact.ObjectText=if private then "Solo dueño" else "Acceso libre"
+end
+function G.inside(lab,position)
+    local d=position-lab.entry
+    local depth=d.X*lab.side
+    return depth>1 and depth<47 and math.abs(d.Z)<23.6 and d.Y> -5 and d.Y<31
+end
 function G.animate(lab,positions)
     local open=false
     for _,p in positions do

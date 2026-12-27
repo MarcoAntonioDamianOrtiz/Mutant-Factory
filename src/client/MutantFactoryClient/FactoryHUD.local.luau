@@ -791,7 +791,8 @@ end
 local inventoryList,rankList,inventoryHeader=nil,nil,nil
 local function refreshInventory()
     if mode~="inventory" or not state then return end
-    local keys={};for _,u in state.units do keys[#keys+1]=u.id..":"..u.status end;local sig=table.concat(keys,"|")
+    local filter=inventoryList:GetAttribute("Slot") or 0
+    local keys={tostring(filter)};for _,u in state.units do keys[#keys+1]=u.id..":"..u.status end;local sig=table.concat(keys,"|")
     inventoryHeader.Text=#state.units.."/"..state.capacity.." piezas  ·  "..state.pending.." en tránsito  ·  Galería "..(if state.contractsDone>=6 then "abierta" else state.contractsDone.."/6 contratos")
     if listSignature==sig then return end;listSignature=sig
     for _,child in inventoryList:GetChildren() do if child:IsA("Frame") then child:Destroy() end end
@@ -799,11 +800,13 @@ local function refreshInventory()
     table.sort(sorted,function(a,b)
         local x,y=C.parts[a.part],C.parts[b.part]
         if x.slotIndex~=y.slotIndex then return x.slotIndex<y.slotIndex end
-        return x.tier>y.tier
+        return x.rank>y.rank
     end)
     for i,u in sorted do
         local d=C.parts[u.part];local t=C.tiers[d.tier]
-        local r=frame(inventoryList,"Unit"..i,UDim2.new(),UDim2.new(1,-7,0,49),colors.panel);r.LayoutOrder=i
+        if filter~=0 and d.slotIndex~=filter then continue end
+        local r=frame(inventoryList,"Unit"..i,UDim2.new(),UDim2.new(1,-7,0,62),colors.panel:Lerp(t.color,.09));r.LayoutOrder=i
+        stroke(r,t.color,1)
         local preview=partImage(r,u.part,true)
         preview.Size=UDim2.fromScale(.135,.86)
         frame(r,"Rarity",UDim2.fromScale(0,0),UDim2.fromScale(.015,1),t.color)
@@ -908,7 +911,16 @@ openInventory=function()
         scaled(label(body,"Tip","Combina sus piezas con las de cualquier otro mutante.",pos(.27,.84),pos(.715,.14),15,colors.white,true),8,16)
     end),8,15)
     scaled(button(body,"Mutants","Mutantes  >",UDim2.fromScale(.74,0),UDim2.fromScale(.24,.125),colors.lime,openAlbum),8,15)
-    inventoryList=scroller(body,UDim2.fromScale(.02,.13),UDim2.fromScale(.96,.85));refreshInventory()
+    inventoryList=scroller(body,UDim2.fromScale(.02,.275),UDim2.fromScale(.96,.70))
+    local tabs={}
+    for i,name in {"Todas","Cabeza","Torso","Locomoción","Accesorio"} do
+        tabs[i]=scaled(button(body,"Slot"..i,name,UDim2.fromScale(.02+(i-1)*.194,.15),UDim2.fromScale(.18,.095),if i==1 then colors.lime else colors.muted,function()
+            for k,b in tabs do b.BackgroundColor3=if i==k then colors.lime else colors.muted end
+            inventoryList:SetAttribute("Slot",i-1);inventoryList.CanvasPosition=Vector2.zero
+            refreshInventory()
+        end),8,14)
+    end
+    refreshInventory()
 end
 local function refreshRanks()
     if mode~="ranks" or not rankList then return end

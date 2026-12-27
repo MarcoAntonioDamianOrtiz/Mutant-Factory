@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "assets": [
+    {
+      "asset": "AccessConsole",
+      "meshes": 16,
+      "triangles": 1728,
+      "nonManifoldEdges": 0,
+      "boundsMeters": [
+        0.756,
+        0.588,
+        1.2488
+      ],
+      "bytes": 125100
+    },
+    {
+      "asset": "ServoPress",
+      "meshes": 16,
+      "triangles": 1728,
+      "nonManifoldEdges": 0,
+      "boundsMeters": [
+        1.652,
+        0.4088,
+        0.7378
+      ],
+      "bytes": 125048
+    }
+  ],
+  "totalTriangles": 3456
+}

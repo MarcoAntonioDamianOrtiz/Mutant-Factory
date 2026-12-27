@@ -89,9 +89,33 @@ local function state(player)
     for id in Progress.missions do S.mission(p,id,os.time(),false) end
     return {fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),volcano=p.volcano,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
+local function stockRack(lab,units)
+    local bins={}
+    for i=#units,1,-1 do
+        if units[i].status=="stored" then table.insert(bins,units[i].part) end
+        if #bins==3 then break end
+    end
+    local sig=table.concat(bins,",")
+    if lab.stock==sig then return end
+    lab.stock=sig
+    local shell=lab.shells[lab.deposit.Name]
+    local rack=shell:FindFirstChild("Stock")
+    if rack then rack:Destroy() end
+    rack=Instance.new("Folder");rack.Name="Stock";rack.Parent=shell
+    for i,index in bins do
+        local m=Visual.buildPart(index,Vector3.zero)
+        local _,s=m:GetBoundingBox()
+        m:ScaleTo(m:GetScale()*1.53/math.max(s.X,s.Y,s.Z))
+        local cf,size=m:GetBoundingBox()
+        local pos=lab.deposit.Position
+        m:PivotTo(CFrame.new(pos.X+(i-2)*1.82,3.58+size.Y*.5,pos.Z)*cf:ToObjectSpace(m:GetPivot()))
+        m.Parent=rack
+    end
+end
 local function publish(player)
     local data=state(player);if data then
         local lab=world.labs[data.plot]
+        stockRack(lab,data.units)
         if lab.progress~=data.contractsDone or lab.owned~=data.loft then
             Gallery.progress(lab,data.contractsDone,data.loft);lab.owned=data.loft;lab.progress=data.contractsDone
         end
@@ -376,6 +400,9 @@ local function join(player)
     player:SetAttribute("MFReady",true)
 end
 local function vacancy(lab,free)
+    Gallery.access(lab,false)
+    lab.console.Interact.Enabled=not free
+    if free then stockRack(lab,{}) end
     lab.claim.Interact.Enabled=free;lab.claim.Sign.Enabled=free
     lab.claim.Transparency=if free then 0 else 1;lab.claim.CanCollide=free
     lab.claim:SetAttribute("Vacant",free)
@@ -396,6 +423,11 @@ for index,lab in world.labs do
         player.Character:PivotTo(CFrame.lookAt(lab.spawn,Vector3.new(lab.machine.Position.X,lab.spawn.Y,lab.spawn.Z)))
     end
     lab.claim.Interact.Triggered:Connect(claim)
+    lab.console.Interact.Triggered:Connect(function(player)
+        if plots:get(player.UserId)~=index or not near(player,lab.console,7) or not allow(player,"privacy",.6) then return end
+        Gallery.access(lab,not lab.private)
+        notify(player,if lab.private then "Acceso privado. Solo tú puedes entrar." else "Acceso abierto a visitas.")
+    end)
     lab.claim.Touched:Connect(function(hit)
         local player=Players:GetPlayerFromCharacter(hit.Parent)
         if player and not plots:get(player.UserId) and not plots.owners[index] then claim(player) end
@@ -717,7 +749,22 @@ task.spawn(function()
             local root=rootOf(player)
             if root and plots:get(player.UserId) then table.insert(positions,root.Position) end
         end
-        for _,lab in world.labs do Gallery.animate(lab,if lab.model:GetAttribute("OwnerUserId") then positions else {}) end
+        for _,lab in world.labs do
+            local owner=lab.model:GetAttribute("OwnerUserId")
+            if owner and lab.private then
+                local allowed={}
+                for _,guest in Players:GetPlayers() do
+                    local root=rootOf(guest)
+                    if not root then continue end
+                    if guest.UserId==owner then table.insert(allowed,root.Position)
+                    elseif Gallery.inside(lab,root.Position) then
+                        guest.Character:PivotTo(CFrame.new(lab.entry-Vector3.xAxis*lab.side*7))
+                        notify(guest,"Laboratorio privado. Estás en el acceso exterior.")
+                    end
+                end
+                Gallery.animate(lab,allowed)
+            else Gallery.animate(lab,if owner then positions else {}) end
+        end
         local now=time();local view=reactor:view(now,eligible());for _,o in market:step(now,view.boost) do spawnOffer(o) end
         if now>=nextPublish then
             nextPublish=now+1;local odds,remaining=market:odds(now,view.boost),{};for i=1,#Catalog.tiers do remaining[i]=math.ceil(market:remaining(i,now)) end

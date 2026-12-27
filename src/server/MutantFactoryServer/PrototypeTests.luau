@@ -759,6 +759,28 @@ return function()
         for _,o in market().new(0,rng):step(120) do if o.guaranteed then seen[o.part.index]=true end end
         assert(seen[32] and seen[36])
     end)
+    test("76 private lab bounds are mirrored and exclude the path",function()
+        local G=require(script.Parent.Gallery)
+        for _,side in {-1,1} do
+            local lab={side=side,entry=Vector3.new(side*37,4,60)}
+            assert(G.inside(lab,Vector3.new(side*60,28,60)))
+            assert(not G.inside(lab,Vector3.new(side*30,4,60)))
+            assert(not G.inside(lab,Vector3.new(side*60,4,90)))
+        end
+    end)
+    test("77 industrial tools have no gameplay collisions",function()
+        local A=module(shared,"WorldArt")
+        for _,name in {"AccessConsole","ServoPress"} do
+            local m=A.place(nil,name,CFrame.identity)
+            local count=0
+            for _,v in m:GetDescendants() do
+                if v:IsA("BasePart") then
+                    count+=1;assert(v.Anchored and not v.CanCollide and not v.CanQuery)
+                end
+            end
+            assert(count==16);m:Destroy()
+        end
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

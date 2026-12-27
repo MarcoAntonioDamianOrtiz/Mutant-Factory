@@ -13,12 +13,54 @@ CollectionService:GetInstanceAddedSignal("MFMovingOffer"):Connect(track)
 CollectionService:GetInstanceRemovedSignal("MFMovingOffer"):Connect(function(root)
     local record=offers[root];if record and record.model then record.model:Destroy() end;offers[root]=nil
 end)
+-- Decorative side rollers only. Conveyor collisions and velocity stay server-side.
+local rollers={}
+local function drum(z,side)
+    local m=Instance.new("Model")
+    m.Name="DriveRoller"
+    local base=CFrame.new(side*16.93,1.32,z)
+    local function piece(size,color,offset,round)
+        local p=Instance.new("Part")
+        p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CastShadow=false
+        p.Size=size;p.Color=color;p.Material=Enum.Material.Metal;p.CFrame=base*offset
+        if round then p.Shape=Enum.PartType.Cylinder end
+        p.Parent=m
+    end
+    piece(Vector3.new(1.12,1,1),Color3.fromRGB(70,95,113),CFrame.identity,true)
+    piece(Vector3.new(.16,1.04,1.04),Color3.fromRGB(255,173,49),CFrame.new(side*.44,0,0),true)
+    for k=0,2 do
+        piece(Vector3.new(.8,.055,.13),Color3.fromRGB(178,227,237),CFrame.Angles(k*2*math.pi/3,0,0)*CFrame.new(0,.5,0),false)
+    end
+    m.WorldPivot=base;m.Parent=workspace
+    rollers[m]=base
+end
+local nextScan=0
+local function drives(pos,tier,now)
+    if now>=nextScan then
+        nextScan=now+.3
+        local radius=if tier==1 then 29 elseif tier==2 then 52 else 78
+        local active={}
+        for m,base in rollers do
+            if (base.Position-pos).Magnitude>radius+6 then m:Destroy();rollers[m]=nil
+            else active[base.Position]=true end
+        end
+        for _,side in {-1,1} do
+            for z=-200,200,8 do
+                local center=Vector3.new(side*16.93,1.32,z)
+                if (center-pos).Magnitude<radius and not active[center] then drum(z,side) end
+            end
+        end
+    end
+    local rotation=CFrame.Angles((now%config.exposure)*4*config.beltEnd/config.exposure,0,0)
+    for m,base in rollers do m:PivotTo(base*rotation) end
+end
 local elapsed=0
 RunService.PreRender:Connect(function(dt)
     local tier=player:GetAttribute("MFQuality") or 2
     elapsed+=dt;if tier==1 and elapsed<1/32 then return end;elapsed=0
     local now=workspace:GetServerTimeNow()
     local camera=workspace.CurrentCamera;if not camera then return end
+    drives(camera.CFrame.Position,tier,now)
     for root,record in offers do
         if not root:IsDescendantOf(workspace) then if record.model then record.model:Destroy() end;offers[root]=nil;continue end
         local distance=(camera.CFrame.Position-root.Position).Magnitude
