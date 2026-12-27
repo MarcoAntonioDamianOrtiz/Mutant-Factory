@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.24.0)
+## Prueba rápida: prototipo (base de versionado 0.25.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -227,3 +227,19 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 ```
 
 La fuente editable está en `assets/source/world/industrial/Industrial.blend`. Los IDs y las medidas de referencia se registran en `assets/roblox-assets.json` y `tools/normalize_blender_templates.luau`. El lugar privado se guardó en la versión 26. Se probaron 77 casos y una partida individual. Falta una sesión con propietario y visitante simultáneos.
+
+## Evolución genética v0.25.0
+
+[Hoja de ruta](ROADMAP.md) · [Historial](CHANGELOG.md)
+
+Usa la doble hélice junto a la entrada de tu base. Cada cruce toma la cabeza y la locomoción del primer descubrimiento, el torso y el accesorio del segundo. El resultado conserva las piezas del momento de la fusión aunque actualices tu álbum. El acompañante es visual y se puede guardar o equipar desde la cámara.
+
+| Híbrido | Variante | Descubrimientos | Coste único |
+| --- | --- | --- | --- |
+| Prismal | Cristal | Flora + Volt | 1,200 M |
+| Caldera | Magma | Inferno + Flora | 1,800 M |
+| Centella | Electricidad | Volt + Inferno | 2,400 M |
+
+La banda conserva la probabilidad y el reloj de la rareza secreta. Cada pieza comparte esa probabilidad con otras siete. Quetzal ocupa los puestos 37 a 40. Para regenerar sus mallas, ejecuta el generador de criaturas, Blender con la opción `-- --genetics` y el verificador de arte indicados en la sección 0.22.0.
+
+![Quetzal](assets/preview/Quetzal.png)

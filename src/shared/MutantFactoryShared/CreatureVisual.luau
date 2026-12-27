@@ -53,7 +53,34 @@ function V.build(indices,mutation,origin,level)
         local light=Instance.new("PointLight");light.Color=colors.orange;light.Range=7;light.Brightness=.65;light.Parent=fx
         local cf,size=head:GetBoundingBox();model.Cabeza.Size=size;model.Cabeza.CFrame=cf
     end
-    local form=mutation and require(script.Parent.Progression).forms[mutation]
+    local progress=require(script.Parent.Progression)
+    local form=mutation and progress.forms[mutation]
+    for i,g in progress.genes do
+        if g.name~=mutation then continue end
+        form=g
+        model:SetAttribute("Gene",i)
+        for _,o in model:GetDescendants() do
+            if o:IsA("BasePart") and o.Transparency<1 then
+                o.Color=o.Color:Lerp(g.color,if o.Material==Enum.Material.Neon then .86 else .22)
+            end
+        end
+        for _,k in {-1,1} do
+            for j=1,3 do
+                local cf=CFrame.new(origin+Vector3.new(k*(1.36+.31*j),2.45+j*.48,.44))
+                if i==1 then
+                    part(model.Slot2,"Crystal",cf*CFrame.Angles(.4,.65,-k*.42),Vector3.new(.48,1.68,.48),g.color,Enum.PartType.Block,true)
+                    part(model.Slot2,"Facet",cf*CFrame.new(0,1,0)*CFrame.Angles(0,.5,.78),Vector3.one*.37,colors.white,Enum.PartType.Block,true)
+                elseif i==2 then
+                    part(model.Slot2,"Basalt",cf*CFrame.Angles(.2,0,k*.5),Vector3.new(.86,.92,.85),colors.ink,Enum.PartType.Block,false)
+                    part(model.Slot2,"Lava",cf*CFrame.new(0,0,-.45)*CFrame.Angles(0,0,k*.5),Vector3.new(.22,1.01,.2),g.color,Enum.PartType.Block,true)
+                else
+                    local bolt=CFrame.new(origin+Vector3.new(k*(2.06+.2*(j%2)),1.82+j*.78,0))
+                    part(model.Slot2,"Arc",bolt*CFrame.Angles(0,0,if j==2 then k*.61 else -k*.61),Vector3.new(.25,1.22,.3),g.color,Enum.PartType.Block,true)
+                    part(model.Slot2,"Charge",bolt*CFrame.new(0,.47,0),Vector3.one*.24,colors.ice,Enum.PartType.Ball,true)
+                end
+            end
+        end
+    end
     local tint=if form then form.color else colors.mint
     model:SetAttribute("Form",mutation)
     model:SetAttribute("Stage",level or 1)

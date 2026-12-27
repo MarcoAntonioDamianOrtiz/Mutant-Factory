@@ -9340,6 +9340,936 @@
           "glow": false
         }
       ]
+    },
+    {
+      "index": 37,
+      "name": "Cabeza Quetzal",
+      "slot": 1,
+      "socket": [
+        0,
+        2.75,
+        -0.4
+      ],
+      "shapes": [
+        {
+          "name": "Crown",
+          "pos": [
+            0,
+            3.42,
+            -0.38
+          ],
+          "size": [
+            2.61,
+            2.07,
+            2.25
+          ],
+          "color": "teal",
+          "shape": "ball",
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "glow": false
+        },
+        {
+          "name": "Bib",
+          "pos": [
+            0,
+            3.18,
+            -1
+          ],
+          "size": [
+            2.4,
+            1.57,
+            1.1
+          ],
+          "color": "mint",
+          "shape": "ball",
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "glow": false
+        },
+        {
+          "name": "Eye-1",
+          "pos": [
+            -0.65,
+            3.48,
+            -1.48
+          ],
+          "size": [
+            0.78,
+            0.93,
+            0.34
+          ],
+          "color": "ink",
+          "shape": "ball",
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "glow": false
+        },
+        {
+          "name": "Glint-1",
+          "pos": [
+            -0.62,
+            3.56,
+            -1.65
+          ],
+          "size": [
+            0.34,
+            0.46,
+            0.15
+          ],
+          "color": "sun",
+          "shape": "ball",
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "glow": true
+        },
+        {
+          "name": "Crest-1",
+          "pos": [
+            -0.64,
+            4.35,
+            -0.11
+          ],
+          "size": [
+            0.55,
+            1.8,
+            0.51
+          ],
+          "color": "lime",
+          "shape": "ball",
+          "rot": [
+            21,
+            0,
+            26
+          ],
+          "glow": false
+        },
+        {
+          "name": "Frill-1",
+          "pos": [
+            -1.22,
+            3.29,
+            -0.81
+          ],
+          "size": [
+            0.44,
+            0.84,
+            0.54
+          ],
+          "color": "gold",
+          "shape": "box",
+          "rot": [
+            12,
+            0,
+            40
+          ],
+          "glow": false
+        },
+        {
+          "name": "Eye1",
+          "pos": [
+            0.65,
+            3.48,
+            -1.48
+          ],
+          "size": [
+            0.78,
+            0.93,
+            0.34
+          ],
+          "color": "ink",
+          "shape": "ball",
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "glow": false
+        },
+        {
+          "name": "Glint1",
+          "pos": [
+            0.62,
+            3.56,
+            -1.65
+          ],
+          "size": [
+            0.34,
+            0.46,
+            0.15
+          ],
+          "color": "sun",
+          "shape": "ball",
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "glow": true
+        },
+        {
+          "name": "Crest1",
+          "pos": [
+            0.64,
+            4.35,
+            -0.11
+          ],
+          "size": [
+            0.55,
+            1.8,
+            0.51
+          ],
+          "color": "lime",
+          "shape": "ball",
+          "rot": [
+            21,
+            0,
+            -26
+          ],
+          "glow": false
+        },
+        {
+          "name": "Frill1",
+          "pos": [
+            1.22,
+            3.29,
+            -0.81
+          ],
+          "size": [
+            0.44,
+            0.84,
+            0.54
+          ],
+          "color": "gold",
+          "shape": "box",
+          "rot": [
+            12,
+            0,
+            -40
+          ],
+          "glow": false
+        },
+        {
+          "name": "Gem",
+          "pos": [
+            0,
+            4.15,
+            -1.13
+          ],
+          "size": [
+            0.48,
+            0.58,
+            0.4
+          ],
+          "color": "aqua",
+          "shape": "ball",
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "glow": true
+        },
+        {
+          "name": "Beak",
+          "pos": [
+            0,
+            3.18,
+            -1.63
+          ],
+          "size": [
+            0.55,
+            0.55,
+            0.72
+          ],
+          "color": "amber",
+          "shape": "box",
+          "rot": [
+            18,
+            0,
+            45
+          ],
+          "glow": false
+        }
+      ]
+    },
+    {
+      "index": 38,
+      "name": "Corazon de Jade",
+      "slot": 2,
+      "socket": [
+        0,
+        1.75,
+        0.24
+      ],
+      "shapes": [
+        {
+          "name": "Hull",
+          "pos": [
+            0,
+            1.87,
+            0.21
+          ],
+          "size": [
+            2.56,
+            2.18,
+            2.29
+          ],
+          "color": "teal",
+          "shape": "ball",
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "glow": false
+        },
+        {
+          "name": "Chest",
+          "pos": [
+            0,
+            1.7,
+            -0.52
+          ],
+          "size": [
+            2.04,
+            1.76,
+            1.1
+          ],
+          "color": "red",
+          "shape": "ball",
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "glow": false
+        },
+        {
+          "name": "Mount",
+          "pos": [
+            0,
+            1.92,
+            -1.08
+          ],
+          "size": [
+            0.95,
+            0.95,
+            0.27
+          ],
+          "color": "gold",
+          "shape": "box",
+          "rot": [
+            0,
+            0,
+            45
+          ],
+          "glow": false
+        },
+        {
+          "name": "Jade",
+          "pos": [
+            0,
+            1.92,
+            -1.25
+          ],
+          "size": [
+            0.62,
+            0.62,
+            0.27
+          ],
+          "color": "aqua",
+          "shape": "box",
+          "rot": [
+            0,
+            0,
+            45
+          ],
+          "glow": true
+        },
+        {
+          "name": "Mantle-1",
+          "pos": [
+            -1.17,
+            1.93,
+            0.08
+          ],
+          "size": [
+            0.74,
+            1.64,
+            1.32
+          ],
+          "color": "mint",
+          "shape": "ball",
+          "rot": [
+            0,
+            0,
+            -28
+          ],
+          "glow": false
+        },
+        {
+          "name": "Mantle1",
+          "pos": [
+            1.17,
+            1.93,
+            0.08
+          ],
+          "size": [
+            0.74,
+            1.64,
+            1.32
+          ],
+          "color": "mint",
+          "shape": "ball",
+          "rot": [
+            0,
+            0,
+            28
+          ],
+          "glow": false
+        }
+      ]
+    },
+    {
+      "index": 39,
+      "name": "Garras de Aurora",
+      "slot": 3,
+      "socket": [
+        0,
+        0.8,
+        0.25
+      ],
+      "shapes": [
+        {
+          "name": "Leg-1",
+          "pos": [
+            -0.76,
+            0.88,
+            0.14
+          ],
+          "size": [
+            1.01,
+            1.18,
+            1.12
+          ],
+          "color": "ink",
+          "shape": "ball",
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "glow": false
+        },
+        {
+          "name": "Ring-1",
+          "pos": [
+            -0.76,
+            0.69,
+            0.14
+          ],
+          "size": [
+            0.23,
+            1.12,
+            1.12
+          ],
+          "color": "aqua",
+          "shape": "cylinder",
+          "rot": [
+            0,
+            0,
+            90
+          ],
+          "glow": true
+        },
+        {
+          "name": "Claw-1_-1",
+          "pos": [
+            -1.1,
+            0.31,
+            -0.38
+          ],
+          "size": [
+            0.4,
+            0.53,
+            1.27
+          ],
+          "color": "gold",
+          "shape": "ball",
+          "rot": [
+            -10,
+            16,
+            0
+          ],
+          "glow": false
+        },
+        {
+          "name": "Claw-1_0",
+          "pos": [
+            -0.76,
+            0.31,
+            -0.38
+          ],
+          "size": [
+            0.4,
+            0.53,
+            1.27
+          ],
+          "color": "gold",
+          "shape": "ball",
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "glow": false
+        },
+        {
+          "name": "Claw-1_1",
+          "pos": [
+            -0.42,
+            0.31,
+            -0.38
+          ],
+          "size": [
+            0.4,
+            0.53,
+            1.27
+          ],
+          "color": "gold",
+          "shape": "ball",
+          "rot": [
+            -10,
+            -16,
+            0
+          ],
+          "glow": false
+        },
+        {
+          "name": "Leg1",
+          "pos": [
+            0.76,
+            0.88,
+            0.14
+          ],
+          "size": [
+            1.01,
+            1.18,
+            1.12
+          ],
+          "color": "ink",
+          "shape": "ball",
+          "rot": [
+            0,
+            0,
+            0
+          ],
+          "glow": false
+        },
+        {
+          "name": "Ring1",
+          "pos": [
+            0.76,
+            0.69,
+            0.14
+          ],
+          "size": [
+            0.23,
+            1.12,
+            1.12
+          ],
+          "color": "aqua",
+          "shape": "cylinder",
+          "rot": [
+            0,
+            0,
+            90
+          ],
+          "glow": true
+        },
+        {
+          "name": "Claw1_-1",
+          "pos": [
+            0.42,
+            0.31,
+            -0.38
+          ],
+          "size": [
+            0.4,
+            0.53,
+            1.27
+          ],
+          "color": "gold",
+          "shape": "ball",
+          "rot": [
+            -10,
+            16,
+            0
+          ],
+          "glow": false
+        },
+        {
+          "name": "Claw1_0",
+          "pos": [
+            0.76,
+            0.31,
+            -0.38
+          ],
+          "size": [
+            0.4,
+            0.53,
+            1.27
+          ],
+          "color": "gold",
+          "shape": "ball",
+          "rot": [
+            -10,
+            0,
+            0
+          ],
+          "glow": false
+        },
+        {
+          "name": "Claw1_1",
+          "pos": [
+            1.1,
+            0.31,
+            -0.38
+          ],
+          "size": [
+            0.4,
+            0.53,
+            1.27
+          ],
+          "color": "gold",
+          "shape": "ball",
+          "rot": [
+            -10,
+            -16,
+            0
+          ],
+          "glow": false
+        }
+      ]
+    },
+    {
+      "index": 40,
+      "name": "Plumas del Alba",
+      "slot": 4,
+      "socket": [
+        0,
+        1.7,
+        1.5
+      ],
+      "shapes": [
+        {
+          "name": "Fan-1_0",
+          "pos": [
+            -0.68,
+            2.34,
+            1.94
+          ],
+          "size": [
+            0.59,
+            3.5,
+            0.48
+          ],
+          "color": "teal",
+          "shape": "ball",
+          "rot": [
+            18,
+            0,
+            18
+          ],
+          "glow": false
+        },
+        {
+          "name": "Glyph-1_0",
+          "pos": [
+            -1.0,
+            3.32,
+            1.98
+          ],
+          "size": [
+            0.32,
+            0.32,
+            0.48
+          ],
+          "color": "sun",
+          "shape": "box",
+          "rot": [
+            0,
+            0,
+            45
+          ],
+          "glow": true
+        },
+        {
+          "name": "Fan-1_1",
+          "pos": [
+            -1.17,
+            2.63,
+            1.94
+          ],
+          "size": [
+            0.59,
+            3.5,
+            0.48
+          ],
+          "color": "mint",
+          "shape": "ball",
+          "rot": [
+            18,
+            0,
+            27
+          ],
+          "glow": false
+        },
+        {
+          "name": "Glyph-1_1",
+          "pos": [
+            -1.56,
+            3.48,
+            1.98
+          ],
+          "size": [
+            0.32,
+            0.32,
+            0.48
+          ],
+          "color": "sun",
+          "shape": "box",
+          "rot": [
+            0,
+            0,
+            45
+          ],
+          "glow": true
+        },
+        {
+          "name": "Fan-1_2",
+          "pos": [
+            -1.6600000000000001,
+            2.92,
+            1.94
+          ],
+          "size": [
+            0.59,
+            3.5,
+            0.48
+          ],
+          "color": "lime",
+          "shape": "ball",
+          "rot": [
+            18,
+            0,
+            36
+          ],
+          "glow": false
+        },
+        {
+          "name": "Glyph-1_2",
+          "pos": [
+            -2.12,
+            3.6399999999999997,
+            1.98
+          ],
+          "size": [
+            0.32,
+            0.32,
+            0.48
+          ],
+          "color": "sun",
+          "shape": "box",
+          "rot": [
+            0,
+            0,
+            45
+          ],
+          "glow": true
+        },
+        {
+          "name": "Train-1",
+          "pos": [
+            -0.44,
+            1.29,
+            2.34
+          ],
+          "size": [
+            0.55,
+            2.48,
+            0.47
+          ],
+          "color": "aqua",
+          "shape": "ball",
+          "rot": [
+            -52,
+            0,
+            -18
+          ],
+          "glow": true
+        },
+        {
+          "name": "Fan1_0",
+          "pos": [
+            0.68,
+            2.34,
+            1.94
+          ],
+          "size": [
+            0.59,
+            3.5,
+            0.48
+          ],
+          "color": "teal",
+          "shape": "ball",
+          "rot": [
+            18,
+            0,
+            -18
+          ],
+          "glow": false
+        },
+        {
+          "name": "Glyph1_0",
+          "pos": [
+            1.0,
+            3.32,
+            1.98
+          ],
+          "size": [
+            0.32,
+            0.32,
+            0.48
+          ],
+          "color": "sun",
+          "shape": "box",
+          "rot": [
+            0,
+            0,
+            45
+          ],
+          "glow": true
+        },
+        {
+          "name": "Fan1_1",
+          "pos": [
+            1.17,
+            2.63,
+            1.94
+          ],
+          "size": [
+            0.59,
+            3.5,
+            0.48
+          ],
+          "color": "mint",
+          "shape": "ball",
+          "rot": [
+            18,
+            0,
+            -27
+          ],
+          "glow": false
+        },
+        {
+          "name": "Glyph1_1",
+          "pos": [
+            1.56,
+            3.48,
+            1.98
+          ],
+          "size": [
+            0.32,
+            0.32,
+            0.48
+          ],
+          "color": "sun",
+          "shape": "box",
+          "rot": [
+            0,
+            0,
+            45
+          ],
+          "glow": true
+        },
+        {
+          "name": "Fan1_2",
+          "pos": [
+            1.6600000000000001,
+            2.92,
+            1.94
+          ],
+          "size": [
+            0.59,
+            3.5,
+            0.48
+          ],
+          "color": "lime",
+          "shape": "ball",
+          "rot": [
+            18,
+            0,
+            -36
+          ],
+          "glow": false
+        },
+        {
+          "name": "Glyph1_2",
+          "pos": [
+            2.12,
+            3.6399999999999997,
+            1.98
+          ],
+          "size": [
+            0.32,
+            0.32,
+            0.48
+          ],
+          "color": "sun",
+          "shape": "box",
+          "rot": [
+            0,
+            0,
+            45
+          ],
+          "glow": true
+        },
+        {
+          "name": "Train1",
+          "pos": [
+            0.44,
+            1.29,
+            2.34
+          ],
+          "size": [
+            0.55,
+            2.48,
+            0.47
+          ],
+          "color": "aqua",
+          "shape": "ball",
+          "rot": [
+            -52,
+            0,
+            18
+          ],
+          "glow": true
+        }
+      ]
     }
   ]
 }

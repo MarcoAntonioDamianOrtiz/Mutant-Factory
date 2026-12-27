@@ -12,6 +12,19 @@ function P.eventAt(wall)
     local live=elapsed<180
     return {slot=slot,id=slot%3+1,live=live,nextId=(slot+1)%3+1,remaining=(if live then 180 else 600)-elapsed}
 end
+-- Fusions have a separate collection. They don't consume either recipe.
+P.genes={
+    {name="Prismal",variant="Cristal",a="Flora",b="Volt",price=1200,color=Color3.fromRGB(101,243,239)},
+    {name="Caldera",variant="Magma",a="Inferno",b="Flora",price=1800,color=Color3.fromRGB(255,126,65)},
+    {name="Centella",variant="Electricidad",a="Volt",b="Inferno",price=2400,color=Color3.fromRGB(250,219,87)},
+}
+function P.splice(album,index)
+    local spec=P.genes[index]
+    if not spec then return nil end
+    local a,b=album[spec.a],album[spec.b]
+    if not a or not b then return nil end
+    return {a.parts[1],b.parts[2],a.parts[3],b.parts[4]}
+end
 P.formOrder={"Inferno","Flora","Volt","Solara","Nebula"}
 P.crops={
     chile={name="Chile",tier="Común",color=Color3.fromRGB(255,95,79)},

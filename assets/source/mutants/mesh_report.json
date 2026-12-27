@@ -648,8 +648,80 @@
         0.89063
       ],
       "bytes": 136428
+    },
+    {
+      "index": 37,
+      "name": "Cabeza Quetzal",
+      "objects": 12,
+      "triangles": 2340,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        2.75,
+        -0.4
+      ],
+      "boundsMeters": [
+        0.91656,
+        0.78644,
+        0.76165
+      ],
+      "bytes": 86444
+    },
+    {
+      "index": 38,
+      "name": "Corazon de Jade",
+      "objects": 6,
+      "triangles": 1112,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.75,
+        0.24
+      ],
+      "boundsMeters": [
+        0.937,
+        0.7672,
+        0.6104
+      ],
+      "bytes": 44288
+    },
+    {
+      "index": 39,
+      "name": "Garras de Aurora",
+      "objects": 10,
+      "triangles": 2168,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        0.8,
+        0.25
+      ],
+      "boundsMeters": [
+        0.76144,
+        0.4775,
+        0.40413
+      ],
+      "bytes": 77516
+    },
+    {
+      "index": 40,
+      "name": "Plumas del Alba",
+      "objects": 14,
+      "triangles": 2440,
+      "nonManifoldEdges": 0,
+      "socketStuds": [
+        0,
+        1.7,
+        1.5
+      ],
+      "boundsMeters": [
+        1.51293,
+        0.52971,
+        1.04171
+      ],
+      "bytes": 100076
     }
   ],
-  "totalTriangles": 81136,
+  "totalTriangles": 89196,
   "maxModuleTriangles": 4704
 }

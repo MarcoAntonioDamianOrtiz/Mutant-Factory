@@ -31,7 +31,7 @@ function Codec.encode(p,uid)
     copy.dailyCount=dailyCount;copy.lastDailyDay=lastDay;copy.communityClaimed=community
     local found=table.create(#C.parts,false)
     if p.foundParts~=nil then
-        if not array(p.foundParts,28,28) and not array(p.foundParts,#C.parts,#C.parts) then return nil end
+        if not array(p.foundParts,28,28) and not array(p.foundParts,36,36) and not array(p.foundParts,#C.parts,#C.parts) then return nil end
         for i,v in p.foundParts do if type(v)~="boolean" then return nil end;found[i]=v end
     end
     copy.foundParts=found
@@ -165,7 +165,21 @@ function Codec.encode(p,uid)
             copy.archive[key]={form=v.form,level=v.level,parts=table.clone(v.parts)}
         end
     end
-    if p.companion~=nil and (type(p.companion)~="string" or not copy.album[p.companion]) then return nil end
+    copy.genes={}
+    if p.genes~=nil then
+        if type(p.genes)~="table" then return nil end
+        for name,g in p.genes do
+            if type(g)~="table" or not int(g.gene,1,#P.genes) or not array(g.parts,4,4) then return nil end
+            if P.genes[g.gene].name~=name or not P.splice(copy.album,g.gene) then return nil end
+            local parts={}
+            for slot,idx in g.parts do
+                if not int(idx,1,#C.parts) or C.parts[idx].slotIndex~=slot or not found[idx] then return nil end
+                parts[slot]=idx
+            end
+            copy.genes[name]={level=1,parts=parts,gene=g.gene}
+        end
+    end
+    if p.companion~=nil and (type(p.companion)~="string" or not (copy.album[p.companion] or copy.genes[p.companion])) then return nil end
     copy.companion=p.companion
     copy.quality=if p.quality==nil then 0 else p.quality
     if not int(copy.quality,0,3) then return nil end

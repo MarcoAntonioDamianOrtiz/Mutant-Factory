@@ -2,6 +2,12 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.25.0
+
+- Cámara genética con previsualización 3D y secuencia de fusión. Prismal, Caldera y Centella se guardan como acompañantes sin consumir los originales.
+- Familia secreta Quetzal con cuatro piezas de Blender. Se conservan los descubrimientos de perfiles de 28 y 36 piezas.
+- La hoja de ruta queda en ROADMAP.md. Las incursiones corresponden a la versión 0.26.0.
+
 ## 0.24.0
 
 - Las ocho fachadas tienen marquesinas, refuerzos, rejillas y luces de acceso. El dueño puede restringir las visitas desde la consola.

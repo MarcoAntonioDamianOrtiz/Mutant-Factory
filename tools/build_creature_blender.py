@@ -1,4 +1,4 @@
-"""Build the original 36-piece art library in a NEW Blender scene.
+"""Build the original 40-piece art library in a NEW Blender scene.
 
 Run with Blender --background --factory-startup --python this_file.py.
 Exports one static GLB per module with origin at its standardized socket.
@@ -80,11 +80,14 @@ def primitive(d, name, c, parent=None, relative=(0,0,0)):
     return o
 
 art=collection('MF | 36 Modules');stage=collection('MF | Render stage')
-tiers=['01 Common','02 Uncommon','03 Rare','04 Epic','05 Legendary','06 Mythic','07 Secret','08 Ajolux','09 Noctiluz']
-positions=[(-8,0,0),(0,0,0),(8,0,0),(-12,0,9),(-4,0,9),(4,0,9),(12,0,9),(-3.6,0,-10),(3.6,0,-10)]
+tiers=['01 Common','02 Uncommon','03 Rare','04 Epic','05 Legendary','06 Mythic','07 Secret','08 Ajolux','09 Noctiluz','10 Quetzal']
+positions=[(-8,0,0),(0,0,0),(8,0,0),(-12,0,9),(-4,0,9),(4,0,9),(12,0,9),(-3.6,0,-10),(3.6,0,-10),(0,0,-19)]
 roots=[];meshes={};pivots={};stats=[]
-expansion="--expansion" in sys.argv
-for tier in range(7,9) if expansion else range(9):
+genetics="--genetics" in sys.argv
+expansion="--expansion" in sys.argv or genetics
+start=36 if genetics else 28 if expansion else 0
+end=36 if expansion and not genetics else 40
+for tier in range(start//4,end//4):
     tc=collection(tiers[tier],art);root=empty('Creature '+tiers[tier],coord(positions[tier]),tc);roots.append(root)
     for d in DATA['modules'][tier*4:tier*4+4]:
         i=d['index'];tag=f'p{i:02}';mc=collection(tag+' '+d['name'],tc);pivot=empty(tag+'_Socket',coord(d['socket']),mc);pivot.parent=root;pivot['part_index']=i;pivot['slot']=d['slot'];pivots[i]=pivot
@@ -129,26 +132,29 @@ scene.camera=hero
 # standardized socket, join for one editable mesh with material primitives.
 scratch=collection('MF_TEMP_EXPORT')
 for d in DATA['modules']:
-    if expansion and d['index']<=28:continue
+    if not start<d['index']<=end:continue
     i=d['index'];copies=[];bpy.ops.object.select_all(action='DESELECT')
     for obj in meshes[i]:
         du=obj.copy();du.data=obj.data.copy();du.parent=None;du.matrix_world=obj.matrix_local.copy();scratch.objects.link(du);du.select_set(True);copies.append(du)
     bpy.context.view_layer.objects.active=copies[0];bpy.ops.object.join();joined=bpy.context.object;joined.name=f'p{i:02}_{d["name"].replace(" ","_")}';joined.data.name=joined.name+'_mesh'
     # Apply transforms so the origin is the standardized, shared connector.
     bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
-    points=[v.co for v in joined.data.vertices];mn=[min(v[k] for v in points) for k in range(3)];mx=[max(v[k] for v in points) for k in range(3)];stats[i-29 if expansion else i-1]['boundsMeters']=[round(mx[k]-mn[k],5) for k in range(3)]
+    points=[v.co for v in joined.data.vertices];mn=[min(v[k] for v in points) for k in range(3)];mx=[max(v[k] for v in points) for k in range(3)];stats[i-start-1]['boundsMeters']=[round(mx[k]-mn[k],5) for k in range(3)]
     path=OUT/f'p{i:02}.glb';bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',use_selection=True,export_animations=False,export_cameras=False,export_lights=False)
-    stats[i-29 if expansion else i-1]['bytes']=path.stat().st_size;joined_mesh=joined.data;bpy.data.objects.remove(joined,do_unlink=True)
+    stats[i-start-1]['bytes']=path.stat().st_size;joined_mesh=joined.data;bpy.data.objects.remove(joined,do_unlink=True)
     if joined_mesh.users==0:bpy.data.meshes.remove(joined_mesh)
 bpy.data.collections.remove(scratch)
 
 if expansion:
-    scene.camera=camera('Tide and Eclipse',(3,6,-26),(0,2.25,-10),14)
+    if genetics:
+        light('Jade key',(5,8,-26),(0,2,-19),190,(1,.87,.73),7)
+        light('Sky fill',(-6,4,-24),(0,2,-19),95,(.62,.92,1),6)
+    scene.camera=camera('Quetzal',(5,6,-34),(0,2.5,-19),11.7) if genetics else camera('Tide and Eclipse',(3,6,-26),(0,2.25,-10),14)
     scene.render.resolution_x=1080;scene.render.resolution_y=580;scene.cycles.samples=12
-    scene.render.filepath=str(PREVIEW/'Tide_Eclipse.png')
-    bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE/'Tide_Eclipse.blend'))
-    previous=json.loads((SOURCE/'mesh_report.json').read_text())['modules'][:28]
-    merged=previous+stats
+    scene.render.filepath=str(PREVIEW/('Quetzal.png' if genetics else 'Tide_Eclipse.png'))
+    bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE/('Quetzal.blend' if genetics else 'Tide_Eclipse.blend')))
+    previous=json.loads((SOURCE/'mesh_report.json').read_text())['modules']
+    merged=previous[:start]+stats+previous[end:]
     (SOURCE/'mesh_report.json').write_text(json.dumps(dict(schema=1,modules=merged,totalTriangles=sum(x['triangles'] for x in merged),maxModuleTriangles=max(x['triangles'] for x in merged)),indent=2)+chr(10))
     scene.render.resolution_percentage=67;scene.render.dither_intensity=0;scene.render.image_settings.color_mode='RGB'
     bpy.ops.render.render(write_still=True)

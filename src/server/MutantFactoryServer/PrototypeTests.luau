@@ -25,7 +25,7 @@ return function()
         P:release(3); assert(P:assign(9)==3 and P:get(3)==nil)
     end)
     test("03 index, slots, rarity and percentages", function()
-        local C=catalog(); assert(#C.parts==36 and #C.tiers==7)
+        local C=catalog(); assert(#C.parts==40 and #C.tiers==7)
         local total=0; for _,t in C.tiers do total+=t.weight end
         assert(math.abs(total-100)<0.000001)
         local prev=nil
@@ -156,7 +156,7 @@ return function()
     end)
     test("18 original visual catalog: every module fits the named socket",function()
         local C=catalog();local A=module(shared,"CreatureArtData");local V=module(shared,"CreatureVisual")
-        assert(#A.modules==36)
+        assert(#A.modules==40)
         local slots={}
         for i,d in A.modules do
             assert(d.index==i and d.name==C.parts[i].name and d.slot==C.parts[i].slotIndex)
@@ -435,7 +435,7 @@ return function()
             assert(lamps==2 and clamps==2)
         end
     end)
-    test("46 all 36 pieces fit the belt at full display scale",function()
+    test("46 all 40 pieces fit the belt at full display scale",function()
         local V=module(shared,"CreatureVisual")
         local anchor=Instance.new("Part");anchor.Anchored=true
         for i=1,#catalog().parts do
@@ -734,7 +734,7 @@ return function()
         local p=state().new(321,0)
         p.foundParts=table.create(28,true)
         local q=assert(codec.decode(p,321,0))
-        assert(#q.foundParts==36 and q.foundParts[28] and not q.foundParts[29])
+        assert(#q.foundParts==40 and q.foundParts[28] and not q.foundParts[29])
         p.foundParts[29]=true
         assert(not codec.decode(p,321,0))
     end)
@@ -780,6 +780,60 @@ return function()
             end
             assert(count==16);m:Destroy()
         end
+    end)
+    test("78 prior 36-piece profiles migrate to 40",function()
+        local codec=module(script.Parent,"ProfileCodec")
+        local p=state().new(44,0);p.foundParts=table.create(36,true);p.genes=nil
+        local q=assert(codec.decode(p,44,0))
+        assert(q.foundParts[36] and not q.foundParts[37] and #q.foundParts==40 and next(q.genes)==nil)
+    end)
+    test("79 fusion validates funds, parents and duplicate requests",function()
+        local S=state();local p=S.new(44,0);p.coins=5000
+        assert(not S.fuse(p,1) and not S.fuse(p,0/0) and not S.fuse(p,"1") and p.coins==5000)
+        p.album.Flora={parts={1,2,3,4}};p.album.Volt={parts={5,6,7,8}}
+        p.coins=1199;assert(not S.fuse(p,1) and p.coins==1199)
+        p.coins=5000;assert(S.fuse(p,1) and not S.fuse(p,1) and p.coins==3800)
+        assert(p.companion=="Prismal" and table.concat(p.genes.Prismal.parts,",")=="1,6,3,8")
+        assert(p.album.Flora and p.album.Volt and #p.units==4)
+    end)
+    test("80 fusion companion snapshots survive save and reject wrong slots",function()
+        local C=module(script.Parent,"ProfileCodec");local S=state();local p=S.new(44,0)
+        assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
+        for _,f in {"chile","chile","baya"} do assert(S.hit(p,f,false)) end
+        p.album.Flora={parts={1,2,3,4},level=1};p.coins=2000;assert(S.fuse(p,2))
+        local q=assert(C.decode(p,44,0));assert(q.companion=="Caldera" and q.genes.Caldera)
+        q.genes.Caldera.parts[1]=2;assert(not C.decode(q,44,0))
+    end)
+    test("81 all fusion models and secret parts build",function()
+        local V=module(shared,"CreatureVisual")
+        for i,name in {"Prismal","Caldera","Centella"} do
+            local m=V.build({37,38,39,40},name,Vector3.zero,1)
+            assert(m:GetAttribute("Gene")==i and m.Slot4:GetAttribute("PartIndex")==40);m:Destroy()
+        end
+    end)
+    test("82 full harvest to fusion cycle survives autosaves and reconnect",function()
+        local S=state();local Store=module(script.Parent,"ProfileStore")
+        local backend=Store.memory()
+        local first=Store.new(backend,"A",function() return 100 end)
+        local p=assert(first:load(41,0))
+        assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
+        for _,id in {"Inferno","Flora","Volt"} do
+            assert(S.selectForm(p,id))
+            for _,food in module(shared,"Progression").forms[id].foods do
+                if p.foods[food]==0 then assert(S.harvest(p,food)) end
+                assert(S.hit(p,food,false))
+            end
+            assert(first:save(p,false))
+        end
+        for i=1,3 do
+            S.collect(p,i*220)
+            assert(S.fuse(p,i));assert(first:save(p,false))
+        end
+        assert(first:save(p,true))
+        local second=Store.new(backend,"B",function() return 101 end)
+        local q=assert(second:load(41,700))
+        assert(q.coins==p.coins and q.companion=="Centella" and q.genes.Prismal and q.genes.Caldera and q.genes.Centella)
+        assert(not S.fuse(q,3) and q.coins==p.coins)
     end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end

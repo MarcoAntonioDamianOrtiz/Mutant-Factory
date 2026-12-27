@@ -816,6 +816,103 @@ local function refreshInventory()
         centered(scaled(label(r,"Status",status,UDim2.fromScale(.65,.10),UDim2.fromScale(.33,.80),12,if u.status=="pending" then colors.orange else colors.lime,true),8,13))
     end
 end
+local function genetics(index,cinema)
+    if not state then return end
+    local spec=Progress.genes[index]
+    local saved=state.genes[spec.name]
+    local recipe=Progress.splice(state.album,index)
+    local pos=UDim2.fromScale
+    local tone=spec.color
+    openPanel("genetics","Investigación genética")
+    local function line(parent,name,txt,x,y,w,h,color,cap)
+        return centered(scaled(label(parent,name,txt,pos(x,y),pos(w,h),cap,color,true),7,cap))
+    end
+    line(body,"Heading","CRUCES   /   "..string.format("%02d",#Progress.genes),.01,.01,.29,.08,colors.muted,14)
+    for j,g in Progress.genes do
+        local y=.11+(j-1)*.218
+        local card=frame(body,"Gene"..j,pos(.012,y),pos(.282,.192),if j==index then colors.panel:Lerp(g.color,.18) else colors.panel)
+        if j==index then stroke(card,g.color,2) end
+        frame(card,"Line",pos(.025,.16),pos(.018,.68),g.color)
+        line(card,"Name",g.name,.07,.08,.9,.46,g.color,20)
+        line(card,"Material",if state.genes[g.name] then "✓  "..g.variant else g.variant,.07,.56,.9,.31,colors.white,13)
+        local hit=Instance.new("TextButton");hit.Name="Choose";hit.Size=pos(1,1);hit.Text="";hit.BackgroundTransparency=1;hit.Parent=card
+        hit.Activated:Connect(function() if not cinema and j~=index then genetics(j,false) end end)
+    end
+    local balance=line(body,"Balance","",.01,.8,.29,.12,colors.lime,19)
+    line(body,"Currency","MUTACOINS",.01,.91,.29,.06,colors.muted,11)
+    local lab=frame(body,"Preview",pos(.32,.015),pos(.666,.73),Color3.fromRGB(9,20,42))
+    stroke(lab,tone,1.5)
+    local view=Instance.new("ViewportFrame");view.Name="Chamber";view.Position=pos(.025,.125);view.Size=pos(.95,.65)
+    view.BackgroundTransparency=1;view.Ambient=Color3.fromRGB(198,208,231);view.LightColor=Color3.new(1,1,1)
+    local cam=Instance.new("Camera");cam.FieldOfView=35;cam.Parent=view;view.CurrentCamera=cam;view.Parent=lab
+    local function specimen(parts,id)
+        local m=Visual.build(parts,id,Vector3.zero,1)
+        local cf,s=m:GetBoundingBox()
+        local scale=4.8/math.max(s.X,s.Y,s.Z)
+        m:ScaleTo(scale);cf=m:GetBoundingBox()
+        local offset=cf:ToObjectSpace(m:GetPivot())
+        m:PivotTo(offset);m.Parent=view
+        return function(at) m:PivotTo(at*offset) end,m
+    end
+    local pose,result=specimen(if saved then saved.parts else recipe or {1,2,3,4},spec.name)
+    local heading=line(lab,"Name",spec.name.."   /   "..spec.variant,.025,.01,.95,.11,tone,20)
+    for j,id in {spec.a,spec.b} do
+        local known=state.album[id]~=nil
+        line(lab,"Parent"..j,id..(if known then "  ✓" else "  ·  pendiente"),.02+(j-1)*.50,.78,.46,.095,if known then colors.lime else colors.muted,14)
+    end
+    line(lab,"Hint",if saved or recipe then "Acompañante visual  ·  Conservas ambos originales" else "Vista de ejemplo  ·  Descubre ambos en el álbum",.02,.89,.96,.08,colors.muted,12)
+    local confirm
+    local function price()
+        if not state or not confirm.Parent then return end
+        balance.Text=formatNumber(state.coins).." M"
+        local can=not cinema and (saved~=nil or (recipe~=nil and state.coins>=spec.price))
+        enabled(confirm,can)
+        confirm.Text=if cinema then "FUSIÓN EN CURSO" elseif saved then (if state.companion==spec.name then "GUARDAR ACOMPAÑANTE" else "EQUIPAR GRATIS") else (if not recipe then "BLOQUEADO" elseif can then "FUSIONAR" else "SALDO INSUFICIENTE").."   ·   "..formatNumber(spec.price).." M"
+    end
+    confirm=scaled(button(body,"Fuse","",pos(.32,.79),pos(.666,.18),tone,function()
+        if cinema then return end
+        if saved then action:FireServer("companion",spec.name)
+        elseif recipe and state.coins>=spec.price then action:FireServer("fuse",index) end
+    end),8,17)
+    price()
+    task.spawn(function()
+        local start=time()
+        local left,a,right,b
+        if cinema and recipe then
+            left,a=specimen(state.album[spec.a].parts,spec.a)
+            right,b=specimen(state.album[spec.b].parts,spec.b)
+            result.Parent=nil
+        end
+        local nextPrice=0
+        while view.Parent and lab.Parent and mode=="genetics" do
+            local t=time()-start
+            local aspect=view.AbsoluteSize.X/math.max(1,view.AbsoluteSize.Y)
+            local distance=10.8/math.min(1,math.max(.2,aspect))
+            if cinema and t<1.55 and left then
+                local f=t/1.55
+                heading.Text="Entrelazando ADN   ·   "..math.floor(f*100).."%"
+                local x=3.1*(1-f*f)
+                local y=math.sin(f*math.pi*2)*.64
+                left(CFrame.new(-x,y,0)*CFrame.Angles(0,-.45+f*6.28,0))
+                right(CFrame.new(x,-y,0)*CFrame.Angles(0,.45-f*6.28,0))
+                distance*=1.55-.47*f
+            else
+                if a then a:Destroy();b:Destroy();a=nil;result.Parent=view end
+                local f=if cinema then math.clamp((t-1.55)/1.45,0,1) else 1
+                if cinema then
+                    heading.Text="¡Fusión completada!   ·   "..spec.name
+                    distance*=1+.28*(1-f)^3
+                    if f==1 then cinema=false;price() end
+                end
+                pose(CFrame.new(0,.11*math.sin(t*2),0)*CFrame.Angles(0,.48*math.sin(t*.86)+6.28*(1-f)^3,0))
+            end
+            cam.CFrame=CFrame.lookAt(Vector3.new(0,1.2,-distance),Vector3.zero)
+            if t>=nextPrice then price();nextPrice=t+.25 end
+            task.wait(if player:GetAttribute("MFQuality")==1 then .05 else .025)
+        end
+        if not result.Parent then result:Destroy() end
+    end)
+end
 local openInventory
 local function openAlbum(page)
     local hybrid=page==2
@@ -1695,6 +1792,8 @@ update.OnClientEvent:Connect(function(kind,data)
     end
     if kind=="contracts" then jobs();return end
     if kind=="coins" then burst();return end
+    if kind=="genetics" then genetics(1,false);return end
+    if kind=="fused" then genetics(data,true);return end
     if kind=="storage" then openInventory();return end
     if kind=="upgradeFloor" or kind=="preserve" then confirmGarden(data);return end
     if kind=="accepted" then close();message(data);return end

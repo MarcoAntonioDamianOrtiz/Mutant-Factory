@@ -10,7 +10,7 @@ local function addUnit(p,part,status)
     local u={id=tostring(p.userId)..":"..tostring(p.serial),part=part,status=status}; p.units[#p.units+1]=u; return u
 end
 function S.new(userId,now)
-    local p={schema=1,volcano=false,job=0,refreshAt={0,0,0},loft=false,archive={},tankOrder={1,2,3,4,5,6,7,8,9,10,11,12,13},quality=0,particles=true,taught=false,collected=false,bays={1,4,3,6},finishes={0,0,0},eventSlot=-1,eventScore=0,skins={false,false,false},skin=0,seeds={},gardenColor=1,missions={},album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={},sol={},luna={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1,sol=0,luna=0},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
+    local p={schema=1,genes={},volcano=false,job=0,refreshAt={0,0,0},loft=false,archive={},tankOrder={1,2,3,4,5,6,7,8,9,10,11,12,13},quality=0,particles=true,taught=false,collected=false,bays={1,4,3,6},finishes={0,0,0},eventSlot=-1,eventScore=0,skins={false,false,false},skin=0,seeds={},gardenColor=1,missions={},album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={},sol={},luna={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1,sol=0,luna=0},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
     for i=1,4 do addUnit(p,i,"stored") end
     return p
 end
@@ -26,6 +26,17 @@ function S.equipTheme(p,id,goldOwned,now)
 end
 function S.spend(p,n) if not validAmount(n) or n>p.coins then return false end; p.coins-=n; return true end
 function S.credit(p,n) if not validAmount(n) or p.coins+n>2^53-1 then return false end; p.coins+=n; return true end
+function S.fuse(p,index)
+    if not validAmount(index) or not P.genes[index] then return false,"Cruce inválido" end
+    local spec=P.genes[index]
+    if p.genes[spec.name] then return false,"Ya investigaste este cruce" end
+    local parts=P.splice(p.album,index)
+    if not parts then return false,"Descubre las dos mutaciones primero" end
+    if not S.spend(p,spec.price) then return false,"Faltan Mutacoins" end
+    p.genes[spec.name]={parts=parts,level=1,gene=index}
+    p.companion=spec.name
+    return true,spec.name
+end
 function S.buyUpgrade(p,id,now)
     if type(id)~="string" or not P.upgrades[id] then return false,"Mejora invalida" end
     local cost=P.cost(p,id)

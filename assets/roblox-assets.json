@@ -378,9 +378,41 @@
       "assetId": "117245542369800",
       "status": "Approved",
       "verifiedInStudio": true
+    },
+    {
+      "name": "p37",
+      "dir": "mutants",
+      "operationId": "68021520-f034-4370-bc54-f39202f3df6a",
+      "assetId": "96985786769945",
+      "status": "Approved",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p38",
+      "dir": "mutants",
+      "operationId": "dc287f55-c412-4ef2-954b-80b690062067",
+      "assetId": "91336282940374",
+      "status": "Approved",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p39",
+      "dir": "mutants",
+      "operationId": "e5d36fb8-7163-4475-ac0c-ada490519490",
+      "assetId": "137940751000572",
+      "status": "Approved",
+      "verifiedInStudio": true
+    },
+    {
+      "name": "p40",
+      "dir": "mutants",
+      "operationId": "8b87cf97-da2e-4583-a062-106a62cccef8",
+      "assetId": "130910911397131",
+      "status": "Approved",
+      "verifiedInStudio": true
     }
   ],
   "placeVersion": 4,
   "uploadExpectedPriceRobux": 0,
-  "latestTemplateUpdate": "AccessConsole, ServoPress"
+  "latestTemplateUpdate": "p37-p40"
 }

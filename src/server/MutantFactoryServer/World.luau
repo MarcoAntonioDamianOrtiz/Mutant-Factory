@@ -343,6 +343,28 @@ function W.build()
         Gallery.build(labs[i],side,center)
         local consolePos=center+Vector3.new(-side*19.8,1,8.5)
         Art.place(lab.facade,"AccessConsole",CFrame.new(consolePos)*CFrame.Angles(0,math.pi/2,0))
+        -- Twin strands beside the front aisle, clear of all six movable bays.
+        local violet=Color3.fromRGB(153,114,255)
+        lab.fusion=lp("Fusion",-17,1.85,-8,Vector3.new(5.4,1.65,5.4),dark,Enum.Material.Metal)
+        W.prompt(lab.fusion,"Investigar","Fusión genética").MaxActivationDistance=7
+        W.label(lab.fusion,"GENÉTICA","Fusionar mutantes",violet)
+        lab.fusion.Sign.StudsOffsetWorldSpace=Vector3.new(0,6.6,0)
+        for _,y in {2.78,7.45} do
+            trim("GeneticSeal",-17,y,-8,Vector3.new(.38,5.15,5.15),metal,Enum.Material.Metal,true)
+            trim("GeneticRim",-17,y+.05,-8,Vector3.new(.13,5.32,5.32),violet,neon,true)
+        end
+        local tube=trim("GeneTube",-17,5.12,-8,Vector3.new(4.48,4.56,4.56),teal,Enum.Material.Glass,true)
+        tube.Transparency=.82
+        for j=0,10 do
+            local a=j*math.pi/5
+            local y=3.25+j*.37
+            local rung=trim("BasePair",-17,y,-8,Vector3.new(2.54,.09,.09),pale,neon)
+            rung.CFrame*=CFrame.Angles(0,-side*a,0)
+            for _,k in {-1,1} do
+                local bead=trim("Gene",-17+k*1.28*math.cos(a),y,-8+k*1.28*math.sin(a),Vector3.one*.4,if k==1 then teal else violet,neon)
+                bead.Shape=Enum.PartType.Ball
+            end
+        end
         lab.console=lp("Security",-19.8,3.2,8.5,Vector3.new(1.5,4.4,2.5),dark)
         lab.console.Transparency=1
         W.prompt(lab.console,"Privatizar","Acceso").MaxActivationDistance=6

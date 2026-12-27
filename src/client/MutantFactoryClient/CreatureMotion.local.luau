@@ -92,7 +92,7 @@ game.ReplicatedStorage.MutantFactoryRemotes.Update.OnClientEvent:Connect(functio
     end
     if kind~="state" then return end
     local id=data.companion
-    local entry=id and data.album[id]
+    local entry=id and (data.album[id] or data.genes[id])
     local key=entry and id..":"..entry.level..":"..table.concat(entry.parts,",")
     if signature==key then return end
     signature=key
