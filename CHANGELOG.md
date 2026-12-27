@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.26.0
+
+- Incursiones voluntarias con ocho pedestales, radar, alarma y transporte físico de una réplica de exhibición.
+- Intercepción por proximidad, tres mejoras de defensa con Mutacoins y protección temporal. Validación de los dos participantes en el servidor.
+- Migración de perfiles para conservar capturas, defensa y último trofeo sin modificar el álbum.
+- Studio pasó 86/86 pruebas. Se comprobó la expulsión con visitante simulado y la entrega física con un cliente y rival simulado. Falta probar con dos clientes independientes.
+
 ## 0.25.0
 
 - Cámara genética con previsualización 3D y secuencia de fusión. Prismal, Caldera y Centella se guardan como acompañantes sin consumir los originales.

@@ -1785,7 +1785,97 @@ local function refresh(s)
     if s.rain then foodStatus.Text="Lluvia +10% · "..foodStatus.Text end
     if chosenFood=="practice" and s.contract==0 then selectFood("practice") end;redrawCatalog();refreshThemes();refreshExtras();drawEvent();updateAssistance(s)
 end
+local function raidMenu(d)
+    openPanel("raid","Incursiones  /  Sala de control")
+    local pos=UDim2.fromScale
+    local function line(box,name,t,y,h,color,max)
+        return centered(scaled(label(box,name,t,pos(.04,y),pos(.92,h),max,color,true),8,max))
+    end
+    local function tile(name,x,w,accent)
+        local box=frame(body,name,pos(x,.02),pos(w,.48),colors.panel)
+        frame(box,"Accent",pos(.06,.05),pos(.88,.025),accent)
+        return box
+    end
+    local a=tile("Radar",.01,.56,colors.teal)
+    line(a,"Header",if d.open then "RADAR  /  EN JUEGO" else "RADAR  /  PROTEGIDO",.11,.17,colors.teal,18)
+    local rivals={}
+    for _,entry in d.targets do rivals[tonumber(entry:match("%d+"))]=entry:match("· (.+)") end
+    for i=1,8 do
+        local mine=player:GetAttribute("MFPlot")==i
+        local cell=frame(a,"Lab"..i,pos(.04+((i-1)%4)*.233,.31+math.floor((i-1)/4)*.19),pos(.218,.163),colors.bg)
+        local ink=if mine then colors.teal elseif rivals[i] then colors.orange else colors.muted
+        if mine or rivals[i] then stroke(cell,ink,1.5) end
+        line(cell,"Lab",i.."  "..(if mine then "TÚ" else rivals[i] or "—"),.05,.9,ink,14)
+    end
+    scaled(button(a,"Refresh",if #d.targets==0 then "SIN RIVALES   /   ACTUALIZAR" else "RIVALES  "..#d.targets.."   /   ACTUALIZAR",pos(.07,.73),pos(.86,.22),colors.teal,function() action:FireServer("raid","refresh") end),8,14)
+    local b=tile("Trap",.59,.4,colors.orange)
+    line(b,"Tier","TRAMPA   /   NIVEL "..d.level,.11,.18,colors.orange,17)
+    line(b,"Stats","Freno inicial  "..(2*d.level).." s   •   Alcance  "..(5+d.level).." studs",.32,.22,colors.white,16)
+    for i=1,3 do frame(b,"Cell"..i,pos(.08+(i-1)*.29,.59),pos(.26,.05),if i<=d.level then colors.orange else colors.bg) end
+    local upgrade=scaled(button(b,"Upgrade",if not d.price then "NIVEL MÁXIMO" elseif d.open then "MEJORA AL SALIR" else "MEJORAR   •   "..d.price.." M",pos(.07,.73),pos(.86,.22),colors.orange,function() action:FireServer("raid","upgrade") end),8,14)
+    enabled(upgrade,d.price~=nil and not d.open)
+    line(body,"Record","CAPTURAS   "..d.wins.."      /      ÚLTIMO TROFEO   "..(d.trophy or "—"),.52,.09,colors.lime,16)
+    line(body,"Rules",if d.ready or d.open then "Toma una réplica en el pedestal rival y vuelve al tuyo en 50 s. El dueño puede interceptarte. Solo se guarda el último trofeo. Los originales están a salvo." else "Descubre un mutante, completa 3 contratos, deja las manos libres y abre tu base a visitas.",.62,.18,colors.white,16)
+    local join=scaled(button(body,"Join",if d.open then "SALIR Y PROTEGER BASE" elseif d.cool>0 then "PROTECCIÓN" else "ACTIVAR   /   10 s de preparación + 2 min",pos(.02,.84),pos(.96,.14),colors.lime,function()
+        action:FireServer("raid",if d.open then "close" else "open")
+    end),8,17)
+    enabled(join,d.open or (d.ready and d.cool<=0))
+    if not d.open and d.cool>0 then
+        task.spawn(function()
+            for n=d.cool,1,-1 do
+                if not join.Parent then return end
+                join.Text="PROTECCIÓN   /   "..n.." s";task.wait(1)
+            end
+            if join.Parent then join.Text="ACTIVAR INCURSIONES";enabled(join,d.ready) end
+        end)
+    end
+end
+
+do
+    local mark=Instance.new("Highlight")
+    mark.Name="RaidTarget";mark.FillTransparency=.65;mark.Parent=gui
+    task.spawn(function()
+        while gui.Parent do
+            task.wait(.2)
+            local role=player:GetAttribute("RaidRole")
+            local target=player:GetAttribute("RaidTarget")
+            local left=math.ceil((player:GetAttribute("RaidEnd") or 0)-workspace:GetServerTimeNow())
+            local obj
+            local msg
+            if role=="guard" and target then
+                local thief=Players:GetPlayerByUserId(target)
+                obj=thief and thief.Character
+                msg="¡ALARMA! Intercepta al portador"
+            elseif role=="run" and target then
+                local map=workspace:FindFirstChild("MutantFactoryMap")
+                local lab=map and map:FindFirstChild("Lab"..target)
+                obj=lab and lab:FindFirstChild("Raid")
+                msg="Vuelve al pedestal del LAB "..target
+            elseif role=="open" then
+                msg=if left>120 then "Preparación" else "Busca un pedestal rival activo"
+                if left>120 then left-=120 end
+            end
+            mark.Adornee=obj;mark.Enabled=obj~=nil
+            mark.FillColor=if role=="guard" then colors.red else colors.teal
+            if msg then
+                local t=msg.."  ·  "..math.max(0,left).." s"
+                if objective.Visible then goal.Text=t else income.Text=t end
+            end
+        end
+    end)
+end
 update.OnClientEvent:Connect(function(kind,data)
+    if kind=="raidMenu" then raidMenu(data);return end
+    if kind=="raidAlarm" then
+        if mode then close() end
+        message(data)
+        local group=game.SoundService:FindFirstChild("MFWorkshop")
+        if group then
+            local bell=Instance.new("Sound");bell.SoundId="rbxasset://sounds/volume_slider.ogg";bell.SoundGroup=group
+            bell.Volume=.45;bell.PlaybackSpeed=1.45;bell.Parent=gui;bell:Play();game.Debris:AddItem(bell,3)
+        end
+        return
+    end
     if kind=="state" then
         local archive=navDock:FindFirstChild("NavArchivo")
         if archive then archive.Glyph.Text=if data.pending>0 then "1" else "" end

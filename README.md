@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.25.0)
+## Prueba rápida: prototipo (base de versionado 0.26.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -227,6 +227,14 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 ```
 
 La fuente editable está en `assets/source/world/industrial/Industrial.blend`. Los IDs y las medidas de referencia se registran en `assets/roblox-assets.json` y `tools/normalize_blender_templates.luau`. El lugar privado se guardó en la versión 26. Se probaron 77 casos y una partida individual. Falta una sesión con propietario y visitante simultáneos.
+
+## Incursiones v0.26.0
+
+Usa el pedestal rojo frente a tu laboratorio. Para activar el modo voluntario necesitas una mutación, tres contratos completados, acceso abierto y las manos libres. El radar muestra las ocho bases. Actualízalo para ver quién participa. Tras 10 segundos de preparación hay 120 segundos para empezar un desafío.
+
+En el pedestal de otro participante toma su réplica y regresa al tuyo en 50 segundos. La entrega es automática a 7 studs. Tras dos segundos de ventaja, el dueño puede interceptar al portador a 5 studs. Cada mejora añade un stud y dos segundos de ralentización inicial. Los niveles cuestan 500, 1250 y 2500 M. Al resolver la ronda hay 60 segundos de protección en la sesión.
+
+Se guarda el número de capturas y el último trofeo de exhibición. No produce ingresos ni desbloquea piezas. Si alguien se desconecta, muere o vence el plazo, se cancela el traslado. El original nunca cambia de cuenta.
 
 ## Evolución genética v0.25.0
 

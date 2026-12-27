@@ -229,6 +229,7 @@ local function station(index,key,verb,title,callback)
     local part=world.labs[index][key];local prompt=W.prompt(part,verb,title)
     prompt.Triggered:Connect(function(player)
         if not active[player] or not part:IsDescendantOf(workspace) or not store:valid(player.UserId) or plots:get(player.UserId)~=index or not near(player,part,12) or not allow(player,key,.45) then return end
+        if player:GetAttribute("MFHauling") then return end
         callback(player,active[player]);publish(player)
     end)
 end
@@ -399,7 +400,14 @@ local function join(player)
     player.CharacterAdded:Connect(spawnCharacter);if player.Character then task.spawn(spawnCharacter,player.Character) end
     player:SetAttribute("MFReady",true)
 end
+local raids=require(script.Parent.RaidService).bind(world,active,plots,store,action,update,notify,rootOf,allow,publish)
 local function vacancy(lab,free)
+    lab.raid.Interact.Enabled=not free
+    if free then
+        local old=lab.raid:FindFirstChild("RaidSpecimen")
+        if old then old:Destroy() end
+        lab.raid.Sign.Frame.Detail.Text="Desafío voluntario"
+    end
     Gallery.access(lab,false)
     lab.console.Interact.Enabled=not free
     if free then stockRack(lab,{}) end
@@ -413,7 +421,7 @@ for index,lab in world.labs do
         local p=active[player]
         if not p or not near(player,lab.claim,8) or not allow(player,"claimLab",.5) then return end
         if not plots:claim(player.UserId,index) then notify(player,"Esta base ya tiene dueño o ya tienes una base.");return end
-        vacancy(lab,false)
+        vacancy(lab,false);raids.render(player)
         player:SetAttribute("MFPlot",index)
         lab.sign.Text="LAB "..index;lab.signDetail.Text=player.DisplayName
         lab.model:SetAttribute("OwnerUserId",player.UserId)
@@ -429,6 +437,7 @@ for index,lab in world.labs do
     end)
     lab.console.Interact.Triggered:Connect(function(player)
         if plots:get(player.UserId)~=index or not near(player,lab.console,7) or not allow(player,"privacy",.6) then return end
+        if raids.busy(player) then notify(player,"Termina la incursión antes de cerrar.");return end
         Gallery.access(lab,not lab.private)
         notify(player,if lab.private then "Acceso privado. Solo tú puedes entrar." else "Acceso abierto a visitas.")
     end)
@@ -448,7 +457,7 @@ Players.PlayerAdded:Connect(added);for _,player in Players:GetPlayers() do task.
 local function leave(player)
     local uid=player.UserId;if leaving[uid] then return end
     local p=active[player]; local index=plots:get(player.UserId)
-    if p then leaving[uid]=true;S.disconnect(p,time());active[player]=nil end
+    if p then leaving[uid]=true;raids.leave(player);S.disconnect(p,time());active[player]=nil end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
     if index then local lab=world.labs[index];vacancy(lab,true);W.layout(lab,{1,4,3,6});lab.avatar.Image="";plantGarden(lab,nil);exhibit(lab,nil);lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil;for j=1,4 do lab["berry"..j]:SetAttribute("ReadyAt",nil) end;for _,bed in lab.crops do bed:SetAttribute("ReadyAt",nil) end end
     plots:release(player.UserId);cooldowns[player.UserId]=nil
@@ -504,11 +513,13 @@ local function spawnOffer(offer)
     local function remove() if offerParts[offer.id] then offerParts[offer.id]=nil;tween:Cancel();part:Destroy() end end
     prompt.Triggered:Connect(function(player)
         local p=active[player];if not p or not plots:get(player.UserId) or not offerParts[offer.id] or not near(player,part,11) or not allow(player,"buy",.35) then return end
+        if player:GetAttribute("MFHauling") then return end
         local ok,message=S.buy(p,offer,time());if ok then remove() end;notify(player,message);publish(player)
     end)
     task.delay(Catalog.config.exposure,remove)
 end
 action.OnServerEvent:Connect(function(player,kind,a,b)
+    if kind=="raid" or player:GetAttribute("MFHauling") then return end
     local p=active[player];if not p or type(kind)~="string" or #kind>24 or not allow(player,"remote",.15) then return end
     local index=plots:get(player.UserId)
     if not index and kind=="findLab" and allow(player,"findLab",.8) and rootOf(player) then

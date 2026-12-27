@@ -365,6 +365,17 @@ function W.build()
                 bead.Shape=Enum.PartType.Ball
             end
         end
+        local coral=Color3.fromRGB(255,86,97)
+        lab.raid=lp("Raid",-28,1,14,Vector3.new(5,1.6,5),dark,Enum.Material.Metal)
+        trim("Beacon",-28,1.85,14,Vector3.new(.18,4.7,4.7),coral,neon,true)
+        trim("Lens",-28,2,14,Vector3.new(.18,4.1,4.1),dark,Enum.Material.Metal,true)
+        for _,k in {-1,1} do
+            trim("Fin",-27,2.25,14+k*2.2,Vector3.new(.8,3.6,.55),dark,Enum.Material.Metal)
+            trim("Signal",-27,4.15,14+k*2.2,Vector3.new(.82,.45,.57),coral,neon)
+        end
+        W.prompt(lab.raid,"Interactuar","Incursiones").MaxActivationDistance=7
+        W.label(lab.raid,"INCURSIONES","Desafío voluntario",coral)
+        lab.raid.Sign.StudsOffsetWorldSpace=Vector3.new(0,5.7,0)
         lab.console=lp("Security",-19.8,3.2,8.5,Vector3.new(1.5,4.4,2.5),dark)
         lab.console.Transparency=1
         W.prompt(lab.console,"Privatizar","Acceso").MaxActivationDistance=6

@@ -835,6 +835,58 @@ return function()
         assert(q.coins==p.coins and q.companion=="Centella" and q.genes.Prismal and q.genes.Caldera and q.genes.Centella)
         assert(not S.fuse(q,3) and q.coins==p.coins)
     end)
+    local R=module(script.Parent,"RaidService")
+    local function veteran(id)
+        local S=state();local p=S.new(id,0)
+        assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
+        for _,food in {"chile","chile","baya"} do assert(S.hit(p,food,false)) end
+        p.contractsDone=3
+        return p
+    end
+    local function duel()
+        local r=R.new();local a,b=veteran(1),veteran(2)
+        assert(r:open(1,a,0) and r:open(2,b,0))
+        return r,a,b,assert(r:start(1,2,10,Vector3.zero))
+    end
+    test("83 new players, solo and preparation protected",function()
+        local r=R.new();local a=veteran(1);a.contractsDone=2
+        assert(not r:open(1,a,0));a.contractsDone=3
+        assert(r:open(1,a,0) and not r:start(1,1,15) and not r:start(1,2,15))
+        assert(r:open(2,veteran(2),0) and not r:start(1,2,9) and not r:start(1,2,130))
+    end)
+    test("84 capture once, immutable original, trophy roundtrip",function()
+        local r,a,b,m=duel()
+        assert(not r:start(2,1,11) and not r:open(1,a,300))
+        local goal=Vector3.xAxis*120
+        for i=1,12 do
+            local result=R.step(m,10+i,Vector3.xAxis*i*10,Vector3.zAxis*30,goal)
+            assert(if i==12 then result=="capture" else result==nil)
+        end
+        assert(r:finish(m,22,a) and not r:finish(m,23,a))
+        assert(a.captures==1 and a.trophy.parts~=b.album.Inferno.parts and b.captures==0)
+        local codec=module(script.Parent,"ProfileCodec")
+        assert(codec.encode(a,1).trophy.form=="Inferno")
+        a.trophy.parts[1]=a.trophy.parts[2];assert(not codec.encode(a,1))
+        assert(codec.encode(b,2) and not r:open(2,b,81) and r:open(2,b,82))
+    end)
+    test("85 interruption, timeout, teleport and recovery",function()
+        local r,a,b,m=duel();local v=Vector3.zero;local far=Vector3.zAxis*120
+        assert(not R.step(m,11,v,v,far) and R.step(m,12,v,v,far)=="recover")
+        assert(R.step(m,13,nil,v,far)=="return" and R.step(m,13,v,nil,far)=="return")
+        assert(R.step(m,13,far,v,far)=="return" and R.step(m,60,v,v,far)=="return")
+        assert(r:finish(m,13,nil) and not r:finish(m,14,a) and not a.trophy and not b.trophy)
+    end)
+    test("86 trap cost cap and migration",function()
+        local p=veteran(1);local codec=module(script.Parent,"ProfileCodec")
+        p.captures=nil;p.defense=nil;p=assert(codec.encode(p,1))
+        assert(p.captures==0 and not R.upgrade(p));p.coins=4250
+        for i=1,3 do assert(R.upgrade(p) and p.defense==i) end
+        assert(not R.upgrade(p) and p.coins==0)
+        local r=R.new();r:open(1,p,0);r:open(2,veteran(2),0)
+        local m=r:start(2,1,10,Vector3.zero)
+        assert(m.slow==16 and m.radius==8)
+        p.defense=4;assert(not codec.encode(p,1))
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

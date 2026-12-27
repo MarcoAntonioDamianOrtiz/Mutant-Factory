@@ -165,6 +165,17 @@ function Codec.encode(p,uid)
             copy.archive[key]={form=v.form,level=v.level,parts=table.clone(v.parts)}
         end
     end
+    copy.defense=if p.defense==nil then 0 else p.defense
+    copy.captures=if p.captures==nil then 0 else p.captures
+    if not int(copy.defense,0,3) or not int(copy.captures,0,999999) then return nil end
+    if p.trophy~=nil then
+        local t=p.trophy
+        if type(t)~="table" or type(t.form)~="string" or not P.forms[t.form] or not int(t.level,1,3) or not array(t.parts,4,4) or copy.captures==0 then return nil end
+        for i,idx in t.parts do
+            if not int(idx,1,#C.parts) or C.parts[idx].slotIndex~=i then return nil end
+        end
+        copy.trophy={form=t.form,level=t.level,parts=table.clone(t.parts)}
+    end
     copy.genes={}
     if p.genes~=nil then
         if type(p.genes)~="table" then return nil end

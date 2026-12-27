@@ -89,7 +89,13 @@ Run.RenderStepped:Connect(function(dt)
         if obj.Name:match("^Berry%d$") then
             detail.Text=if left>0 then "Madurando" else "Venta automática al cosechar"
         end
-        action.Text=if left>0 then "Disponible en "..left.." s" else "["..key.."]  "..p.ActionText
+        local verb=p.ActionText
+        if obj.Name=="Raid" then
+            if obj.Parent:GetAttribute("OwnerUserId")==player.UserId then verb="Ver radar"
+            elseif player:GetAttribute("RaidRole")=="open" and detail.Text:find("En juego",1,true) then verb="Tomar réplica"
+            else verb="Consultar base" end
+        end
+        action.Text=if left>0 then "Disponible en "..left.." s" else "["..key.."]  "..verb
     end
     for _,v in hud:GetChildren() do
         if v:IsA("GuiObject") and v.Visible then
