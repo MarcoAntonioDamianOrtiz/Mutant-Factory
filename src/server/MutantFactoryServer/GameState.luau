@@ -10,7 +10,7 @@ local function addUnit(p,part,status)
     local u={id=tostring(p.userId)..":"..tostring(p.serial),part=part,status=status}; p.units[#p.units+1]=u; return u
 end
 function S.new(userId,now)
-    local p={schema=1,defense=0,captures=0,genes={},volcano=false,job=0,refreshAt={0,0,0},loft=false,archive={},tankOrder={1,2,3,4,5,6,7,8,9,10,11,12,13},quality=0,particles=true,taught=false,collected=false,bays={1,4,3,6},finishes={0,0,0},eventSlot=-1,eventScore=0,skins={false,false,false},skin=0,seeds={},gardenColor=1,missions={},album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={},sol={},luna={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1,sol=0,luna=0},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
+    local p={schema=1,defense=0,captures=0,genes={},volcano=false,job=0,refreshAt={0,0,0},loft=false,archive={},tankOrder={1,2,3,4,5,6,7,8,9,10,11,12,13},quality=0,particles=true,taught=false,collected=false,bays={1,4,3,6},finishes={0,0,0},exclusives={false,false,false},eventSlot=-1,eventScore=0,skins={false,false,false},skin=0,seeds={},gardenColor=1,missions={},album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={},sol={},luna={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1,sol=0,luna=0},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
     for i=1,4 do addUnit(p,i,"stored") end
     return p
 end
@@ -284,6 +284,10 @@ function S.eventAction(p,kind,wall)
     if prior<5 and p.eventScore>=5 then reward+=200 end
     if prior<12 and p.eventScore>=12 then reward+=400;p.skins[e.id]=true end
     if reward>0 then S.credit(p,reward) end
+    if prior<P.exclusiveAt and p.eventScore>=P.exclusiveAt and not p.exclusives[e.id] then
+        p.exclusives[e.id]=true
+        return reward,P.exclusives[e.id].name
+    end
     return reward
 end
 function S.equipSkin(p,index)

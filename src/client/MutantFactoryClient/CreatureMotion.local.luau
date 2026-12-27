@@ -92,13 +92,13 @@ game.ReplicatedStorage.MutantFactoryRemotes.Update.OnClientEvent:Connect(functio
     end
     if kind~="state" then return end
     local id=data.companion
-    local entry=id and (data.album[id] or data.genes[id])
+    local entry=id and (data.album[id] or data.genes[id] or require(game.ReplicatedStorage.MutantFactoryShared.Progression).exclusive(data.exclusives,id))
     local key=entry and id..":"..entry.level..":"..table.concat(entry.parts,",")
     if signature==key then return end
     signature=key
     if pet then pet:Destroy();pet=nil end
     if not entry then return end
-    pet=V.build(entry.parts,id,Vector3.zero,entry.level)
+    pet=if entry.base then V.exclusive(entry) else V.build(entry.parts,id,Vector3.zero,entry.level)
     pet:ScaleTo(.46);pet.Name="LabCompanion"
     for _,o in pet:GetDescendants() do
         if o:IsA("BasePart") then o.CanQuery=false;o.CastShadow=false end

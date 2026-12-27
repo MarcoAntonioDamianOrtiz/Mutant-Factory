@@ -547,51 +547,82 @@ local function countdown(n) return string.format("%02d:%02d",math.floor(n/60),n%
 local function drawEvent()
     local e=marketData and marketData.event
     if not e then return end
-    local spec=Progress.events[if e.live then e.id else e.nextId]
+    local id=if e.live then e.id else e.nextId
+    local spec=Progress.events[id]
     local timer=hud.EventTimer
     timer.Text=(if e.live then "● " else "")..spec.short.."  "..countdown(e.remaining)
     timer.BackgroundColor3=spec.color
-    if mode~="events" or not state then return end
-    body.Clock.Text=(if e.live then "EN CURSO  •  " else "SIGUIENTE  •  ")..spec.name.."   "..countdown(e.remaining)
+    if mode~="events" or not state or not body:FindFirstChild("Clock") then return end
+    body.Clock.Text=(if e.live then "EN CURSO" else "PRÓXIMO").."   /   "..spec.name.."   ·   "..countdown(e.remaining)
     body.Clock.TextColor3=spec.color
-    body.Rules.Text=string.format("Cosecha +%d   •   Acierto con alimento +%d   •   Completar receta +%d extra",spec.harvest,spec.hit,spec.recipe)
+    body.Rules.Text=string.format("Cosecha +%d    •    Acierto +%d    •    Receta +%d extra",spec.harvest,spec.hit,spec.recipe)
     local mine=0
     for _,r in e.rows do if r.uid==player.UserId then mine=r.score end end
-    body.Prize.Text="5 pts   +200 M     /     12 pts   +400 M y "..spec.skin
-    body.Board.Title.Text=(if e.live then "Servidor" else "Último evento").."   •   Tú: "..mine.." pts"
+    local score=if e.live then mine else 0
+    body.Bar.Fill.Size=UDim2.fromScale(math.min(score/Progress.exclusiveAt,1),1)
+    body.Bar.Fill.BackgroundColor3=spec.color
+    body.Bar.Fill.Visible=score>0
+    body.Prize.Text=(if e.live then score.." pts    /    " else "").."5 pts   +200 M      •      12 pts   +400 M y aspecto      •      20 pts   "..Progress.exclusives[id].name
+    body.Board.Title.Text=if e.live then "TU SERVIDOR" else "ÚLTIMA RONDA"
     for i=1,8 do
         local r=e.rows[i]
         local row=body.Board["Rank"..i]
-        row.Text=if r then i..".   "..r.name.."    ·    "..r.score.." pts" elseif i==1 then "Aún sin participantes" else ""
+        row.Text=if r then i..".  "..r.name.."  ·  "..r.score elseif i==1 then "Sin participantes" else ""
         row.TextColor3=if r and r.uid==player.UserId then colors.lime else colors.white
     end
     for i,v in Progress.events do
-        local b=body["Skin"..i]
+        local card=body["Specimen"..i]
+        card.UIStroke.Color=if i==id then v.color else colors.panel
+        card.UIStroke.Thickness=if i==id then 3 else 1
+        local b=card.Skin
         local owned=state.skins[i]
-        b.Text=v.skin..(if state.skin==i then "   •   Quitar" elseif owned then "   •   Equipar" else "   •   12 pts")
+        b.Text=v.skin..(if state.skin==i then " · Quitar" elseif owned then " · Usar" else " · 12 pts")
         b.Active=owned;b.AutoButtonColor=owned;b.BackgroundColor3=if owned then v.color else colors.muted
+        local pet=card.Pet
+        local unlocked=state.exclusives[i]
+        pet.Text=if not unlocked then "20 pts · Bloqueado" elseif state.companion==Progress.exclusives[i].name then "GUARDAR" else "ACOMPAÑAR"
+        pet.Active=unlocked;pet.AutoButtonColor=unlocked;pet.BackgroundColor3=if unlocked then colors.lime else colors.muted
     end
 end
 local function openEvents()
-    mode="events";reveal();title.Text="Eventos de fábrica";clear()
+    mode="events";reveal();title.Text="Eventos globales  /  Colección";clear()
     local pos=UDim2.fromScale
     local function line(parent,name,text,y,h,color)
         return centered(scaled(label(parent,name,text,pos(.015,y),pos(.97,h),16,color,true),7,16))
     end
-    line(body,"Clock","Sincronizando...",0,.115,colors.teal)
-    line(body,"Rules","",.115,.09,colors.white)
-    line(body,"Prize","",.21,.095,colors.lime)
-    local board=frame(body,"Board",pos(.01,.33),pos(.48,.66),colors.panel)
+    line(body,"Clock","Sincronizando...",0,.09,colors.teal)
+    line(body,"Rules","",.09,.073,colors.white)
+    line(body,"Prize","",.17,.078,colors.lime)
+    local bar=frame(body,"Bar",pos(.02,.26),pos(.96,.021),colors.panel)
+    frame(bar,"Fill",pos(0,0),pos(0,1),colors.teal)
+    local board=frame(body,"Board",pos(.758,.32),pos(.235,.665),colors.panel)
     line(board,"Title","Servidor",.01,.14,colors.teal)
     for i=1,8 do line(board,"Rank"..i,"",.15+(i-1)*.104,.102,colors.white) end
-    local locker=frame(body,"Locker",pos(.51,.33),pos(.48,.66),colors.panel)
-    line(locker,"Title","Mutaciones de evento",.005,.15,colors.orange)
     for i,spec in Progress.events do
-        scaled(button(body,"Skin"..i,spec.skin,pos(.53,.44+(i-1)*.145),pos(.44,.123),colors.muted,function()
+        local item=Progress.exclusives[i]
+        local card=frame(body,"Specimen"..i,pos(.009+.25*(i-1),.32),pos(.232,.665),colors.bg)
+        stroke(card,spec.color,2)
+        line(card,"Name",item.name,.02,.10,spec.color)
+        line(card,"Event",spec.short,.12,.075,colors.muted)
+        local view=Instance.new("ViewportFrame")
+        view.Name="Preview";view.Position=pos(.025,.20);view.Size=pos(.95,.45)
+        view.BackgroundTransparency=1;view.Ambient=Color3.fromRGB(188,195,215);view.LightDirection=Vector3.new(-1,-1,-1);view.Parent=card
+        local model=Visual.exclusive(item);model.Parent=view
+        local cf,size=model:GetBoundingBox()
+        local camera=Instance.new("Camera");camera.FieldOfView=37;camera.Parent=view;view.CurrentCamera=camera
+        local function fit()
+            local aspect=view.AbsoluteSize.X/math.max(1,view.AbsoluteSize.Y)
+            local dist=math.max(size.Y,size.X/math.max(.25,aspect))*1.6+size.Z*.32
+            camera.CFrame=CFrame.lookAt(cf.Position+Vector3.new(.44,.23,-1).Unit*dist,cf.Position)
+        end
+        view:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit);fit()
+        scaled(button(card,"Skin",spec.skin,pos(.05,.66),pos(.90,.13),colors.muted,function()
             if state and state.skins[i] then action:FireServer("eventSkin",if state.skin==i then 0 else i) end
-        end),8,15)
+        end),7,14)
+        scaled(button(card,"Pet","20 pts",pos(.05,.82),pos(.90,.15),colors.muted,function()
+            if state and state.exclusives[i] then action:FireServer("companion",item.name) end
+        end),7,14)
     end
-    line(locker,"Tip","Solo visuales · Premios automáticos",.84,.14,colors.muted)
     drawEvent()
 end
 coins.Size=UDim2.new(.46,-12,0,34);scaled(coins,9,26)

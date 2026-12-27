@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.27.0
+
+- Tormenta eléctrica en el turno de Sobrecarga. Se mantienen el calendario, los aspectos y las recompensas de 5 y 12 puntos.
+- Brasa, Órbita y Fulminante a los 20 puntos. Guardado compatible con perfiles anteriores y controles de propiedad en el servidor.
+- Colección 3D, progreso de ronda y efectos locales según la calidad. Los efectos se pueden desactivar.
+- 90 de 90 pruebas en Studio. Se verificaron los tres turnos con reloj simulado y la entrega de Brasa. Quedan por revisar el renderizado en ventana activa y la simultaneidad en dos servidores.
+
 ## 0.26.0
 
 - Incursiones voluntarias con ocho pedestales, radar, alarma y transporte físico de una réplica de exhibición.

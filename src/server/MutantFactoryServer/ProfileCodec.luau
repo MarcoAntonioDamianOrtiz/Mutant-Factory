@@ -130,6 +130,14 @@ function Codec.encode(p,uid)
     end
     for _,v in finishes do if not int(v,0,3) then return nil end end
     copy.bays=table.clone(bays);copy.finishes=table.clone(finishes)
+    copy.exclusives={false,false,false}
+    if p.exclusives~=nil then
+        if not array(p.exclusives,3,3) then return nil end
+        for i,v in p.exclusives do
+            if type(v)~="boolean" or (v and (type(p.skins)~="table" or p.skins[i]~=true)) then return nil end
+            copy.exclusives[i]=v
+        end
+    end
     copy.skins={false,false,false}
     if p.skins~=nil then
         if not array(p.skins,3,3) then return nil end
@@ -190,7 +198,7 @@ function Codec.encode(p,uid)
             copy.genes[name]={level=1,parts=parts,gene=g.gene}
         end
     end
-    if p.companion~=nil and (type(p.companion)~="string" or not (copy.album[p.companion] or copy.genes[p.companion])) then return nil end
+    if p.companion~=nil and (type(p.companion)~="string" or not (copy.album[p.companion] or copy.genes[p.companion] or P.exclusive(copy.exclusives,p.companion))) then return nil end
     copy.companion=p.companion
     copy.quality=if p.quality==nil then 0 else p.quality
     if not int(copy.quality,0,3) then return nil end

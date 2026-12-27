@@ -887,6 +887,51 @@ return function()
         assert(m.slow==16 and m.radius==8)
         p.defense=4;assert(not codec.encode(p,1))
     end)
+    test("87 global event boundaries and stable rotation",function()
+        local P=module(shared,"Progression")
+        for i=0,8 do
+            local t=1800000000+i*600
+            local e=P.eventAt(t)
+            assert(e.live and e.remaining==180 and e.id==i%3+1)
+            assert(P.eventAt(t+179).live and not P.eventAt(t+180).live)
+            assert(P.eventAt(t+599).remaining==1 and P.eventAt(t+600).id==e.nextId)
+        end
+    end)
+    test("88 permanent event companions, no repeat grants on rejoin",function()
+        local S=state();local P=module(shared,"Progression");local codec=module(script.Parent,"ProfileCodec")
+        local p=S.new(207,0)
+        for i,item in P.exclusives do
+            local t=(i-1)*600
+            local grants=0
+            for j=1,25 do
+                local _,name=S.eventAction(p,"harvest",t+j)
+                if name then assert(name==item.name);grants+=1 end
+            end
+            assert(grants==1 and p.coins==100+600*i and P.exclusive(p.exclusives,item.name)==item)
+            p.companion=item.name
+            p=assert(codec.decode(p,207,0))
+            assert(p.companion==item.name and select(2,S.eventAction(p,"finish",t+27))==nil)
+        end
+        for j=1,20 do assert(select(2,S.eventAction(p,"harvest",1800+j))==nil) end
+    end)
+    test("89 legacy profiles and invalid exclusive claims",function()
+        local codec=module(script.Parent,"ProfileCodec")
+        local p=state().new(208,0);p.exclusives=nil
+        p=assert(codec.decode(p,208,0));assert(not p.exclusives[1])
+        p.companion="Brasa";assert(not codec.encode(p,208))
+        p.exclusives[1]=true;assert(not codec.encode(p,208))
+        p.skins[1]=true;assert(codec.encode(p,208))
+        p.exclusives[2]=1;assert(not codec.encode(p,208))
+    end)
+    test("90 exclusive models include valid parts and effects",function()
+        local V=module(shared,"CreatureVisual");local P=module(shared,"Progression")
+        for i,item in P.exclusives do
+            for slot,index in item.parts do assert(catalog().parts[index].slotIndex==slot) end
+            local m=V.exclusive(item)
+            assert(m:GetAttribute("Exclusive")==item.name and m:GetAttribute("EventSkin")==P.events[i].skin)
+            m:Destroy()
+        end
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

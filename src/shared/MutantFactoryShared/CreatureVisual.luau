@@ -118,6 +118,31 @@ function V.build(indices,mutation,origin,level)
     return model
 end
 
+function V.exclusive(item)
+    local progress=require(script.Parent.Progression)
+    local index=assert(table.find(progress.exclusives,item))
+    local model=V.build(item.parts,item.base,Vector3.zero,item.level)
+    V.eventSkin(model,Vector3.zero,index)
+    model:SetAttribute("Exclusive",item.name)
+    local tint=progress.events[index].color
+    for _,o in model:GetDescendants() do
+        if o:IsA("BasePart") and o.Transparency<1 and o.Material~=Enum.Material.Neon then
+            o.Color=o.Color:Lerp(tint,.34)
+        end
+    end
+    for j=1,8 do
+        local angle=j*math.pi/4
+        local cf=CFrame.new(0,3,.92)*CFrame.Angles(0,0,angle)
+        if index==1 then
+            part(model.Slot2,"Cinder",cf*CFrame.new(0,2.52,0),Vector3.new(.32,.72,.36),tint,Enum.PartType.Ball,true)
+        elseif index==2 then
+            part(model.Slot1,"Orbit",CFrame.new(0,5.55,0)*CFrame.Angles(0,angle,0)*CFrame.new(0,0,1.14),Vector3.new(.88,.13,.16),tint,Enum.PartType.Block,true)
+        else
+            part(model.Slot2,"Arc",cf*CFrame.new(0,2.65,0)*CFrame.Angles(0,0,.6),Vector3.new(.18,1,.23),tint,Enum.PartType.Block,true)
+        end
+    end
+    return model
+end
 function V.eventSkin(model,origin,index)
     local spec=require(script.Parent.Progression).events[index]
     model:SetAttribute("EventSkin",spec.skin)

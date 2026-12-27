@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.26.0)
+## Prueba rápida: prototipo (base de versionado 0.27.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -227,6 +227,18 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 ```
 
 La fuente editable está en `assets/source/world/industrial/Industrial.blend`. Los IDs y las medidas de referencia se registran en `assets/roblox-assets.json` y `tools/normalize_blender_templates.luau`. El lugar privado se guardó en la versión 26. Se probaron 77 casos y una partida individual. Falta una sesión con propietario y visitante simultáneos.
+
+## Eventos globales v0.27.0
+
+Abre el reloj en el panel de saldo. Cada diez minutos comienza una ronda de tres minutos. Los servidores calculan la misma rotación a partir de la hora UTC. La tabla de puntos muestra únicamente a los jugadores de tu servidor.
+
+| Evento | Cosecha | Acierto | Extra por receta | Aspecto | Acompañante |
+| --- | --- | --- | --- | --- | --- |
+| Erupción volcánica | 2 | 1 | 2 | Magma | Brasa |
+| Lluvia de meteoritos | 1 | 2 | 2 | Estelar | Órbita |
+| Tormenta eléctrica | 1 | 1 | 5 | Plasma | Fulminante |
+
+En una ronda obtienes 200 M a los 5 puntos, otros 400 M y el aspecto a los 12, y el acompañante permanente a los 20. Los premios son automáticos. Puedes equipar el aspecto y el acompañante por separado. Los efectos ambientales se desactivan en Ajustes > Partículas.
 
 ## Incursiones v0.26.0
 

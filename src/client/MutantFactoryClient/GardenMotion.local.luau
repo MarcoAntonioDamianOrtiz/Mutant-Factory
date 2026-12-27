@@ -131,39 +131,56 @@ local function nearestStation()
 end
 -- Local pool, no replicated physics or interaction targets.
 local effects={}
-local current=0
+local current,count=0,0
+local grade=Instance.new("ColorCorrectionEffect")
+grade.Name="EventSky";grade.Parent=light
 local function animateEvent(now,cam)
     local id=if player:GetAttribute("MFParticles")==false then 0 else map:GetAttribute("Event") or 0
-    if id~=current then
+    local tier=player:GetAttribute("MFQuality") or 2
+    local budgetSize=if tier==1 then 8 elseif tier==2 then 16 else 24
+    if id~=current or count~=budgetSize then
         for _,obj in effects do obj:Destroy() end
         table.clear(effects)
-        current=id
-        if P.events[id] then
-            for i=1,18 do
+        current=id;count=budgetSize
+        local spec=P.events[id]
+        tween:Create(grade,TweenInfo.new(1.5),{
+            TintColor=if spec then Color3.new(1,1,1):Lerp(spec.color,.19) else Color3.new(1,1,1),
+            Brightness=if id==3 then -.065 elseif id==2 then -.038 else 0,
+            Contrast=if spec then .055 else 0,
+        }):Play()
+        if spec then
+            for i=1,count do
                 local obj=cloud:Clone()
-                obj:ClearAllChildren()
-                obj.Name="FactoryEffect"
-                obj.Material=Enum.Material.Neon
-                obj.Color=P.events[id].color
-                obj.Size=if id==1 then Vector3.one*.43 elseif id==2 then Vector3.new(.17,.17,5) else Vector3.new(.2,.2,3)
+                obj:ClearAllChildren();obj.CastShadow=false
+                obj.Name="FactoryEffect";obj.Material=Enum.Material.Neon
+                obj.Color=if i%3==0 then spec.color:Lerp(Color3.new(1,1,1),.65) else spec.color
+                obj.Size=if id==1 then Vector3.one*(.3+i%4*.2) elseif id==2 then Vector3.new(.27,.27,8) else Vector3.one
                 obj.Parent=workspace
                 effects[i]=obj
             end
         end
     end
+    local focus=cam.Focus.Position
+    local center=Vector3.new(math.round(focus.X/60)*60,0,math.round(focus.Z/60)*60)
     for i,obj in effects do
         local t=(now*.45+i*.618)%1
-        local x=math.floor(cam.Focus.X/100+.5)*100+(i*37%100)-50
-        local z=if i%2==0 then 18 else -18
+        local x,z=i*37%120-60,i*71%120-60
         if id==1 then
-            obj.CFrame=CFrame.new(x,1+52*t*(1-t),z*(1+t*.35))*CFrame.Angles(t*7,i,t*5)
+            obj.CFrame=CFrame.new(center+Vector3.new(38*math.sign(x)+t*x*.46,3+140*t*(1-t),z))*CFrame.Angles(t*7,i,t*5)
         elseif id==2 then
-            obj.CFrame=CFrame.new(x+20*t,60-52*t,z*1.6)*CFrame.Angles(1.2,1.57,0)
+            local at=center+Vector3.new(x+32*t,76-65*t,z)
+            obj.CFrame=CFrame.lookAt(at,at+Vector3.new(32,-65,0))
         else
-            local phase=(now*.5)%1
-            local angle=math.pi*i/9
-            obj.CFrame=CFrame.new(45,4+phase*4,0)*CFrame.Angles(0,angle,0)*CFrame.new(6+phase*22,0,0)
-            t=phase
+            local cycle=math.floor(now/4)
+            local branch=math.floor((i-1)/8)
+            local step=(i-1)%8
+            local function point(n)
+                return center+Vector3.new((cycle*31+branch*43)%90-45+math.sin(n*4+cycle)*4,68-7*n,(cycle*23+branch*61)%104-52+math.cos(n*2)*3)
+            end
+            local a,b=point(step),point(step+1)
+            obj.Size=Vector3.new(.31,.31,(a-b).Magnitude+.15)
+            obj.CFrame=CFrame.lookAt((a+b)*.5,b)
+            t=math.clamp((now%4-branch*.85)/.77,0,1)
         end
         obj.Transparency=1-.85*math.sin(t*math.pi)
     end

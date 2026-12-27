@@ -10,8 +10,8 @@ La versión estable se identifica en GitHub Releases. El número de guardado de 
 | 0.24.0 | Expansión industrial, almacén y seguridad | Entregada |
 | 0.25.0 | Evolución genética, fusiones y familia Quetzal | Entregada |
 | 0.26.0 | Incursiones, defensa y captura de réplicas | Entregada |
-| 0.27.0 | Eventos globales y mutaciones exclusivas | Siguiente |
-| 0.28.0 | Intercambio entre jugadores | Pendiente |
+| 0.27.0 | Eventos globales y mutaciones exclusivas | Entregada |
+| 0.28.0 | Intercambio entre jugadores | Siguiente |
 | 0.29.0 | Renacimiento y expansión del mapa | Pendiente |
 | 0.30.0 | Tienda definitiva y monetización | Pendiente |
 | 0.31.0 | Música original, sonidos y efectos | Pendiente |
@@ -27,7 +27,7 @@ La v0.26.0 usa réplicas de exhibición para proteger los originales. Antes de l
 
 ## Alcance de la próxima entrega
 
-Eventos globales y mutaciones exclusivas. Revisar la sincronización entre servidores y evitar recompensas duplicadas.
+Intercambio entre jugadores. Definir objetos transferibles, confirmación de ambas partes y recuperación segura ante desconexiones. Antes de la beta, verificar también la rotación de eventos en dos servidores independientes.
 
 ## Control de entregas
 
