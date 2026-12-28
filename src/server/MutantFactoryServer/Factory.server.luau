@@ -88,7 +88,7 @@ local function state(player)
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
     for id in Progress.missions do S.mission(p,id,os.time(),false) end
-    return {fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),volcano=p.volcano,kits=p.kits,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,exclusives=p.exclusives,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,genes=p.genes,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,surveys=p.surveys,trail=p.trail,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),music=p.music,effects=p.effects,volcano=p.volcano,kits=p.kits,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,exclusives=p.exclusives,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,genes=p.genes,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,surveys=p.surveys,trail=p.trail,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function stockRack(lab,units)
     local bins={}
@@ -534,11 +534,18 @@ local function spawnOffer(offer)
     prompt.Triggered:Connect(function(player)
         local p=active[player];if not p or not plots:get(player.UserId) or not offerParts[offer.id] or not near(player,part,11) or not allow(player,"buy",.35) then return end
         if player:GetAttribute("MFHauling") then return end
-        local ok,message=S.buy(p,offer,time());if ok then remove() end;notify(player,message);publish(player)
+        local ok,message=S.buy(p,offer,time());if ok then remove();update:FireClient(player,"purchase") end;notify(player,message);publish(player)
     end)
     task.delay(Catalog.config.exposure,remove)
 end
 action.OnServerEvent:Connect(function(player,kind,a,b)
+    if kind=="mix" then
+        local profile=active[player]
+        if profile and allow(player,"mix",.15) and store:valid(player.UserId) then
+            S.setMix(profile,a,b)
+        end
+        return
+    end
     if kind=="trade" or kind=="raid" or player:GetAttribute("MFHauling") then return end
     local p=active[player];if not p or type(kind)~="string" or #kind>24 or not allow(player,"remote",.15) then return end
     local index=plots:get(player.UserId)
@@ -652,7 +659,7 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
             publish(player);return
         end
         local fn=if a=="seeds" then S.buySeeds else S.buyTool
-        local _,msg=fn(p,a);notify(player,msg);publish(player)
+        local ok,msg=fn(p,a);if ok then update:FireClient(player,"purchase") end;notify(player,msg);publish(player)
     elseif kind=="trail" then
         if S.trail(p,a) then publish(player) end
     elseif kind=="evolve" then
@@ -667,10 +674,10 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         local _,message=reactor:vote(player.UserId,a,eligible(),time());notify(player,message);return
     elseif kind=="buyUpgrade" then
         if not allow(player,"buyUpgrade",.5) then return end
-        local _,msg=S.buyUpgrade(p,a,time());notify(player,msg);publish(player)
+        local ok,msg=S.buyUpgrade(p,a,time());if ok then update:FireClient(player,"purchase") end;notify(player,msg);publish(player)
     elseif kind=="claimDaily" then
         if not allow(player,"daily",1) then return end
-        local _,msg=S.claimDaily(p,os.time());notify(player,msg);publish(player)
+        local ok,msg=S.claimDaily(p,os.time());if ok then update:FireClient(player,"purchase") end;notify(player,msg);publish(player)
     elseif kind=="claimCommunity" then
         if not allow(player,"community",5) then return end
         if Progress.groupId<=0 then notify(player,"Comunidad aun no configurada");return end
@@ -678,7 +685,7 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         local ok,member=pcall(function() return player:IsInGroupAsync(Progress.groupId) end)
         if active[player]~=p or not store:valid(player.UserId) then return end
         if not ok then notify(player,"No pudimos verificar tu membresia");return end
-        local _,msg=S.claimCommunity(p,member);notify(player,if member then msg else "Unete y vuelve a entrar al juego para verificar tu membresia");publish(player)
+        local ok,msg=S.claimCommunity(p,member);if ok then update:FireClient(player,"purchase") end;notify(player,if member then msg else "Unete y vuelve a entrar al juego para verificar tu membresia");publish(player)
     elseif kind=="portal" then
         if not allow(player,"portal",3) then return end
         if not rootOf(player) then return end
@@ -720,10 +727,11 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         publish(player)
     elseif kind=="kit" then
         if not allow(player,"kit",.55) then return end
-        local _,msg=S.claimKit(p,a)
+        local ok,msg=S.claimKit(p,a);if ok then update:FireClient(player,"purchase") end
         notify(player,msg);publish(player)
     elseif kind=="buyVolcano" then
         if not S.buyVolcano(p) then notify(player,"Ya lo tienes o faltan Mutacoins");return end
+        update:FireClient(player,"purchase")
         S.equipTheme(p,"volcanico",false,time())
         p.finishes={0,0,0};W.applyTheme(lab,p.theme)
         notify(player,"Laboratorio volcánico equipado");publish(player)
@@ -756,6 +764,7 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         local ok,message,completedRecipe=S.hit(p,a,a=="practice",time())
         if ok then
             if completedRecipe then
+                update:FireClient(player,"mutation")
                 local prize=S.mission(p,"weekly",os.time(),true)
                 if prize>0 then message=message.."  |  Semanal +"..prize.." M" end
             end

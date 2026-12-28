@@ -1070,6 +1070,22 @@ return function()
         assert(module(shared,"Progression").goldSalesEnabled==false)
         assert(T.bonus({theme="dorada",goldOwned=true})==T.bonus({theme="aurora",contractsDone=15}))
     end)
+    test("104 mix validates both channels together",function()
+        local S=state();local p=S.new(601,0)
+        for _,bad in {-10,110,33,.1,0/0,math.huge,false,"10"} do
+            assert(not S.setMix(p,bad,10) and not S.setMix(p,20,bad))
+        end
+        assert(p.music==40 and p.effects==80)
+        assert(S.setMix(p,0,100) and p.music==0 and p.effects==100)
+    end)
+    test("105 legacy profiles and saved mute",function()
+        local codec=module(script.Parent,"ProfileCodec")
+        local p=state().new(602,0);p.music=nil;p.effects=nil
+        p=assert(codec.decode(p,602,1));assert(p.music==40 and p.effects==80)
+        p.effects=0;p.music=70
+        p=assert(codec.decode(codec.encode(p,602),602,2));assert(p.effects==0 and p.music==70)
+        p.effects=110;assert(not codec.encode(p,602))
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

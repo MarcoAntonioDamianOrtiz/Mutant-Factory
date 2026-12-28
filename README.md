@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.30.0)
+## Prueba rápida: prototipo (base de versionado 0.31.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -227,6 +227,12 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 ```
 
 La fuente editable está en `assets/source/world/industrial/Industrial.blend`. Los IDs y las medidas de referencia se registran en `assets/roblox-assets.json` y `tools/normalize_blender_templates.luau`. El lugar privado se guardó en la versión 26. Se probaron 77 casos y una partida individual. Falta una sesión con propietario y visitante simultáneos.
+
+## Audio de la fábrica v0.31.0
+
+En Ajustes, pulsa un segmento o usa los botones de cada canal para ajustar el volumen de 0 a 100 %. El botón 0 % silencia solo ese canal. Los valores iniciales son 40 % para música y 80 % para efectos. Se guardan por perfil.
+
+Invernadero (106120450563255) es una composición instrumental de 40 segundos. Rodillos (75009428762679) es un bucle de 8 segundos que se atenúa al alejarse de la banda. Ambos se generaron con Sound para este proyecto. Los efectos cortos usan sonidos integrados de Roblox. Antes de la beta, confirmar la aprobación de los dos audios y reproducirlos con una cuenta de prueba en la experiencia privada.
 
 ## Tienda y drones v0.30.0
 

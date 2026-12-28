@@ -225,6 +225,11 @@ function Codec.encode(p,uid)
     end
     if p.companion~=nil and (type(p.companion)~="string" or not (copy.album[p.companion] or copy.genes[p.companion] or P.exclusive(copy.exclusives,p.companion) or P.drone(copy.kits,p.companion))) then return nil end
     copy.companion=p.companion
+    for key,default in {music=40,effects=80} do
+        local value=if p[key]==nil then default else p[key]
+        if not int(value,0,100) or value%10~=0 then return nil end
+        copy[key]=value
+    end
     copy.quality=if p.quality==nil then 0 else p.quality
     if not int(copy.quality,0,3) then return nil end
     for key,default in {particles=true,taught=p.discovered,collected=false} do

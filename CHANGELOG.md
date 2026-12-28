@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.31.0
+
+- Música original Invernadero y sonido de proximidad Rodillos.
+- Efectos de interfaz, cosecha, lanzamiento, mutación, fusión, cobro, compras y premios.
+- Controles independientes de música y efectos con guardado por perfil y validación en servidor.
+- Pruebas de migración de preferencias, silencio y límites de volumen.
+
 ## 0.30.0
 
 - Tienda con fachadas 3D giratorias, paquetes y una sección del pase dorado con ventas desactivadas.

@@ -14,8 +14,8 @@ La versión estable se identifica en GitHub Releases. El número de guardado de 
 | 0.28.0 | Intercambio entre jugadores | Entregada |
 | 0.29.0 | Renacimiento y expansión del mapa | Entregada |
 | 0.30.0 | Tienda definitiva y monetización | Entregada (ventas desactivadas) |
-| 0.31.0 | Música original, sonidos y efectos | Siguiente |
-| 0.32.0 | Clasificaciones, logros y recompensas | Pendiente |
+| 0.31.0 | Música original, sonidos y efectos | Entregada en Studio |
+| 0.32.0 | Clasificaciones, logros y recompensas | Siguiente |
 | 0.33.0 | Pulido visual y optimización | Pendiente |
 | 0.34.0 | Seguridad, antitrampas y pruebas multijugador | Pendiente |
 | 0.35.0 | Beta privada y equilibrado | Pendiente |
@@ -27,7 +27,7 @@ La v0.26.0 usa réplicas de exhibición para proteger los originales. Antes de l
 
 ## Alcance de la próxima entrega
 
-Música original, sonidos y efectos para las acciones de la fábrica. Mantener desactivadas las ventas hasta recibir autorización. Antes de la beta, verificar el intercambio entre dos clientes independientes con guardado persistente y la rotación de eventos en dos servidores.
+Clasificaciones, logros y recompensas. Comprobar la reproducción de los audios en una segunda cuenta antes de la beta. Mantener desactivadas las ventas hasta recibir autorización. Antes de la beta, verificar el intercambio entre dos clientes independientes con guardado persistente y la rotación de eventos en dos servidores.
 
 ## Control de entregas
 

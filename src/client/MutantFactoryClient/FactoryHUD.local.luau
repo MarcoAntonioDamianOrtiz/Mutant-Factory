@@ -39,6 +39,10 @@ local function button(parent,name,text,pos,size,color,fn)
             game:GetService("TweenService"):Create(b,TweenInfo.new(.22),{BackgroundTransparency=base}):Play()
         end
     end)
+    b.Activated:Connect(function()
+        local tap=game.SoundService:FindFirstChild("MFTap")
+        if b.Active and tap then tap:Play() end
+    end)
     b.Activated:Connect(fn);return b
 end
 local function cap(f,maxX,maxY) local s=Instance.new("UISizeConstraint");s.MaxSize=Vector2.new(maxX,maxY);s.Parent=f end
@@ -1782,31 +1786,56 @@ local function setupAssistance()
         body.Particles.Text=if state.particles then "Partículas activadas" else "Partículas desactivadas"
         body.Particles.BackgroundColor3=if state.particles then colors.teal else colors.muted
     end
-    local function refreshAudio()
-        local enabled=player:GetAttribute("MFLabAudio")~=false
-        body.LabAudio.Text=if enabled then "Sonido del laboratorio" else "Laboratorio en silencio"
-        body.LabAudio.BackgroundColor3=if enabled then colors.teal else colors.muted
-    end
+    local mixRevision=0
     local function settings()
         if not state then return end
         openPanel("settings","Ajustes de imagen y sonido")
-        centered(scaled(label(body,"Performance","",pos(.02,.015),pos(.96,.12),18,colors.lime,true),9,18))
+        centered(scaled(label(body,"Performance","",pos(.02,0),pos(.96,.09),18,colors.lime,true),9,18))
         for i,name in modes do
-            scaled(button(body,"Mode"..i,name,pos(.015+(i-1)*.247,.17),pos(.23,.17),colors.muted,function()
+            scaled(button(body,"Mode"..i,name,pos(.015+(i-1)*.247,.108),pos(.23,.128),colors.muted,function()
                 action:FireServer("preferences",i-1,state.particles)
             end),9,18)
         end
-        centered(scaled(label(body,"Hint","Auto adapta sombras, nubes, animación y distancia de detalle según los FPS. Las partículas no cambian los premios.",pos(.05,.38),pos(.9,.19),16,colors.white,true),8,16))
-        scaled(button(body,"Particles","",pos(.02,.605),pos(.47,.16),colors.teal,function()
+        centered(scaled(label(body,"Hint","Auto ajusta los detalles según los FPS.",pos(.02,.26),pos(.46,.114),15,colors.white,true),8,15))
+        scaled(button(body,"Particles","",pos(.51,.26),pos(.47,.114),colors.teal,function()
             action:FireServer("preferences",state.quality,not state.particles)
         end),9,17)
-        scaled(button(body,"LabAudio","",pos(.51,.605),pos(.47,.16),colors.teal,function()
-            player:SetAttribute("MFLabAudio",player:GetAttribute("MFLabAudio")==false)
-            refreshAudio()
-        end),9,17)
-        refreshAudio()
-        scaled(button(body,"Replay","Ver tutorial",pos(.02,.81),pos(.46,.16),colors.orange,tutorial),9,16)
-        scaled(button(body,"End",if guiding then "Terminar guía" else "Volver",pos(.52,.81),pos(.46,.16),colors.muted,function()
+        for i,key in {"Music","Effects"} do
+            local tint=if i==1 then colors.teal else colors.orange
+            local row=frame(body,key,pos(.02,.407+(i-1)*.207),pos(.96,.178),colors.panel)
+            local attr="MF"..key
+            local name=if i==1 then "Música" else "Efectos"
+            local level=centered(scaled(label(row,"Level","",pos(0,.08),pos(.242,.84),17,tint,true),8,17))
+            local bars={}
+            local function paint(n)
+                level.Text=name.."  "..n.."%"
+                for j,bar in bars do bar.BackgroundColor3=if j*10<=n then tint else colors.bg end
+            end
+            local function change(n)
+                n=math.clamp(n,0,100)
+                player:SetAttribute(attr,n);paint(n)
+                mixRevision+=1
+                local rev=mixRevision
+                task.delay(.28,function()
+                    if rev==mixRevision then action:FireServer("mix",player:GetAttribute("MFMusic"),player:GetAttribute("MFEffects")) end
+                end)
+            end
+            for j=1,10 do
+                local bar=Instance.new("TextButton")
+                bar.Name="Step"..j;bar.Text="";bar.BorderSizePixel=0
+                bar.Size=pos(.037,.56);bar.Position=pos(.332+.042*(j-1),.22);bar.Parent=row;rounded(bar,5)
+                bar.Activated:Connect(function() change(j*10) end);bars[j]=bar
+            end
+            for j,delta in {-10,10} do
+                scaled(button(row,if j==1 then "Less" else "More",if j==1 then "−" else "+",pos(if j==1 then .245 else .76,.12),pos(.073,.76),tint,function()
+                    change(player:GetAttribute(attr)+delta)
+                end),9,22)
+            end
+            scaled(button(row,"Mute","0 %",pos(.85,.12),pos(.133,.76),colors.muted,function() change(0) end),8,16)
+            paint(player:GetAttribute(attr))
+        end
+        scaled(button(body,"Replay","Ver tutorial",pos(.02,.835),pos(.46,.145),colors.orange,tutorial),9,16)
+        scaled(button(body,"End",if guiding then "Terminar guía" else "Volver",pos(.52,.835),pos(.46,.145),colors.muted,function()
             if guiding then finish() else close() end
         end),9,16)
         refreshSettings()
@@ -1970,6 +1999,9 @@ local function refresh(s)
         local short=Progress.loftPrice-s.coins
         enabled(body.Confirm,short<=0)
         body.Confirm.Text=if short>0 then "Faltan "..formatNumber(short).." M" else "COMPRAR · "..formatNumber(Progress.loftPrice).." M"
+    end
+    if player:GetAttribute("MFMusic")==nil then
+        player:SetAttribute("MFMusic",s.music);player:SetAttribute("MFEffects",s.effects)
     end
     state=s;drawJobs();hud.Brand.Text=if Themes.bonus(s)>0 then "MUTANT FACTORY   +"..Themes.bonus(s).."%" else "MUTANT FACTORY";coins.Text=formatNumber(s.coins).." M";income.Text=s.rate.." M/s  |  "..formatNumber(s.bank).." M acumulados";inventory.Text="LAB "..s.plot.."  |  Piezas "..#s.units.."/"..s.capacity.."  |  Carga "..s.pending
     if s.moving then goal.Text="Trasladando del tanque "..s.moving.." · Elige otro tanque o vuelve para cancelar." elseif s.pending>0 then goal.Text="Lleva tu carga al ALMACÉN de tu laboratorio." elseif not s.hasCreature then goal.Text="Ve a ENSAMBLAJE en tu laboratorio. El primer mutante es gratis." elseif not s.discovered then goal.Text="Pulsa LANZAR con Chile, Chile y Baya. Cosecha en el huerto." elseif s.contract>0 then goal.Text=Progress.jobs[s.job].task.."  ·  "..(s.contract-1).."/"..Progress.jobs[s.job].count elseif s.contractsDone==0 then goal.Text="Inferno descubierta. Acepta el CONTRATO de tu laboratorio." elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end

@@ -111,11 +111,15 @@ end)
 local Debris=game:GetService("Debris")
 local audio=Instance.new("SoundGroup")
 audio.Name="MFWorkshop";audio.Parent=game:GetService("SoundService")
+local service=game:GetService("SoundService")
+local music=Instance.new("SoundGroup")
+music.Name="MFMusic";music.Parent=service
 local function mix()
-    audio.Volume=if player:GetAttribute("MFLabAudio")==false then 0 else 1
+    audio.Volume=(player:GetAttribute("MFEffects") or 0)/100
+    music.Volume=(player:GetAttribute("MFMusic") or 0)/100
 end
 mix()
-player:GetAttributeChangedSignal("MFLabAudio"):Connect(mix)
+for _,attr in {"MFMusic","MFEffects"} do player:GetAttributeChangedSignal(attr):Connect(mix) end
 local function sound(parent,file,speed,volume,looped)
     local s=Instance.new("Sound")
     s.Name="MF_"..file;s.SoundId="rbxasset://sounds/"..file;s.SoundGroup=audio
@@ -124,7 +128,50 @@ local function sound(parent,file,speed,volume,looped)
     if not looped then Debris:AddItem(s,4);s:Play() end
     return s
 end
+local function loop(name,id,group,level)
+    local s=Instance.new("Sound")
+    s.Name=name;s.SoundId="rbxassetid://"..id;s.Looped=true
+    s.SoundGroup=group;s.Volume=level;s.Parent=service
+    return s
+end
+local track=loop("Invernadero",106120450563255,music,.32)
+local rollers=loop("Rodillos",75009428762679,audio,0)
+if track then
+    local function playback()
+        if music.Volume>0 then track:Resume();if not track.IsPlaying then track:Play() end
+        else track:Pause() end
+    end
+    playback();music:GetPropertyChangedSignal("Volume"):Connect(playback)
+end
+local tap=Instance.new("Sound")
+tap.Name="MFTap";tap.SoundId="rbxasset://sounds/volume_slider.ogg"
+tap.PlaybackSpeed=1.84;tap.Volume=.09;tap.SoundGroup=audio;tap.Parent=service
+local function bell(speed,gain)
+    sound(service,"volume_slider.ogg",speed,gain)
+end
+game.ReplicatedStorage.MutantFactoryRemotes.Update.OnClientEvent:Connect(function(kind,data)
+    if audio.Volume==0 then return end
+    if kind=="throwFX" and data.player==player then
+        local whoosh=sound(service,"action_falling.ogg",2,.13)
+        game:GetService("TweenService"):Create(whoosh,TweenInfo.new(.42),{Volume=0,PlaybackSpeed=1.1}):Play()
+        Debris:AddItem(whoosh,.48)
+    elseif kind=="harvestFX" then
+        sound(service,"impact_water.mp3",1.85,.17);task.delay(.09,bell,1.65,.13)
+    elseif kind=="purchase" or kind=="coins" then
+        bell(1.18,.15);task.delay(.1,bell,1.7,.16)
+    elseif kind=="evolved" or kind=="mutation" or kind=="fused" then
+        sound(service,"impact_water.mp3",.92,.13)
+        for j,rate in {.88,1.11,1.32,1.76} do task.delay(.1*j,bell,rate,.18) end
+    elseif kind=="accepted" then bell(1.32,.15) end
+end)
 local air=sound(audio,"action_falling.ogg",.46,0,true)
+local function beltMix(at,dt)
+    local outside=Vector3.new(math.max(0,math.abs(at.X)-17.5),at.Y-1.1,math.max(0,math.abs(at.Z)-220))
+    local target=if audio.Volume>0 then .28*math.clamp(1-outside.Magnitude/32,0,1) else 0
+    rollers.Volume+=(target-rollers.Volume)*(1-math.exp(-5*dt))
+    if target>0 and not rollers.IsPlaying then rollers:Play()
+    elseif target==0 and rollers.Volume<.001 and rollers.IsPlaying then rollers:Stop() end
+end
 local tanks={}
 local function clearTank(record)
     if record.folder then record.folder:Destroy();record.folder=nil;record.bubbles=nil end
@@ -441,7 +488,8 @@ RunService.Heartbeat:Connect(function(dt)
             record.modules={}
         end
     end
-    local goal=.065*math.clamp(1-nearest/45,0,1)
+    beltMix(if avatar then avatar.Position else camera.CFrame.Position,dt)
+    local goal=if audio.Volume>0 then .065*math.clamp(1-nearest/45,0,1) else 0
     air.Volume+=(goal-air.Volume)*(1-math.exp(-4*dt))
     if goal>0 and not air.IsPlaying then air:Play()
     elseif goal==0 and air.Volume<.001 and air.IsPlaying then air:Stop() end
