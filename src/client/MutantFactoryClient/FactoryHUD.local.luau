@@ -285,7 +285,7 @@ local function openCatalog()
 end
 
 local Themes=require(shared:WaitForChild("LabThemes"))
-local themeButtons={}
+local shopRefresh
 local passOffer=nil;local passLoading=false
 -- Layered vector emblems stay crisp at phone and desktop sizes.
 local function emblem(parent,name,pos,size)
@@ -428,7 +428,7 @@ local function emblem(parent,name,pos,size)
     end
 end
 local function loadPass()
-    if Progress.goldPassId<=0 or passLoading or RunService:IsStudio() then return end
+    if not Progress.goldSalesEnabled or Progress.goldPassId<=0 or passLoading or RunService:IsStudio() then return end
     passLoading=true
     task.spawn(function()
         local ok,info=pcall(function() return Marketplace:GetProductInfo(Progress.goldPassId,Enum.InfoType.GamePass) end)
@@ -437,111 +437,155 @@ local function loadPass()
     end)
 end
 local function refreshThemes()
-    if mode~="themes" or not state then return end
-    for i,n in state.finishes do
-        local b=body["Finish"..i]
-        b.Text=({"Suelo","Pared","Luz"})[i].." · "..({"Base","Jade","Lila","Coral"})[n+1]
-        b.BackgroundColor3=({colors.teal,Color3.fromRGB(72,177,187),Color3.fromRGB(175,140,240),Color3.fromRGB(248,137,86)})[n+1]
-    end
-    for id,b in themeButtons do
-        local unlocked=Themes.canEquip(id,state.contractsDone,state.goldOwned,state.volcano)
-        if id=="volcanico" and not unlocked then
-            b.Text=if state.coins>=Themes.price then "COMPRAR · 3.500 M" else "Faltan "..formatNumber(Themes.price-state.coins).." M"
-            b.Active=state.coins>=Themes.price;b.BackgroundColor3=if b.Active then colors.lime else colors.muted
-            continue
-        end
-        local eq=state.theme==id;local sale=id=="dorada" and passOffer~=nil and not unlocked
-        b.Text=if eq then "EQUIPADO" elseif unlocked then "EQUIPAR" elseif sale then tostring(passOffer).." ROBUX" elseif id=="dorada" then "FUERA DE VENTA" else "BLOQUEADO"
-        b.Active=(unlocked and not eq) or sale;b.AutoButtonColor=b.Active;b.BackgroundColor3=if eq then colors.teal elseif sale then colors.orange elseif unlocked then colors.lime else colors.muted
-    end
+    if mode=="themes" and state and shopRefresh then shopRefresh() end
 end
 local function openThemes()
     if not state then return end
-    mode="themes";reveal();title.Text="Tienda de laboratorios";clear();themeButtons={};loadPass()
-    local view=Instance.new("ViewportFrame")
-    view.Name="LabPreview";view.Size=UDim2.fromScale(.635,.63);view.Position=UDim2.fromScale(.36,0)
-    view.BackgroundColor3=Color3.fromRGB(35,48,71);view.Ambient=Color3.fromRGB(185,192,215)
-    view.LightColor=Color3.fromRGB(255,246,228);view.LightDirection=Vector3.new(-1,-1,.4)
-    view.Parent=body;rounded(view)
-    local camera=Instance.new("Camera");camera.Parent=view;view.CurrentCamera=camera
-    camera.FieldOfView=34
-    local lab={model=view}
-    Themes.entrance(lab,-1,Vector3.new(-23,0,0))
-    local plinth=Instance.new("Part");plinth.Size=Vector3.new(11,1,33);plinth.Position=Vector3.new(0,.43,0)
-    plinth.Anchored=true;plinth.Parent=view
-    plinth.TopSurface=Enum.SurfaceType.Smooth
-    local angle=18
-    local function orbit(delta)
-        angle=math.clamp(angle+delta,-66,66)
-        local target=Vector3.new(0,8,0)
-        local ratio=view.AbsoluteSize.X/math.max(1,view.AbsoluteSize.Y)
-        local distance=math.max(42,64/math.max(.35,ratio))+math.abs(math.sin(math.rad(angle)))*9
-        camera.CFrame=CFrame.lookAt(target+Vector3.new(math.cos(math.rad(angle)),.18,math.sin(math.rad(angle)))*distance,target)
-    end
-    view:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() orbit(0) end)
+    mode="themes";reveal();title.Text="Tienda  /  Mutant Factory"
     local pos=UDim2.fromScale
-    local set3D
-    local function control(name,txt,x,y,w,h,color,fn)
-        return scaled(button(body,name,txt,pos(x,y),pos(w,h),color,fn),8,16)
+    local function line(p,n,txt,x,y,w,h,c,m)
+        return centered(scaled(label(p,n,txt,pos(x,y),pos(w,h),m,c,true),7,m))
     end
-    control("Left","<",.36,.65,.10,.13,colors.teal,function() set3D(true);orbit(-24) end)
-    control("Right",">",.895,.65,.10,.13,colors.teal,function() set3D(true);orbit(24) end)
-    local heading=centered(scaled(label(body,"Selected","",pos(.465,.65),pos(.425,.13),18,colors.white,true),9,20))
-    local info=centered(scaled(label(body,"Requirement","",pos(.36,.80),pos(.32,.19),14,colors.white,true),8,15))
+    local function control(p,n,txt,x,y,w,h,c,fn)
+        return scaled(button(p,n,txt,pos(x,y),pos(w,h),c,fn),7,16)
+    end
+    local function status(b,txt,on,c)
+        b.Text=txt;b.Active=on;b.AutoButtonColor=on;b.BackgroundColor3=c or (if on then colors.lime else colors.muted)
+    end
+    local function viewport(p,x,y,w,h,tint)
+        local v=Instance.new("ViewportFrame")
+        v.Name="Preview";v.Size=pos(w,h);v.Position=pos(x,y)
+        v.BackgroundColor3=colors.bg:Lerp(tint,.17);v.Ambient=Color3.fromRGB(190,200,220)
+        v.LightColor=Color3.fromRGB(255,246,228);v.LightDirection=Vector3.new(-1,-1,.4)
+        v.Parent=p;rounded(v)
+        local cam=Instance.new("Camera");cam.Parent=v;v.CurrentCamera=cam;cam.FieldOfView=37
+        return v,cam
+    end
     local selected=state.theme
-    local equip=control("Equip","",.7,.82,.295,.16,colors.muted,function()
-        local id=selected
-        if id=="volcanico" and not state.volcano then
-            if state.coins>=Themes.price then action:FireServer("buyVolcano") end
-        elseif state and id~=state.theme and Themes.canEquip(id,state.contractsDone,state.goldOwned,state.volcano) then
-            action:FireServer("equipTheme",id)
-        elseif id=="dorada" and not state.goldOwned and Progress.goldPassId>0 and passOffer and not RunService:IsStudio() then
-            local ok=pcall(function() Marketplace:PromptGamePassPurchase(player,Progress.goldPassId) end)
-            if not ok then message("Compra no disponible") end
+    local function draw(tab)
+        clear()
+        local confirm=nil
+        local function buy(key,kind,arg)
+            if confirm==key then confirm=nil;action:FireServer(kind,arg) else confirm=key end
+            refreshThemes()
         end
-    end)
-    local art=frame(body,"Illustration",pos(.36,0),pos(.635,.48),colors.bg)
-    local artRim=Instance.new("UIStroke");artRim.Thickness=2;artRim.Parent=art
-    set3D=function(on)
-        view.Visible=on;art.Visible=not on
-        body.ViewMode.Text=if on then "Ver dibujo" else "Ver 3D"
-    end
-    control("ViewMode","Ver 3D",.79,.014,.19,.104,colors.white,function() set3D(not view.Visible) end).ZIndex=2
-    local tabs={}
-    local function preview(id)
-        selected=id
-        local t=Themes.themes[id]
-        Themes.finishEntrance(lab,id)
-        art.BackgroundColor3=t.wall:Lerp(colors.bg,.43);artRim.Color=t.accent
-        for _,o in art:GetChildren() do if o:IsA("Frame") then o:Destroy() end end
-        for _,side in {-1,1} do
-            for j=1,3 do
-                local beam=frame(art,"Signal",pos(.5+side*(.23+j*.035),.49),pos(.014,.31-j*.05),t.accent)
-                beam.AnchorPoint=Vector2.new(.5,.5);beam.Rotation=side*24;beam.BackgroundTransparency=j*.21
+        for i,name in {"Laboratorios","Paquetes","Pase dorado"} do
+            control(body,"Tab"..i,name,.006+(i-1)*.242,.01,.231,.108,if i==tab then colors.teal elseif i==3 then colors.orange else colors.muted,function() draw(i) end)
+        end
+        local balance=line(body,"Balance","",.74,.01,.25,.108,colors.lime,20)
+        local updates={}
+        shopRefresh=function()
+            balance.Text=formatNumber(state.coins).." M"
+            for _,fn in updates do fn() end
+        end
+        if tab==2 then
+            for i,k in Progress.kits do
+                local card=frame(body,"Kit"..i,pos(.008+(i-1)*.332,.16),pos(.318,.74),colors.bg:Lerp(k.tint,.075))
+                stroke(card,k.tint,2)
+                line(card,"Title",k.title,0,.015,1,.115,k.tint,21)
+                local v,cam=viewport(card,.045,.15,.91,.4,k.tint)
+                local model=Visual.drone(i);model.Parent=v
+                local cf,size=model:GetBoundingBox()
+                cam.CFrame=CFrame.lookAt(cf.Position+Vector3.new(.38,.22,-1).Unit*math.max(size.X,size.Y,size.Z)*1.85,cf.Position)
+                line(card,"Drone","Dron "..k.name,0,.565,1,.1,colors.white,18)
+                line(card,"Extra",({" +100 M","+3 bayas","+4 chiles"})[i],0,.67,1,.09,k.tint,16)
+                local b=control(card,"Get","",.05,.79,.9,.16,colors.lime,function()
+                    if state.kits[i] then confirm=nil;action:FireServer("companion",k.name)
+                    elseif k.price==0 then confirm=nil;action:FireServer("kit",i)
+                    else buy(i,"kit",i) end
+                end)
+                table.insert(updates,function()
+                    if state.kits[i] then
+                        status(b,if state.companion==k.name then "GUARDAR" else "EQUIPAR",true,k.tint)
+                    elseif k.food and state.foods[k.food]+k.amount>C.config.foodLimit then
+                        status(b,"Libera espacio para "..k.amount,false)
+                    elseif k.price==0 then status(b,"RECLAMAR GRATIS",true)
+                    elseif state.coins<k.price then status(b,formatNumber(k.price).." M  ·  Saldo insuficiente",false)
+                    elseif confirm==i then status(b,"CONFIRMAR  ·  "..formatNumber(k.price).." M",true,colors.orange)
+                    else status(b,"COMPRAR  ·  "..formatNumber(k.price).." M",true) end
+                end)
             end
+            line(body,"Note","Un paquete de cada tipo por cuenta. Los drones son cosméticos.",0,.925,1,.065,colors.muted,15)
+            refreshThemes();return
         end
-        emblem(art,id,pos(.5,.5),pos(.46,.96))
-        set3D(false)
-        heading.Text=t.name;heading.TextColor3=t.accent;info.Text=t.description
-        plinth.Color=t.floor;view.BackgroundColor3=t.wall:Lerp(Color3.fromRGB(40,56,86),.65)
-        for key,b in tabs do b.Text=if key==id then ">  "..Themes.themes[key].name else Themes.themes[key].name end
-        themeButtons={[id]=equip};refreshThemes();orbit(0)
-    end
-    for i,id in Themes.order do
+        local gold=tab==3
+        local id=if gold then "dorada" elseif selected=="dorada" then "industrial" else selected
+        if gold then
+            loadPass()
+            local c=Themes.themes.dorada.accent
+            local card=frame(body,"Premium",pos(.008,.16),pos(.36,.82),Color3.fromRGB(54,40,34))
+            stroke(card,c,2)
+            emblem(card,"dorada",pos(.5,.23),pos(.84,.39))
+            line(card,"Title","Laboratorio dorado",.03,.44,.94,.11,c,22)
+            line(card,"Bonus","+15 % de producción",.03,.57,.94,.09,colors.white,17)
+            line(card,"Parity","También puedes alcanzar el 15 % con Aurora al completar 15 contratos. Los bonos no se suman.",.075,.7,.85,.25,colors.muted,15)
+        else
+            for i,key in Themes.order do
+                if key=="dorada" then continue end
+                local t=Themes.themes[key]
+                local card=frame(body,"Lab"..i,pos(.008+((i-1)%2)*.186,.16+math.floor((i-1)/2)*.23),pos(.174,.21),t.wall)
+                stroke(card,if key==id then colors.white else t.accent,if key==id then 3 else 1)
+                emblem(card,key,pos(.5,.325),pos(.8,.6))
+                line(card,"Name",t.name,.02,.63,.96,.32,t.accent,14)
+                local pick=Instance.new("TextButton");pick.Name="Pick";pick.Text="";pick.BackgroundTransparency=1;pick.Size=pos(1,1);pick.Parent=card
+                pick.Activated:Connect(function() selected=key;draw(1) end)
+            end
+            control(body,"GardenStore","Visitar a Brote",.008,.857,.36,.12,colors.orange,function()
+                action:FireServer("portal","stand");close()
+            end)
+        end
         local t=Themes.themes[id]
-        local y=(i-1)*.115
-        local tile=frame(body,"Card_"..id,pos(.005,y),pos(.33,.105),colors.panel)
-        emblem(tile,id,pos(.181,.5),pos(.32,.92))
-        tabs[id]=scaled(button(tile,"Theme_"..id,t.name,pos(.37,.1),pos(.6,.8),t.accent,function() preview(id) end),7,16)
+        local view,camera=viewport(body,.39,.16,.6,.405,t.accent)
+        stroke(view,t.accent,2)
+        local lab={model=view}
+        Themes.entrance(lab,-1,Vector3.new(-23,0,0));Themes.finishEntrance(lab,id)
+        local base=Instance.new("Part");base.Size=Vector3.new(13,1,49);base.Position=Vector3.new(0,.43,0)
+        base.Anchored=true;base.Color=t.floor;base.Parent=view
+        local angle=18
+        local function orbit(delta)
+            angle=math.clamp(angle+delta,-64,64)
+            local a=math.rad(angle)
+            local target=Vector3.new(0,7,0)
+            local ratio=view.AbsoluteSize.X/math.max(1,view.AbsoluteSize.Y)
+            local d=math.max(38,86/math.max(.4,ratio))+9*math.abs(math.sin(a))
+            camera.CFrame=CFrame.lookAt(target+Vector3.new(math.cos(a),.18,math.sin(a))*d,target)
+        end
+        view:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() orbit(0) end);orbit(0)
+        control(body,"Left","<",.39,.59,.08,.10,t.accent,function() orbit(-22) end)
+        control(body,"Right",">",.91,.59,.08,.10,t.accent,function() orbit(22) end)
+        line(body,"Name",t.name,.48,.575,.42,.067,t.accent,19)
+        line(body,"Info",t.description,.475,.645,.43,.056,colors.white,14)
+        local equip=control(body,"Equip","",.39,.728,.6,.123,colors.lime,function()
+            if id=="volcanico" and not state.volcano then
+                if state.coins>=Themes.price then buy(id,"buyVolcano") end
+            elseif id~=state.theme and Themes.canEquip(id,state.contractsDone,state.goldOwned,state.volcano) then
+                action:FireServer("equipTheme",id)
+            elseif gold and not state.goldOwned and Progress.goldSalesEnabled and passOffer and not RunService:IsStudio() then
+                if not pcall(function() Marketplace:PromptGamePassPurchase(player,Progress.goldPassId) end) then message("Compra no disponible") end
+            end
+        end)
+        table.insert(updates,function()
+            if id==state.theme then status(equip,"EQUIPADO",false,colors.teal)
+            elseif Themes.canEquip(id,state.contractsDone,state.goldOwned,state.volcano) then status(equip,"EQUIPAR",true)
+            elseif id=="volcanico" then
+                if state.coins<Themes.price then status(equip,"Faltan "..formatNumber(Themes.price-state.coins).." M",false)
+                elseif confirm==id then status(equip,"CONFIRMAR  ·  3,500 M",true,colors.orange)
+                else status(equip,"COMPRAR  ·  3,500 M",true) end
+            elseif gold and passOffer and Progress.goldSalesEnabled then status(equip,tostring(passOffer).." ROBUX",true,colors.orange)
+            elseif gold then status(equip,"FUERA DE VENTA",false)
+            else status(equip,"BLOQUEADO  ·  "..state.contractsDone.." contratos completados",false) end
+        end)
+        for i,name in {"Suelo","Pared","Luz"} do
+            local b=control(body,"Finish"..i,"",.39+(i-1)*.204,.88,.192,.1,colors.teal,function() action:FireServer("finishLab",i) end)
+            table.insert(updates,function()
+                local n=state.finishes[i]+1
+                b.Text=name.." · "..({"Base","Jade","Lila","Coral"})[n]
+                b.BackgroundColor3=({colors.teal,Color3.fromRGB(72,177,187),Color3.fromRGB(175,140,240),Color3.fromRGB(248,137,86)})[n]
+            end)
+        end
+        refreshThemes()
     end
-    control("GardenStore","Visitar a Brote",.005,.82,.33,.16,colors.orange,function()
-        action:FireServer("portal","stand");close()
-    end)
-    view.Size=pos(.635,.48)
-    for i,name in {"Suelo","Pared","Luz"} do
-        control("Finish"..i,name,.36+(i-1)*.214,.495,.204,.13,colors.teal,function() action:FireServer("finishLab",i) end)
-    end
-    preview(selected)
+    draw(if selected=="dorada" then 3 else 1)
 end
 
 local reactorStatus,reactorOdds,reactorVotes=nil,nil,{}

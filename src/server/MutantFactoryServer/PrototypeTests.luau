@@ -1038,6 +1038,38 @@ return function()
         assert(p.coins==12100 and p.trail==2 and p.surveys[1]==0 and not state().trail(p,1))
         assert(module(script.Parent,"ProfileCodec").encode(p,404))
     end)
+    test("100 welcome persists once",function()
+        local S=state();local p=S.new(500,0);local codec=module(script.Parent,"ProfileCodec")
+        p.kits=nil;p=assert(codec.decode(p,500,1))
+        assert(not p.kits[1] and S.claimKit(p,1) and p.coins==200)
+        p.companion="Pip"
+        local saved=assert(codec.encode(p,500));p=assert(codec.decode(saved,500,2))
+        assert(p.companion=="Pip" and not S.claimKit(p,1) and p.coins==200)
+        p.kits[1]=false;assert(not codec.encode(p,500))
+        p.companion=nil;p.kits[1]=1;assert(not codec.encode(p,500))
+    end)
+    test("101 purchases are atomic",function()
+        local S=state();local p=S.new(501,0)
+        for _,i in {0,1.5,4,"1",2,3} do assert(not S.claimKit(p,i)) end
+        assert(p.coins==100);p.coins=2750;p.foods.baya=12
+        assert(not S.claimKit(p,2) and p.coins==2750 and not p.kits[2])
+        p.foods.baya=1;assert(S.claimKit(p,2) and p.coins==2000 and p.foods.baya==4)
+        assert(not S.claimKit(p,2) and S.claimKit(p,3) and p.coins==0 and p.foods.chile==6)
+        assert(module(script.Parent,"ProfileCodec").encode(p,501))
+    end)
+    test("102 drone previews and ownership",function()
+        local P=module(shared,"Progression");local V=module(shared,"CreatureVisual")
+        for i,k in P.kits do
+            local owned={false,false,false};assert(not P.drone(owned,k.name));owned[i]=true
+            assert(P.drone(owned,k.name)==k)
+            local model=V.drone(i);assert(model:IsA("Model") and model:FindFirstChildWhichIsA("BasePart",true));model:Destroy()
+        end
+    end)
+    test("103 pass offline and free parity",function()
+        local T=module(shared,"LabThemes")
+        assert(module(shared,"Progression").goldSalesEnabled==false)
+        assert(T.bonus({theme="dorada",goldOwned=true})==T.bonus({theme="aurora",contractsDone=15}))
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

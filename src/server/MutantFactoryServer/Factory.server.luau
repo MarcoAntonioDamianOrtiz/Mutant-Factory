@@ -88,7 +88,7 @@ local function state(player)
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
     for id in Progress.missions do S.mission(p,id,os.time(),false) end
-    return {fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),volcano=p.volcano,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,exclusives=p.exclusives,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,genes=p.genes,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,surveys=p.surveys,trail=p.trail,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),volcano=p.volcano,kits=p.kits,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,exclusives=p.exclusives,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,genes=p.genes,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,surveys=p.surveys,trail=p.trail,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function stockRack(lab,units)
     local bins={}
@@ -714,10 +714,14 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         end
         if target then player.Character:PivotTo(if a=="stand" then CFrame.lookAt(target,target+Vector3.zAxis) else CFrame.new(target));notify(player,"Traslado completado") end
     elseif kind=="companion" then
-        if type(a)~="string" or not (p.album[a] or p.genes[a] or Progress.exclusive(p.exclusives,a)) then return end
+        if type(a)~="string" or not (p.album[a] or p.genes[a] or Progress.exclusive(p.exclusives,a) or Progress.drone(p.kits,a)) then return end
         p.companion=if p.companion==a then nil else a
         notify(player,if p.companion then a.." te acompaña" else "Acompañante guardado")
         publish(player)
+    elseif kind=="kit" then
+        if not allow(player,"kit",.55) then return end
+        local _,msg=S.claimKit(p,a)
+        notify(player,msg);publish(player)
     elseif kind=="buyVolcano" then
         if not S.buyVolcano(p) then notify(player,"Ya lo tienes o faltan Mutacoins");return end
         S.equipTheme(p,"volcanico",false,time())

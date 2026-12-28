@@ -58,6 +58,18 @@ P.forms={
     Volt={foods={"chile","baya","chile"},hint="Chile > Baya > Chile",trait="Inquieto",color=Color3.fromRGB(86,218,255)},
 }
 P.groupId=0 -- Configure the official community ID before launch.
+-- Keep the purchase prompt off until the owner approves sales.
+P.goldSalesEnabled=false
+P.kits={
+    {name="Pip",title="Bienvenida",price=0,credit=100,tint=Color3.fromRGB(83,245,203)},
+    {name="Nimbo",title="Huerto lunar",price=750,food="baya",amount=3,tint=Color3.fromRGB(188,148,255)},
+    {name="Centinela",title="Forja solar",price=2000,food="chile",amount=4,tint=Color3.fromRGB(255,175,71)},
+}
+function P.drone(owned,name)
+    for i,item in P.kits do
+        if owned and owned[i] and item.name==name then return item,i end
+    end
+end
 P.goldPassId=2132904343 -- Created off sale; see docs/phase6-verification.md.
 P.communityReward=500
 P.strains={

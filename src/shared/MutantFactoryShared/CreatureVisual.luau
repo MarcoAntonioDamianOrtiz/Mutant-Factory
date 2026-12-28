@@ -118,6 +118,47 @@ function V.build(indices,mutation,origin,level)
     return model
 end
 
+function V.drone(index)
+    local spec=require(script.Parent.Progression).kits[index]
+    local model=Instance.new("Model");model.Name=spec.name
+    local tint=spec.tint
+    local ink=Color3.fromRGB(24,33,62)
+    local pearl=Color3.fromRGB(239,248,255)
+    local function shell(name,x,y,z,w,h,d,c,ball,glow,angle)
+        return part(model,name,CFrame.new(x,y,z)*CFrame.Angles(0,0,angle or 0),Vector3.new(w,h,d),c,
+            if ball then Enum.PartType.Ball else Enum.PartType.Block,glow)
+    end
+    local round=index~=3
+    model.PrimaryPart=shell("Body",0,0,0,3.4,2.8,2.65,if round then pearl else ink,round)
+    shell("Rim",0,0,-.89,3.24,2.16,1.32,tint,round)
+    shell("Visor",0,0,-1.11,3.01,1.92,1.18,ink,round)
+    for _,k in {-1,1} do
+        shell("Eye",k*.58,.06,-1.68,.32,.64,.2,tint,true,true)
+        shell("Thruster",k*1.78,-.3,.14,.82,1.25,1.36,ink,true)
+        shell("Jet",k*1.78,-.86,.14,.55,.4,.78,tint,true,true)
+        if index==1 then
+            shell("Leaf",k*.48,1.63,0,.63,1.55,.55,tint,true,false,-k*.92)
+        elseif index==2 then
+            for j=1,3 do
+                shell("Feather",k*(2.55-j*.17),1.65-j*.57,.26,.62,2.15-j*.23,.44,
+                    if j==2 then pearl else tint,true,false,-k*(.9+j*.18))
+            end
+        else
+            shell("Horn",k*1.42,1.61,0,.55,1.7,.63,tint,false,false,-k*.47)
+            shell("Brow",k*.81,.79,-1.71,1.66,.32,.18,tint,false,false,k*.22)
+            shell("Guard",k*1.89,-.18,-.13,.62,1.44,1.14,tint,false,false,k*.13)
+        end
+    end
+    if index==2 then
+        for j=1,12 do
+            local a=j*math.pi/6
+            local segment=shell("Halo",math.cos(a),1.86,math.sin(a),.55,.13,.13,tint,false,true)
+            segment.CFrame*=CFrame.Angles(0,math.pi/2-a,0)
+        end
+    end
+    shell("Heart",0,-1.15,-.95,.58,.58,.25,tint,false,true,math.pi/4)
+    return model
+end
 function V.exclusive(item)
     local progress=require(script.Parent.Progression)
     local index=assert(table.find(progress.exclusives,item))

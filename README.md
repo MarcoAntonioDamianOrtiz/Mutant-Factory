@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.29.0)
+## Prueba rápida: prototipo (base de versionado 0.30.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -227,6 +227,14 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 ```
 
 La fuente editable está en `assets/source/world/industrial/Industrial.blend`. Los IDs y las medidas de referencia se registran en `assets/roblox-assets.json` y `tools/normalize_blender_templates.luau`. El lugar privado se guardó en la versión 26. Se probaron 77 casos y una partida individual. Falta una sesión con propietario y visitante simultáneos.
+
+## Tienda y drones v0.30.0
+
+Abre Tienda con F. Gira la fachada con las flechas y selecciona una de las seis opciones de juego o el pase dorado. Los acabados modifican el laboratorio equipado. Aurora alcanza el mismo bono del 15 % tras 15 contratos.
+
+En Paquetes, reclama a Pip y 100 M gratis. Nimbo incluye tres bayas por 750 M y Centinela cuatro chiles por 2.000 M. Confirma el gasto con un segundo toque. Cada paquete se recibe una vez por perfil. Usa Equipar o Guardar en la tarjeta del dron. Solo un acompañante puede seguirte a la vez.
+
+El pase sigue desactivado en el cliente. No habilitar ventas sin autorización.
 
 ## Renacimiento y expediciones v0.29.0
 

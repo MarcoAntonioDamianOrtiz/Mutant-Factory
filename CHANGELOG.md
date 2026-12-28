@@ -2,6 +2,12 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.30.0
+
+- Tienda con fachadas 3D giratorias, paquetes y una sección del pase dorado con ventas desactivadas.
+- Tres drones cosméticos originales. El servidor comprueba el saldo, el espacio y la propiedad de cada paquete.
+- Compatibilidad con perfiles previos y pruebas de compra, guardado y paridad de producción.
+
 ## 0.29.0
 
 - Los cinco rangos científicos dan acceso a expediciones permanentes sin perder el progreso anterior.

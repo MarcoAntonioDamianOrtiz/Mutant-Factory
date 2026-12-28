@@ -10,9 +10,20 @@ local function addUnit(p,part,status)
     local u={id=tostring(p.userId)..":"..tostring(p.serial),part=part,status=status}; p.units[#p.units+1]=u; return u
 end
 function S.new(userId,now)
-    local p={schema=1,defense=0,captures=0,genes={},volcano=false,job=0,refreshAt={0,0,0},loft=false,archive={},tankOrder={1,2,3,4,5,6,7,8,9,10,11,12,13},quality=0,particles=true,taught=false,collected=false,bays={1,4,3,6},finishes={0,0,0},exclusives={false,false,false},eventSlot=-1,eventScore=0,skins={false,false,false},skin=0,seeds={},gardenColor=1,missions={},album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={},sol={},luna={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,surveys={0,0},trail=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1,sol=0,luna=0},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
+    local p={schema=1,defense=0,captures=0,kits={false,false,false},genes={},volcano=false,job=0,refreshAt={0,0,0},loft=false,archive={},tankOrder={1,2,3,4,5,6,7,8,9,10,11,12,13},quality=0,particles=true,taught=false,collected=false,bays={1,4,3,6},finishes={0,0,0},exclusives={false,false,false},eventSlot=-1,eventScore=0,skins={false,false,false},skin=0,seeds={},gardenColor=1,missions={},album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={},sol={},luna={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,surveys={0,0},trail=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1,sol=0,luna=0},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
     for i=1,4 do addUnit(p,i,"stored") end
     return p
+end
+function S.claimKit(p,index)
+    if not validAmount(index) or not P.kits[index] then return false,"Paquete inválido" end
+    local spec=P.kits[index]
+    if p.kits[index] then return false,"Ya recibiste este paquete" end
+    if spec.food and p.foods[spec.food]+spec.amount>G.foodLimit then return false,"Haz espacio para los alimentos" end
+    if spec.price>0 and not S.spend(p,spec.price) then return false,"Faltan Mutacoins" end
+    if spec.credit and not S.credit(p,spec.credit) then return false,"Saldo al límite" end
+    if spec.food then p.foods[spec.food]+=spec.amount end
+    p.kits[index]=true
+    return true,"¡Paquete recibido! Equipa a "..spec.name.." en Tienda."
 end
 function S.buyVolcano(p)
     if p.volcano or not S.spend(p,Themes.price) then return false end
