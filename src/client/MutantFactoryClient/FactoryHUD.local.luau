@@ -672,25 +672,30 @@ local function refreshUpgrades()
 end
 local function openEvolution()
     if not state then return end
-    openPanel("evolution","Evolución científica")
+    openPanel("evolution","Renacimiento  /  Carrera científica")
     local level=state.prestige or 0
     local current=Progress.rank(state)
     local nextRank=Progress.ranks[level+1]
     local card=frame(body,"Research",UDim2.fromScale(.01,.015),UDim2.fromScale(.98,.35),colors.panel)
     centered(scaled(label(card,"Rank","RANGO "..level.."   ·   "..current.name.."   +"..current.bonus.."%",UDim2.fromScale(.03,.03),UDim2.fromScale(.94,.3),16,colors.teal,true),10,18))
     centered(scaled(label(card,"Next",if nextRank then nextRank.name.."   +"..nextRank.bonus.."% de producción" else "Rango máximo",UDim2.fromScale(.03,.35),UDim2.fromScale(.94,.55),26,colors.lime,true),12,28))
-    if not nextRank then return end
+    local destination=if level==0 then "Desbloquea Jardín Prisma" elseif level==2 then "Desbloquea Observatorio Solar" else "Conservas tus expediciones"
+    centered(scaled(label(body,"Access",destination,UDim2.fromScale(.02,.375),UDim2.fromScale(.96,.08),15,colors.orange,true),8,16))
+    if not nextRank then
+        centered(scaled(label(body,"Master","5 / 5  ·  Explora ambas islas desde Portal.",UDim2.fromScale(.03,.53),UDim2.fromScale(.94,.18),20,colors.white,true),9,20))
+        return
+    end
     local count=state.contractsDone-state.cycleStart
     local ready=count>=nextRank.contracts and state.coins>=nextRank.cost
     local line=count.."/"..nextRank.contracts.." contratos   ·   "..formatNumber(state.coins).." / "..formatNumber(nextRank.cost).." M"
-    centered(scaled(label(body,"Requirements",line,UDim2.fromScale(.02,.38),UDim2.fromScale(.96,.10),17,colors.white,true),9,18))
-    local track=frame(body,"Progress",UDim2.fromScale(.06,.49),UDim2.fromScale(.88,.025),colors.panel)
+    centered(scaled(label(body,"Requirements",line,UDim2.fromScale(.02,.46),UDim2.fromScale(.96,.10),17,colors.white,true),9,18))
+    local track=frame(body,"Progress",UDim2.fromScale(.06,.57),UDim2.fromScale(.88,.025),colors.panel)
     frame(track,"Fill",UDim2.new(),UDim2.fromScale(math.min(1,count/nextRank.contracts,state.coins/nextRank.cost),1),colors.teal)
-    local info=label(body,"Rules","Solo se reinicia el contador del rango. Conservas piezas, mutante, mejoras, estilos, banco y contratos históricos.",UDim2.fromScale(.035,.54),UDim2.fromScale(.93,.21),15,colors.white,true)
+    local info=label(body,"Rules","Solo se reinicia el contador del rango. Conservas piezas, mutante, mejoras, estilos, banco y contratos históricos.",UDim2.fromScale(.035,.605),UDim2.fromScale(.93,.16),15,colors.white,true)
     centered(scaled(info,9,16))
     local armed=false
     local confirm
-    confirm=button(body,"Confirm",if ready then "EVOLUCIONAR" else "FALTAN REQUISITOS",UDim2.fromScale(.02,.79),UDim2.fromScale(.6,.18),if ready then colors.lime else colors.muted,function()
+    confirm=button(body,"Confirm",if ready then "RENACER" else "FALTAN REQUISITOS",UDim2.fromScale(.02,.79),UDim2.fromScale(.6,.18),if ready then colors.lime else colors.muted,function()
         if not ready or state.prestige~=level then return end
         if not armed then
             armed=true;confirm.Text="CONFIRMAR  −"..formatNumber(nextRank.cost).." M";confirm.BackgroundColor3=colors.orange
@@ -705,7 +710,7 @@ end
 local function openUpgrades()
     if not state then return end
     openPanel("upgrades","Taller de mejoras");upgradeCards={}
-    scaled(button(body,"Evolution","EVOLUCIÓN   ·   "..Progress.rank(state).name.."  +"..Progress.rank(state).bonus.."%   ›",UDim2.fromScale(.02,0),UDim2.fromScale(.96,.12),colors.orange,openEvolution),10,18)
+    scaled(button(body,"Evolution","RENACER   ·   "..Progress.rank(state).name.."  +"..Progress.rank(state).bonus.."%   ›",UDim2.fromScale(.02,0),UDim2.fromScale(.96,.12),colors.orange,openEvolution),10,18)
     for i,id in Progress.upgradeOrder do
         local d=Progress.upgrades[id]
         local pos=UDim2.fromScale
@@ -1263,10 +1268,55 @@ openGarden=function()
     refreshGarden()
 end
 local function openPortal()
-    openPanel("portal","Red de transporte")
-    scaled(label(body,"Hint","Traslado gratuito. Deposita las piezas que transportas antes de viajar.",UDim2.fromScale(.02,0),UDim2.fromScale(.96,.15),14,colors.muted,true),10,15)
-    for i,d in {{"lab","Mi laboratorio"},{"market","Banda de mi parcela"},{"garden","Mi huerto"},{"stand","Brote · Herramientas"},{"reactor","Reactor comunitario"},{"visit","Visitar otro laboratorio"}} do
-        local b=button(body,"Portal"..i,d[2],UDim2.fromScale(.02+((i-1)%2)*.49,.17+math.floor((i-1)/2)*.275),UDim2.fromScale(.47,.24),colors.teal,function() action:FireServer("portal",d[1]);close() end);scaled(b,12,20)
+    if not state then return end
+    openPanel("portal","Portal  /  Expediciones")
+    local pos=UDim2.fromScale
+    local function line(parent,name,t,x,y,w,h,color)
+        return centered(scaled(label(parent,name,t,pos(x,y),pos(w,h),16,color,true),8,17))
+    end
+    line(body,"Intro","Analiza las 3 muestras de cada isla para desbloquear su estela.",.01,0,.98,.085,colors.white)
+    for i,z in Progress.zones do
+        local card=frame(body,"Zone"..i,pos(.015+(i-1)*.49,.105),pos(.475,.515),colors.bg)
+        stroke(card,z.color,2)
+        local unlocked=Progress.zoneOpen(state,i)
+        local mask=state.surveys[i]
+        local count=Progress.samples(mask)
+        local map=workspace:FindFirstChild("MutantFactoryMap")
+        local island=map and map:FindFirstChild(z.key)
+        local source=island and island:FindFirstChild(if i==1 then "PrismBloom" else "Helios")
+        if source then
+            local view=Instance.new("ViewportFrame")
+            view.Name="Preview";view.BackgroundTransparency=1;view.Position=pos(.01,.04);view.Size=pos(.38,.60)
+            view.Ambient=Color3.fromRGB(187,192,219);view.LightDirection=Vector3.new(-1,-1,1);view.Parent=card
+            local model=source:Clone();model.Parent=view
+            local cf,size=model:GetBoundingBox()
+            local cam=Instance.new("Camera");cam.FieldOfView=38
+            cam.CFrame=CFrame.lookAt(cf.Position+Vector3.new(.34,.38,1).Unit*math.max(size.X,size.Y,size.Z)*1.85,cf.Position)
+            cam.Parent=view;view.CurrentCamera=cam
+        else
+            line(card,"Symbol",if i==1 then "◆" else "☀",.02,.11,.34,.40,z.color)
+        end
+        line(card,"Title",z.name,.385,.05,.61,.17,z.color)
+        line(card,"Reward",if count==3 then "Estela "..z.trail else "+"..formatNumber(z.prize).." M · "..z.trail,.39,.245,.60,.135,colors.white)
+        for j=1,3 do
+            local scanned=bit32.btest(mask,bit32.lshift(1,j-1))
+            local segment=frame(card,"Sample"..j,pos(.4+(j-1)*.193,.45),pos(.17,.14),if scanned then z.color else colors.panel)
+            line(segment,"Number",if scanned then "✓" else tostring(j),0,0,1,1,if scanned then colors.bg else colors.muted)
+        end
+        local travel=scaled(button(card,"Travel",if unlocked then "VIAJAR" else "RENACER  ·  "..z.rank,pos(.035,.69),pos(if count==3 then .43 else .93,.25),z.color,function()
+            if unlocked then action:FireServer("portal",z.key);close() else openEvolution() end
+        end),8,16)
+        if count==3 then
+            scaled(button(card,"Trail",if state.trail==i then "QUITAR ESTELA" else "USAR ESTELA",pos(.49,.69),pos(.475,.25),colors.lime,function()
+                action:FireServer("trail",i);close()
+            end),8,14)
+        end
+    end
+    line(body,"Hint","Viajes gratuitos  ·  Deposita tu carga antes de viajar",0,.64,1,.075,colors.muted)
+    for i,d in {{"lab","Mi laboratorio"},{"market","Banda"},{"garden","Mi huerto"},{"stand","Brote"},{"reactor","Reactor"},{"visit","Visitar laboratorio"}} do
+        scaled(button(body,"Portal"..i,d[2],pos(.012+((i-1)%3)*.33,.735+math.floor((i-1)/3)*.135),pos(.315,.115),colors.teal,function()
+            action:FireServer("portal",d[1]);close()
+        end),8,16)
     end
 end
 local navItems={
@@ -1879,6 +1929,24 @@ local function refresh(s)
     end
     state=s;drawJobs();hud.Brand.Text=if Themes.bonus(s)>0 then "MUTANT FACTORY   +"..Themes.bonus(s).."%" else "MUTANT FACTORY";coins.Text=formatNumber(s.coins).." M";income.Text=s.rate.." M/s  |  "..formatNumber(s.bank).." M acumulados";inventory.Text="LAB "..s.plot.."  |  Piezas "..#s.units.."/"..s.capacity.."  |  Carga "..s.pending
     if s.moving then goal.Text="Trasladando del tanque "..s.moving.." · Elige otro tanque o vuelve para cancelar." elseif s.pending>0 then goal.Text="Lleva tu carga al ALMACÉN de tu laboratorio." elseif not s.hasCreature then goal.Text="Ve a ENSAMBLAJE en tu laboratorio. El primer mutante es gratis." elseif not s.discovered then goal.Text="Pulsa LANZAR con Chile, Chile y Baya. Cosecha en el huerto." elseif s.contract>0 then goal.Text=Progress.jobs[s.job].task.."  ·  "..(s.contract-1).."/"..Progress.jobs[s.job].count elseif s.contractsDone==0 then goal.Text="Inferno descubierta. Acepta el CONTRATO de tu laboratorio." elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
+    local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    local map=workspace:FindFirstChild("MutantFactoryMap")
+    for i,z in Progress.zones do
+        local island=map and map:FindFirstChild(z.key)
+        local exit=island and island:FindFirstChild("Return")
+        if not root or not exit or (root.Position-exit.Position).Magnitude>93 then continue end
+        local count=Progress.samples(s.surveys[i])
+        goal.Text=z.name.."  ·  "..count.."/3  ·  "..(if count==3 then "Estela disponible en Portal." else "Analiza las muestras luminosas.")
+        for j=1,3 do
+            local gem=island:FindFirstChild("Sample"..j)
+            if gem and gem:FindFirstChild("Sign") and bit32.btest(s.surveys[i],bit32.lshift(1,j-1)) then
+                gem.Sign.Frame.Detail.Text="✓ Analizada"
+                gem.Color=colors.muted
+                gem.Material=Enum.Material.SmoothPlastic
+                gem.Interact.Enabled=false
+            end
+        end
+    end
     foodButtons.chile.Text="Chile "..s.foods.chile;foodButtons.baya.Text="Baya "..s.foods.baya;foodButtons.practice.Text=if s.job==1 then "Practica "..(s.contract-1).."/3" else "Practica"
     local form=Progress.forms[s.targetForm]
     local secret=form.parents and not s.album[s.targetForm]
@@ -1982,6 +2050,13 @@ do
     end)
 end
 update.OnClientEvent:Connect(function(kind,data)
+    if kind=="islandArrival" then
+        local camera=workspace.CurrentCamera
+        if camera and camera.CameraType==Enum.CameraType.Custom and (camera.Focus.Position-camera.CFrame.Position).Magnitude>1 then
+            camera.CFrame=CFrame.lookAt(data+Vector3.new(0,6,11),data+Vector3.new(0,2,-11))
+        end
+        return
+    end
     if kind=="trade" then
         if data.phase=="invite" and data.receiver and panel.Visible and mode~="partners" then
             action:FireServer("trade","cancel",data.token);return

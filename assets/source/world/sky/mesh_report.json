@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "assets": [
+    {
+      "asset": "PrismBloom",
+      "meshes": 20,
+      "triangles": 4256,
+      "nonManifoldEdges": 0,
+      "boundsMeters": [
+        2.1,
+        2.1,
+        1.75827
+      ],
+      "bytes": 152340
+    },
+    {
+      "asset": "Helios",
+      "meshes": 24,
+      "triangles": 2948,
+      "nonManifoldEdges": 0,
+      "boundsMeters": [
+        1.9376,
+        1.68,
+        2.2918
+      ],
+      "bytes": 200740
+    }
+  ],
+  "totalTriangles": 7204
+}

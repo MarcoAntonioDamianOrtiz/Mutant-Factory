@@ -88,7 +88,7 @@ local function state(player)
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
     for id in Progress.missions do S.mission(p,id,os.time(),false) end
-    return {fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),volcano=p.volcano,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,exclusives=p.exclusives,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,genes=p.genes,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),volcano=p.volcano,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,exclusives=p.exclusives,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,genes=p.genes,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,surveys=p.surveys,trail=p.trail,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function stockRack(lab,units)
     local bins={}
@@ -116,6 +116,7 @@ end
 local function publish(player)
     local data=state(player);if data then
         local lab=world.labs[data.plot]
+        player:SetAttribute("MFEstela",data.trail)
         stockRack(lab,data.units)
         if lab.progress~=data.contractsDone or lab.owned~=data.loft then
             Gallery.progress(lab,data.contractsDone,data.loft);lab.owned=data.loft;lab.progress=data.contractsDone
@@ -403,6 +404,23 @@ local function join(player)
 end
 local raids=require(script.Parent.RaidService).bind(world,active,plots,store,action,update,notify,rootOf,allow,publish)
 local leaveTrade=require(script.Parent.TradeService).bind(active,plots,store,saving,action,update,notify,publish,allow,raids)
+for i,island in world.islands do
+    for j,gem in island.samples do
+        gem.Interact.Triggered:Connect(function(player)
+            local p=active[player]
+            if not p or not plots:get(player.UserId) or raids.busy(player) or not near(player,gem,10) or not allow(player,"survey",.4) then return end
+            local ok,msg=S.survey(p,i,j)
+            notify(player,msg)
+            if ok then publish(player) end
+        end)
+    end
+    island.exit.Interact.Triggered:Connect(function(player)
+        local home=plots:get(player.UserId)
+        if home and active[player] and not player:GetAttribute("MFHauling") and near(player,island.exit,8) and allow(player,"returnHome",1) then
+            player.Character:PivotTo(CFrame.new(world.labs[home].spawn))
+        end
+    end)
+end
 local function vacancy(lab,free)
     lab.raid.Interact.Enabled=not free
     if free then
@@ -635,6 +653,8 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         end
         local fn=if a=="seeds" then S.buySeeds else S.buyTool
         local _,msg=fn(p,a);notify(player,msg);publish(player)
+    elseif kind=="trail" then
+        if S.trail(p,a) then publish(player) end
     elseif kind=="evolve" then
         if not store:valid(player.UserId) or not allow(player,"evolve",1) then return end
         local ok,msg=S.evolve(p,a,time());notify(player,msg);publish(player)
@@ -669,6 +689,16 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
             elseif a=="garden" then lab.garden
             elseif a=="stand" then world.counter.Position+Vector3.new(0,3,-6)
             elseif a=="reactor" then world.reactor.Position+Vector3.new(0,3,-6) else nil
+        for i,z in Progress.zones do
+            if a~=z.key then continue end
+            if not Progress.zoneOpen(p,i) then notify(player,"Necesitas renacimiento "..z.rank);return end
+            if raids.busy(player) or p.moving or player:GetAttribute("CarryingBay") then notify(player,"Termina el traslado o la incursión antes de viajar.");return end
+            local at=world.islands[i].arrival
+            player.Character:PivotTo(CFrame.lookAt(at,at-Vector3.zAxis))
+            update:FireClient(player,"islandArrival",at)
+            notify(player,z.name.." · "..Progress.samples(p.surveys[i]).."/3 muestras")
+            return
+        end
         if a=="visit" then
             local start=player:GetAttribute("Visiting") or index
             for offset=1,#world.labs do

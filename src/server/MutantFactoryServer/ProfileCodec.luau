@@ -83,6 +83,16 @@ function Codec.encode(p,uid)
     for i=1,rank do minimum+=P.ranks[i].contracts end
     if start<minimum or (rank==0 and start~=0) then return nil end
     copy.prestige=rank;copy.cycleStart=start
+    copy.surveys={0,0}
+    if p.surveys~=nil then
+        if not array(p.surveys,2,2) then return nil end
+        for i,mask in p.surveys do
+            if not int(mask,0,7) or (mask>0 and not P.zoneOpen(copy,i)) then return nil end
+            copy.surveys[i]=mask
+        end
+    end
+    copy.trail=if p.trail==nil then 0 else p.trail
+    if not int(copy.trail,0,2) or (copy.trail~=0 and copy.surveys[copy.trail]~=7) then return nil end
     local seen,installed={},0
     for i,u in p.units do
         if type(u)~="table" or type(u.id)~="string" or #u.id>64 or not int(u.part,1,#C.parts) or (u.status~="stored" and u.status~="pending" and u.status~="installed") then return nil end

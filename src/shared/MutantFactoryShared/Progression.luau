@@ -95,6 +95,16 @@ P.upgrades={
     bank={name="Bateria auxiliar",description="+5 min de acumulacion por nivel",costs={300,1200,4500}},
     storage={name="Archivo ampliado",description="+4 espacios por nivel",costs={350,1500,6000}},
 }
+P.zones={
+    {key="PrismGarden",name="Jardín Prisma",rank=1,prize=1500,trail="Boreal",color=Color3.fromRGB(91,240,207)},
+    {key="SolarObservatory",name="Observatorio Solar",rank=3,prize=12000,trail="Corona solar",color=Color3.fromRGB(255,196,73)},
+}
+function P.zoneOpen(p,index)
+    return P.zones[index]~=nil and (p.prestige or 0)>=P.zones[index].rank
+end
+function P.samples(mask)
+    return bit32.band(mask,1)+bit32.band(bit32.rshift(mask,1),1)+bit32.band(bit32.rshift(mask,2),1)
+end
 P.ranks={
     {name="Investigador",cost=2500,contracts=2,bonus=10},
     {name="Genetista",cost=12000,contracts=3,bonus=20},

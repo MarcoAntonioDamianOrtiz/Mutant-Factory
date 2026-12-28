@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.29.0
+
+- Los cinco rangos científicos dan acceso a expediciones permanentes sin perder el progreso anterior.
+- Jardín Prisma y Observatorio Solar con seis muestras, dos estelas, premios únicos y controles de acceso en el servidor.
+- Portal con vistas 3D, progreso por jugador y regreso al laboratorio. Modelos originales PrismBloom y Helios.
+- Pruebas de migración, acceso por rango, reanudación y cobro único. Verificación de los recorridos con perfiles de prueba en Studio.
+
 ## 0.28.0
 
 - Intercambio de una pieza de almacén por otra desde Top. Invitaciones, ofertas con vista 3D, caducidad y dos confirmaciones por persona.

@@ -1004,6 +1004,40 @@ return function()
         db.UpdateAsync=update
         assert(second:load(301,0).units[5].part==6 and second:load(302,0).units[5].part==5)
     end)
+    test("96 rebirth preserves storage and opens only earned islands",function()
+        local S=state();local P=module(shared,"Progression")
+        local profile=S.new(401,0);local first=profile.units[1].id
+        assert(not P.zoneOpen(profile,1) and not S.survey(profile,1,1))
+        profile.contractsDone=2;profile.coins=2600
+        assert(S.evolve(profile,1,0) and P.zoneOpen(profile,1) and not P.zoneOpen(profile,2))
+        assert(profile.units[1].id==first and profile.coins==100 and profile.contractsDone==2)
+        assert(not S.evolve(profile,1,0) and not S.survey(profile,2,1))
+    end)
+    test("97 survey recovery, unique reward and optional trail",function()
+        local S=state();local codec=module(script.Parent,"ProfileCodec")
+        local p=veteran(402);p.coins=2500;p.contractsDone=2;assert(S.evolve(p,1,0))
+        assert(S.survey(p,1,3) and S.survey(p,1,1) and not S.survey(p,1,3))
+        assert(not S.trail(p,1) and not S.survey(p,1,4))
+        local q=assert(codec.decode(p,402,1))
+        assert(q.surveys[1]==5 and S.survey(q,1,2) and q.coins==1500 and q.trail==1)
+        q=assert(codec.decode(q,402,2))
+        assert(not S.survey(q,1,2) and q.coins==1500 and S.trail(q,1) and q.trail==0)
+    end)
+    test("98 survey migration and malformed unlocks",function()
+        local codec=module(script.Parent,"ProfileCodec")
+        local p=state().new(403,0);p.trail=nil;p.surveys=nil
+        p=assert(codec.decode(p,403,0));assert(p.trail==0 and p.surveys[2]==0)
+        p.trail=1;assert(not codec.encode(p,403))
+        p.surveys[1]=7;assert(not codec.encode(p,403))
+        p=veteran(403);p.prestige=1;p.cycleStart=2;p.contractsDone=2;p.surveys={7,0};p.trail=1
+        assert(codec.encode(p,403));p.surveys[1]=8;assert(not codec.encode(p,403))
+    end)
+    test("99 solar expedition and independent rewards",function()
+        local p=veteran(404);p.coins=100;p.prestige=3;p.contractsDone=10;p.cycleStart=10
+        for j=1,3 do assert(state().survey(p,2,j)) end
+        assert(p.coins==12100 and p.trail==2 and p.surveys[1]==0 and not state().trail(p,1))
+        assert(module(script.Parent,"ProfileCodec").encode(p,404))
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

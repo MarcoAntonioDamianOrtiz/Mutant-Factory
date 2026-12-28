@@ -558,6 +558,8 @@ function W.build()
         end
     end
     local offers=Instance.new("Folder");offers.Name="Offers";offers.Parent=root
-    return {boards=boards,arrival=spawn.Position+Vector3.new(0,4,0),root=root,counter=counter,labs=labs,offers=offers,belt=belt,reactor=reactor,reactorCore=core}
+    local zones=require(game.ReplicatedStorage.MutantFactoryShared.Progression).zones
+    local islands=require(script.Parent.SkyIsles).build(root,W,Art,zones)
+    return {islands=islands,boards=boards,arrival=spawn.Position+Vector3.new(0,4,0),root=root,counter=counter,labs=labs,offers=offers,belt=belt,reactor=reactor,reactorCore=core}
 end
 return W

@@ -107,6 +107,39 @@ Run.PreRender:Connect(function(dt)
         if automatic~=nextTier then automatic=nextTier;budget() end
     end
 end)
+-- Trails are local so each viewer can turn them off, including other players' trails.
+task.spawn(function()
+    while task.wait(.5) do
+        for _,owner in game.Players:GetPlayers() do
+            local root=owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
+            if not root then continue end
+            local id=owner:GetAttribute("MFEstela") or 0
+            local zone=P.zones[id]
+            local ribbon=root:FindFirstChild("ExpeditionTrail")
+            if not zone or player:GetAttribute("MFParticles")==false then
+                if ribbon then ribbon.Enabled=false;ribbon:Clear() end
+                continue
+            end
+            if not ribbon then
+                ribbon=Instance.new("Trail");ribbon.Name="ExpeditionTrail"
+                for j=0,1 do
+                    local a=Instance.new("Attachment");a.Name="TrailPoint"..j
+                    a.Position=Vector3.new((j-.5)*1.1,-1,.6);a.Parent=root
+                    ribbon["Attachment"..j]=a
+                end
+                ribbon.LightEmission=.8;ribbon.Lifetime=.56
+                ribbon.Transparency=NumberSequence.new(.18,1)
+                ribbon.WidthScale=NumberSequence.new(1,.05)
+                ribbon.Parent=root
+            end
+            if ribbon:GetAttribute("Zone")~=id then
+                ribbon.Color=ColorSequence.new(zone.color,if id==1 then Color3.fromRGB(158,88,255) else Color3.fromRGB(255,76,49))
+                ribbon:SetAttribute("Zone",id)
+            end
+            ribbon.Enabled=true
+        end
+    end
+end)
 local function nearestStation()
     local lab=map:FindFirstChild("Lab"..tostring(player:GetAttribute("MFPlot")))
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")

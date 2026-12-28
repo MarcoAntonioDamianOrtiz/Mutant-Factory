@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.28.0)
+## Prueba rápida: prototipo (base de versionado 0.29.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -227,6 +227,14 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 ```
 
 La fuente editable está en `assets/source/world/industrial/Industrial.blend`. Los IDs y las medidas de referencia se registran en `assets/roblox-assets.json` y `tools/normalize_blender_templates.luau`. El lugar privado se guardó en la versión 26. Se probaron 77 casos y una partida individual. Falta una sesión con propietario y visitante simultáneos.
+
+## Renacimiento y expediciones v0.29.0
+
+En Mejoras → Renacer puedes avanzar por los cinco rangos científicos. Se conserva el rango previo. El primer ascenso cuesta 2500 M y dos contratos. Se descuenta el coste y vuelve a cero el contador de contratos para el siguiente rango. El banco, las creaciones, el almacén, las mejoras y el historial se conservan.
+
+Desde Portal, viaja al Jardín Prisma a partir del rango 1 o al Observatorio Solar a partir del rango 3. Deposita primero la carga y termina cualquier traslado o incursión. Analiza las tres muestras de cada isla en cualquier orden. El progreso se guarda por cuenta. La primera isla otorga 1500 M y la estela Boreal. La segunda otorga 12000 M y Corona solar. Cada premio se concede una vez. Usa Portal para cambiar de estela o quitarla. Ajustes → Partículas controla su visibilidad local.
+
+Los monumentos comparten la geometría definida en `tools/sky_design.py`. Para reconstruir los archivos de Blender y GLB en una escena independiente usa `blender --background --factory-startup --offline-mode --python-exit-code 1 --python tools/build_world_blender.py -- --sky`. Roblox dibuja las formas nativas de SkyIsles con los mismos parámetros. Al editar la geometría, actualiza el JSON de SkyIsles con la salida de `python tools/sky_design.py`.
 
 ## Intercambio de piezas v0.28.0
 
