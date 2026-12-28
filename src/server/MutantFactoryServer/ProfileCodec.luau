@@ -91,6 +91,13 @@ function Codec.encode(p,uid)
         local unit={id=u.id,part=u.part,status=u.status};copy.units[i]=unit;seen[u.id]=unit;found[u.part]=true
         if u.status=="installed" then installed+=1 end
     end
+    if p.exchange~=nil then
+        local t=p.exchange
+        if type(t)~="table" or type(t.tx)~="string" or #t.tx~=36 or not t.tx:match("^[%x%-]+$") then return nil end
+        local u=seen[t.id]
+        if not u or u.status~="stored" or tonumber(u.id:match(":(%d+)$"))<=4 or u.part~=t.give or not int(t.take,1,#C.parts) or t.give==t.take then return nil end
+        copy.exchange={tx=t.tx,id=u.id,give=t.give,take=t.take}
+    end
     if p.creature~=nil then
         local c=p.creature
         if type(c)~="table" or c.id~=tostring(uid)..":mutant:1" or not array(c.units,4,4) or installed~=4 or (c.mutation~=nil and (type(c.mutation)~="string" or not P.forms[c.mutation])) or (c.mutation~=nil)~=p.discovered then return nil end

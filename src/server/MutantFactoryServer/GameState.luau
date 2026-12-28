@@ -94,6 +94,7 @@ function S.settle(p,now)
 end
 function S.assemblyCost(p) return if p.creature then G.assemblyCost else 0 end
 function S.assemble(p,ids,now)
+    if p.exchange then return false,"Espera a que se guarde el intercambio" end
     if type(ids)~="table" or #ids~=4 then return false,"Selecciona 4 piezas" end
     local selected,seen={},{}
     for i=1,4 do

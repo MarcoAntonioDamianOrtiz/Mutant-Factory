@@ -84,7 +84,9 @@ do
     player:GetAttributeChangedSignal("MFQuality"):Connect(focus)
     gui.Destroying:Connect(function() blur:Destroy() end)
 end
+local trade={}
 local function close()
+    if mode=="trade" and trade.token then action:FireServer("trade","cancel",trade.token) end
     if closing then return end
     closing=true
     animate(.91,.12).Completed:Once(function(status)
@@ -1078,9 +1080,93 @@ local function renderGlobal(data)
         t.LayoutOrder=i;scaled(t,10,17)
     end
 end
+do
+    local pos=UDim2.fromScale
+    local function textAt(parent,name,value,x,y,w,h,color)
+        return centered(scaled(label(parent,name,value,pos(x,y),pos(w,h),16,color,true),8,16))
+    end
+    function trade.list()
+        openPanel("partners","Intercambio  /  Este servidor")
+        textAt(body,"Info","Cambia una pieza comprada y almacenada por otra. Ambos deben tener base.",.02,.01,.96,.14,colors.teal)
+        local list=scroller(body,pos(.02,.18),pos(.96,.8))
+        local n=0
+        for _,other in Players:GetPlayers() do
+            if other==player then continue end
+            n+=1
+            local row=frame(list,"Partner",pos(0,0),UDim2.new(.98,0,0,54),colors.panel)
+            textAt(row,"Username","@"..other.Name,.02,.08,.56,.84,colors.white)
+            scaled(button(row,"Invite","INVITAR",pos(.6,.1),pos(.38,.8),colors.teal,function()
+                action:FireServer("trade","invite",other.UserId)
+            end),8,15)
+        end
+        if n==0 then textAt(body,"Empty","Cuando entre otra persona, vuelve a abrir esta lista.",.08,.4,.84,.2,colors.muted) end
+    end
+    local function offer(name,titleText,x,item,accent)
+        local card=frame(body,name,pos(x,.02),pos(.47,.34),colors.panel)
+        textAt(card,"Title",titleText,.46,.06,.52,.22,accent)
+        if item then
+            local d=C.parts[item.part]
+            partImage(card,item.part,true)
+            textAt(card,"Name",d.name,.46,.31,.52,.29,colors.white)
+            textAt(card,"Rate",C.tiers[d.tier].name.." · +"..d.rate.." M/s",.46,.64,.52,.25,colors.lime)
+        else
+            textAt(card,"Empty","Sin oferta",.04,.37,.92,.4,colors.muted)
+        end
+    end
+    function trade.draw(d)
+        trade.token=d.token
+        openPanel("trade","Intercambio  /  @"..d.other)
+        local function send(verb,value) action:FireServer("trade",verb,d.token,d.rev,value) end
+        local function control(name,value,x,w,color,verb)
+            return scaled(button(body,name,value,pos(x,.84),pos(w,.14),color,function() send(verb) end),8,16)
+        end
+        if d.phase~="saving" then control("Cancel","CANCELAR",.015,.28,colors.red,"cancel") end
+        local clock=textAt(body,"Time","",.80,.38,.18,.09,colors.orange)
+        task.spawn(function()
+            for n=d.seconds,0,-1 do
+                if not clock.Parent or d.phase=="saving" then return end
+                clock.Text=n.." s";task.wait(1)
+            end
+        end)
+        if d.phase=="invite" then
+            textAt(body,"Request",if d.receiver then "@"..d.other.." quiere intercambiar contigo" else "Esperando a @"..d.other,.04,.12,.92,.17,colors.teal)
+            textAt(body,"Terms","Aceptar abre la mesa. Ambos revisarán y confirmarán las dos piezas antes del cambio.",.08,.48,.84,.21,colors.white)
+            if d.receiver then control("Accept","VER OFERTAS",.32,.66,colors.lime,"accept") end
+            return
+        end
+        offer("Give","ENTREGAS",.015,d.mine,colors.orange)
+        offer("Receive","RECIBES",.515,d.theirs,colors.teal)
+        if d.phase=="saving" then
+            textAt(body,"Saving","Guardando las dos piezas…",.04,.5,.92,.24,colors.lime)
+            return
+        end
+        local review=d.phase=="review"
+        local same=d.mine and d.theirs and d.mine.part==d.theirs.part
+        textAt(body,"Stage",if same then "Elijan piezas diferentes" elseif d.accepted then "Tu compañero ya confirmó" elseif review then "2 / 2   Revisa ambas piezas antes de confirmar" else "1 / 2   Elige una pieza del almacén",.01,.38,.78,.09,colors.white)
+        local list=scroller(body,pos(.02,.49),pos(.96,.32))
+        for _,u in d.items do
+            local data=C.parts[u.part]
+            local chosen=d.mine and d.mine.id==u.id
+            local opt=button(list,"Item",data.name.."   ·   +"..data.rate.." M/s"..(if chosen then "   ✓" else ""),pos(0,0),UDim2.new(.98,0,0,38),if chosen then colors.teal else colors.muted,function()
+                if not chosen then send("offer",u.id) end
+            end)
+            scaled(opt,8,15)
+        end
+        local confirm=control("Confirm",if d.voted then "ESPERANDO CONFIRMACIÓN" elseif review then "CONFIRMAR INTERCAMBIO" else "REVISAR OFERTAS",.32,.66,colors.lime,"confirm")
+        local canConfirm=d.mine~=nil and d.theirs~=nil and not d.voted and not same
+        enabled(confirm,canConfirm and not review)
+        if canConfirm and review then
+            confirm.Text="REVISA LAS DOS PIEZAS"
+            task.delay(1.2,function()
+                if confirm.Parent then confirm.Text="CONFIRMAR INTERCAMBIO";enabled(confirm,true) end
+            end)
+        end
+    end
+end
 local function openRanks()
     openPanel("ranks","Clasificacion | Este servidor")
-    scaled(button(body,"WorldTop","TOP GLOBAL   ·   CONTRATOS",UDim2.fromScale(.02,0),UDim2.fromScale(.96,.14),colors.orange,function()
+    scaled(button(body,"Trade","INTERCAMBIAR",UDim2.fromScale(.52,0),UDim2.fromScale(.46,.14),colors.teal,trade.list),8,16)
+    scaled(button(body,"WorldTop","TOP GLOBAL   ·   CONTRATOS",UDim2.fromScale(.02,0),UDim2.fromScale(.48,.14),colors.orange,function()
         openPanel("worldTop","Top global de contratos")
         renderGlobal({rows={},message="Consultando clasificación…"})
         action:FireServer("worldTop")
@@ -1896,6 +1982,20 @@ do
     end)
 end
 update.OnClientEvent:Connect(function(kind,data)
+    if kind=="trade" then
+        if data.phase=="invite" and data.receiver and panel.Visible and mode~="partners" then
+            action:FireServer("trade","cancel",data.token);return
+        end
+        trade.draw(data);return
+    end
+    if kind=="tradeEnd" then
+        if trade.token==data.token then
+            trade.token=nil
+            if mode=="trade" then close() end
+            message(data.msg)
+        end
+        return
+    end
     if kind=="raidMenu" then raidMenu(data);return end
     if kind=="raidAlarm" then
         if mode then close() end

@@ -932,6 +932,78 @@ return function()
             m:Destroy()
         end
     end)
+    local Trade=module(script.Parent,"TradeService")
+    local function pair()
+        local Store=module(script.Parent,"ProfileStore")
+        local db=Store.memory()
+        local first=Store.new(db,"one",function() return 100 end)
+        local a,b=assert(first:load(301,0)),assert(first:load(302,0))
+        for i,p in {a,b} do
+            p.coins=100000
+            assert(state().buy(p,{part=catalog().parts[i+4],expiresAt=100},0))
+            assert(#Trade.items(p)==0)
+            state().deposit(p);assert(#Trade.items(p)==1)
+            assert(first:save(p,false))
+        end
+        return first,a,b,db,Store.new(db,"two",function() return 301 end)
+    end
+    test("91 invitation, protected items, stale payloads and both confirmations",function()
+        local _,a,b=pair();local t=Trade.new(a,b)
+        assert(not Trade.change(t,a,"accept",nil,0))
+        assert(Trade.change(t,b,"accept",nil,0))
+        assert(not Trade.change(t,a,"offer","301:1",1))
+        assert(not Trade.change(t,b,"offer","301:5",1))
+        assert(Trade.change(t,a,"offer","301:5",1))
+        assert(not Trade.change(t,b,"offer","302:5",1))
+        assert(Trade.change(t,b,"offer","302:5",2))
+        assert(Trade.change(t,a,"confirm",nil,3) and not Trade.change(t,a,"confirm",nil,3))
+        assert(Trade.change(t,b,"confirm",nil,3) and t.phase=="review")
+        assert(Trade.change(t,a,"confirm",nil,4))
+        assert(Trade.change(t,b,"offer","302:5",4) and not t.votes[a] and t.phase=="offer")
+        for i=5,6 do
+            assert(Trade.change(t,a,"confirm",nil,i) and Trade.change(t,b,"confirm",nil,i))
+        end
+        assert(t.phase=="saving" and not Trade.change(t,a,"confirm",nil,7))
+    end)
+    test("92 committed exchange recovers both sides after crash",function()
+        local store,a,b,_,second=pair()
+        assert(store:exchange(a,b,"301:5","302:5",function() return true end)=="swap")
+        assert(a.units[5].part==6 and b.units[5].part==5)
+        local x,y=assert(second:load(301,0)),assert(second:load(302,0))
+        assert(x.units[5].part==6 and y.units[5].part==5 and x.foundParts[6] and y.foundParts[5])
+        assert(not x.exchange and not y.exchange and #x.units==5 and #y.units==5)
+    end)
+    test("93 disconnect between preparations rolls back",function()
+        local store,a,b,_,second=pair()
+        assert(store:exchange(a,b,"301:5","302:5",function() return false end)=="cancel")
+        assert(second:load(301,0).units[5].part==5 and second:load(302,0).units[5].part==6)
+    end)
+    test("94 decision outage and retry cannot duplicate",function()
+        local store,a,b,db,second=pair()
+        local update=db.UpdateAsync
+        db.UpdateAsync=function(self,key,fn)
+            if key:sub(1,6)=="trade:" then error("offline") end
+            return update(self,key,fn)
+        end
+        assert(store:exchange(a,b,"301:5","302:5",function() return true end)=="pending")
+        assert(not state().assemble(a,{},0))
+        db.UpdateAsync=update
+        assert(second:load(301,0).units[5].part==5)
+        assert(store:decide(a.exchange.tx,true)=="cancel")
+        assert(second:load(302,0).units[5].part==6)
+    end)
+    test("95 lost response after commit resolves once",function()
+        local store,a,b,db,second=pair()
+        local update=db.UpdateAsync
+        db.UpdateAsync=function(self,key,fn)
+            local value=update(self,key,fn)
+            if key:sub(1,6)=="trade:" then error("reply lost") end
+            return value
+        end
+        assert(store:exchange(a,b,"301:5","302:5",function() return true end)=="pending")
+        db.UpdateAsync=update
+        assert(second:load(301,0).units[5].part==6 and second:load(302,0).units[5].part==5)
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

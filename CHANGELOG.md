@@ -2,6 +2,12 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.28.0
+
+- Intercambio de una pieza de almacén por otra desde Top. Invitaciones, ofertas con vista 3D, caducidad y dos confirmaciones por persona.
+- Validación de propiedad y estado, reinicio de votos al cambiar de pieza y recuperación mediante una decisión persistente por operación.
+- Pruebas de desconexión, reinicio tras la confirmación, respuesta perdida y fallo del registro. Flujo visual probado con un cliente y un segundo perfil simulado.
+
 ## 0.27.0
 
 - Tormenta eléctrica en el turno de Sobrecarga. Se mantienen el calendario, los aspectos y las recompensas de 5 y 12 puntos.

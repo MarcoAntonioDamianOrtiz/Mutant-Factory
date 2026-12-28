@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.27.0)
+## Prueba rápida: prototipo (base de versionado 0.28.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -227,6 +227,14 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 ```
 
 La fuente editable está en `assets/source/world/industrial/Industrial.blend`. Los IDs y las medidas de referencia se registran en `assets/roblox-assets.json` y `tools/normalize_blender_templates.luau`. El lugar privado se guardó en la versión 26. Se probaron 77 casos y una partida individual. Falta una sesión con propietario y visitante simultáneos.
+
+## Intercambio de piezas v0.28.0
+
+En Top → Intercambiar, invita a otra persona de tu servidor. Ambos deben tener una parcela, estar fuera de incursiones y tener una pieza comprada y guardada. La invitación dura 30 segundos. Si el destinatario tiene otro menú abierto, se cancela para evitar interrupciones.
+
+Cada persona ofrece una pieza distinta. Las cuatro iniciales, las instaladas y las que sigan en tránsito quedan excluidas. Revisa la imagen, la rareza y la producción. Ambos deben pulsar Revisar ofertas y después Confirmar intercambio. Cambiar la pieza reinicia las dos confirmaciones. La mesa caduca a los dos minutos.
+
+El servidor guarda una preparación por perfil y registra una decisión única por operación. Al volver a entrar, una preparación sin decisión se cancela, y una operación confirmada se aplica al perfil pendiente. Cada almacén conserva el número de espacios ocupados. No se intercambian Robux, pases ni mutantes.
 
 ## Eventos globales v0.27.0
 

@@ -402,6 +402,7 @@ local function join(player)
     player:SetAttribute("MFReady",true)
 end
 local raids=require(script.Parent.RaidService).bind(world,active,plots,store,action,update,notify,rootOf,allow,publish)
+local leaveTrade=require(script.Parent.TradeService).bind(active,plots,store,saving,action,update,notify,publish,allow,raids)
 local function vacancy(lab,free)
     lab.raid.Interact.Enabled=not free
     if free then
@@ -458,7 +459,7 @@ Players.PlayerAdded:Connect(added);for _,player in Players:GetPlayers() do task.
 local function leave(player)
     local uid=player.UserId;if leaving[uid] then return end
     local p=active[player]; local index=plots:get(player.UserId)
-    if p then leaving[uid]=true;raids.leave(player);S.disconnect(p,time());active[player]=nil end
+    if p then leaving[uid]=true;leaveTrade(player);raids.leave(player);S.disconnect(p,time());active[player]=nil end
     if creatures[player] then creatures[player]:Destroy();creatures[player]=nil end
     if index then local lab=world.labs[index];vacancy(lab,true);W.layout(lab,{1,4,3,6});lab.avatar.Image="";plantGarden(lab,nil);exhibit(lab,nil);lab.sign.Text="LAB "..index;lab.signDetail.Text="Disponible";lab.balance.Text="0 M acumulados";lab.model:SetAttribute("OwnerUserId",nil);W.applyTheme(lab,"industrial");Gallery.progress(lab,0);lab.progress=nil;for j=1,4 do lab["berry"..j]:SetAttribute("ReadyAt",nil) end;for _,bed in lab.crops do bed:SetAttribute("ReadyAt",nil) end end
     plots:release(player.UserId);cooldowns[player.UserId]=nil
@@ -520,7 +521,7 @@ local function spawnOffer(offer)
     task.delay(Catalog.config.exposure,remove)
 end
 action.OnServerEvent:Connect(function(player,kind,a,b)
-    if kind=="raid" or player:GetAttribute("MFHauling") then return end
+    if kind=="trade" or kind=="raid" or player:GetAttribute("MFHauling") then return end
     local p=active[player];if not p or type(kind)~="string" or #kind>24 or not allow(player,"remote",.15) then return end
     local index=plots:get(player.UserId)
     if not index and kind=="findLab" and allow(player,"findLab",.8) and rootOf(player) then
