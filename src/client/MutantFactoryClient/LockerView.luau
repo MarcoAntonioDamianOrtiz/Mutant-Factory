@@ -22,6 +22,12 @@ local function badge(parent,k,c,gear)
         local s=Instance.new("UIStroke",f);s.Color=ink;s.Thickness=1.4
         local g=Instance.new("UIGradient",f);g.Color=ColorSequence.new(Color3.new(1,1,1),Color3.new(.6,.7,.9));g.Rotation=90
     end
+    if gear and k>1 then
+        local art=Instance.new("ImageLabel",root)
+        art.Size=pos(1,1);art.BackgroundTransparency=1;art.Image="rbxthumb://type=GamePass&id="..G.gear[k][2].."&w=150&h=150"
+        root.Rotation=0;Instance.new("UICorner",art).CornerRadius=UDim.new(.24,0)
+        return
+    end
     if not gear and k==5 then
         for _,side in {-1,1} do
             for j=0,2 do
@@ -50,6 +56,22 @@ local function badge(parent,k,c,gear)
     else
         for j=0,5 do tile(.04+j*.13,.62-.52*(j/5)^3,.24,.24,if j==5 then ice else c,.5) end
     end
+end
+local function partBadge(r,d,tone)
+    badge(r,d.slotIndex,tone,false)
+    local root=r.Badge
+    root.Rotation=0
+    local art=Instance.new("ImageLabel")
+    art.Size=pos(1,1);art.BackgroundColor3=Color3.fromRGB(9,14,38)
+    art.Image="rbxassetid://75137421732303"
+    local x=(d.index-1)%8
+    local y=math.floor((d.index-1)/8)
+    -- Roblox serves this atlas at 1024 x 655. Keep it visible to request the texture.
+    art.ImageRectOffset=Vector2.new(x*128,y*131)
+    art.ImageRectSize=Vector2.new(128,131)
+    art.BackgroundTransparency=1
+    art.Parent=root
+    Instance.new("UICorner",art).CornerRadius=UDim.new(.2,0)
 end
 V.badge=badge
 local function price(b,id,product,prefix)
@@ -88,23 +110,26 @@ function V.mount(body,frame,label,button,stroke,scaled,centered,partImage,colors
     local controls={}
     local function redraw(s)
         current=s
-        local keys={section,rarity,slot,s.titleIndex,s.equipped,s.rental,s.rentalEnd,s.titleTickets}
-        for _,u in s.units do table.insert(keys,u.id..u.status..u.part) end
+        local keys={section,rarity,slot,s.titleIndex,s.equipped,s.rental,s.rentalEnd,s.titleTickets,s.paidSpins,s.bonusSpins,s.doses,s.luckUntil,s.speedEnd,s.speedTickets,s.coins,tostring(s.customRack)}
+        for _,u in s.units do table.insert(keys,u.id..u.status..u.part..tostring(u.pinned)) end
         for id in s.licenses do table.insert(keys,id) end
+        if section==4 then table.insert(keys,math.floor(os.time()/60)) end
         local sig=table.concat(keys,"|")
         if sig==previous then return end
         previous=sig
-        body.Parent.Title.Text="Almacén  /  "..({"Piezas","Combate","Títulos"})[section]
+        body.Parent.Title.Text="Almacén  /  "..({"Piezas","Combate","Títulos","Premios"})[section]
         for _,child in list:GetChildren() do if child:IsA("Frame") then child:Destroy() end end
         for _,c in controls do c:Destroy() end;table.clear(controls)
         local function control(...) table.insert(controls,btn(body,...)) end
-        for i,name in {"Piezas","Combate","Títulos"} do
-            control("Cat"..i,name,.01+(i-1)*.161,.15,.151,.12,if i==section then colors.teal else colors.muted,function()
+        for i,name in {"Piezas","Combate","Títulos","Premios"} do
+            control("Cat"..i,name,.006+(i-1)*.135,.15,.128,.12,if i==section then colors.teal else colors.muted,function()
                 section=i;rarity=0;slot=0;list.CanvasPosition=Vector2.zero;redraw(current)
             end)
         end
-        if section~=3 then
-            control("Rarity",if rarity==0 then "Rareza +" else names[rarity].." +",.5,.15,.23,.12,if rarity==0 then colors.orange else C.tiers[rarity].color,function()
+        if section==4 then
+            table.insert(controls,txt(body,"Hint","Las piezas ganadas están en Piezas",.55,.15,.44,.12,colors.teal))
+        elseif section~=3 then
+            control("Rarity",if rarity==0 then "Rareza +" else names[rarity].." +",.55,.15,.19,.12,if rarity==0 then colors.orange else C.tiers[rarity].color,function()
                 local box=frame(body,"Options",pos(.49,.28),pos(.5,.7),colors.bg);box.ZIndex=6
                 table.insert(controls,box)
                 for n=0,(if section==1 then 7 else 5) do
@@ -120,7 +145,7 @@ function V.mount(body,frame,label,button,stroke,scaled,centered,partImage,colors
                 table.insert(controls,txt(body,"Hint","J · Golpear   G · Soltar",.74,.15,.24,.12,colors.orange))
             end
         else
-            local b=btn(body,"Ticket","…",.5,.15,.48,.12,colors.orange,function()
+            local b=btn(body,"Ticket","…",.55,.15,.43,.12,colors.orange,function()
                 if prices[G.extras.title] then action:FireServer("wheelAction","title") end
             end)
             table.insert(controls,b)
@@ -136,17 +161,36 @@ function V.mount(body,frame,label,button,stroke,scaled,centered,partImage,colors
             txt(r,"Name",name,.03,.025,.94,.16,tone)
             return r
         end
-        if section==1 then
+        if section==4 then
+            local function reward(name,value,note,color)
+                local r=card(name,color)
+                txt(r,"Amount",tostring(value),.04,.25,.92,.36,colors.white)
+                txt(r,"Note",note,.03,.66,.94,.26,color)
+            end
+            reward("Mutacoins",s.coins.." M","Saldo total",colors.lime)
+            reward("Giros extra",s.bonusSpins,"Ganados en la ruleta",colors.teal)
+            reward("Giros comprados",s.paidSpins,"Ruleta y M",colors.orange)
+            reward("Suerte x2",s.doses.." dosis","Activa en Ruleta y M",colors.lime)
+            reward("Velocidad x2",s.speedTickets.." fichas","10 min por ficha",colors.teal)
+            reward("Título temporal",s.titleTickets.." fichas","24 h en Títulos",colors.orange)
+            for _,info in {{"Suerte",s.luckUntil},{"Velocidad",s.speedEnd},{"Título",s.rentalEnd}} do
+                if info[2]>os.time() then reward(info[1].." activo",math.ceil((info[2]-os.time())/60).." min","Tiempo restante",colors.teal) end
+            end
+        elseif section==1 then
             for _,u in s.units do
                 local d=C.parts[u.part]
                 if (rarity>0 and d.tier~=rarity) or (slot>0 and slot~=d.slotIndex) then continue end
                 local tone=C.tiers[d.tier].color
                 local r=card(d.name,tone)
-                badge(r,d.slotIndex,tone,false)
+                partBadge(r,d,tone)
                 txt(r,"Tier",names[d.tier],.49,.24,.49,.19,tone)
                 txt(r,"Rate","+"..d.rate.." M/s",.49,.46,.49,.17,colors.white)
                 local can=u.status=="stored" and tonumber(u.id:match(":(%d+)$"))>4
-                txt(r,"Status",if u.status=="installed" then "Instalada" elseif u.status=="pending" then "En tránsito" elseif can then "Guardada" else "Inicial",.02,.73,if can then .59 else .96,.21,colors.muted)
+                if u.status=="stored" then
+                    btn(r,"Pin",if u.pinned then "Retirar" else "Exhibir",.03,.7,if can then .55 else .94,.26,if u.pinned then colors.orange else colors.teal,function()
+                        action:FireServer("locker","pin",u.id)
+                    end)
+                else txt(r,"Status",if u.status=="installed" then "Instalada" else "En tránsito",.02,.73,.96,.21,colors.muted) end
                 if can then
                     local b;local untilTime=0
                     b=btn(r,"Trash","🗑️",.61,.70,.36,.26,colors.red,function()

@@ -4,47 +4,119 @@ local V={}
 local tween=game:GetService("TweenService")
 local player=game.Players.LocalPlayer
 local function shape(index)
-    local m=Instance.new("Model")
-    local tone=C.tiers[G.gear[index][3]].color
-    local dark=Color3.fromRGB(24,35,57)
-    local function block(x,y,z,w,h,d,color,lit)
+    local model=Instance.new("Model")
+    local palette,blocks=unpack(require(script.Parent.ForgeData)[index])
+    for _,b in blocks do
+        local x,y,z,w,h,d,c,k,angle=unpack(b)
+        local part=Instance.new("Part")
+        part.Material=if c==2 then Enum.Material.Neon else Enum.Material.Metal
+        part.Color=Color3.fromHex(string.format("%06x",palette[c+1]))
+        part.CFrame=CFrame.new(x,y,z)*CFrame.Angles(0,0,math.rad(angle))
+        part.Size=Vector3.new(w,h,d)
+        if k==1 then part.Shape=Enum.PartType.Ball
+        elseif k==2 then
+            part.Shape=Enum.PartType.Cylinder;part.Size=Vector3.new(h,w,d)
+            part.CFrame*=CFrame.Angles(0,0,math.pi/2)
+        end
+        part.CanQuery=false;part.CanTouch=false;part.CanCollide=false;part.Anchored=true;part.Massless=true
+        part.Parent=model
+        if not model.PrimaryPart then model.PrimaryPart=part end
+    end
+    return model
+end
+
+local function strike(char,i)
+    local joints={}
+    for _,j in char:GetDescendants() do
+        if j:IsA("Motor6D") or j:IsA("AnimationConstraint") then joints[j.Name:gsub(" ","")]=j end
+    end
+    local run=game.RunService
+    local saved={}
+    local function restore()
+        for j,cf in saved do if j.Parent then j.Transform=cf end end
+        table.clear(saved)
+    end
+    local before=run.PreAnimation:Connect(restore)
+    local function pose(key,x,y,z)
+        local j=joints[key]
+        if j and j.Parent then
+            saved[j]=j.Transform
+            j.Transform*=CFrame.Angles(x,y,z)
+        end
+    end
+    local elapsed=0
+    local step
+    step=run.PreSimulation:Connect(function(dt)
+        elapsed+=dt
+        local t=math.min(1,elapsed/(if i==5 then .74 else .46))
+        if t>=1 or not char.Parent then restore();before:Disconnect();step:Disconnect();return end
+        local prep=math.sin(math.pi*math.min(t/.43,1))
+        local force=math.sin(math.pi*math.clamp((t-.22)/.78,0,1))^.65
+        local twist=.51*prep-.67*force
+        local arm=if i<6 then 1.62*force-.54*prep else 1.43*force+.33*prep
+        pose("Waist",-.16*prep+.19*force,twist,0)
+        pose("RootJoint",.1*prep,0,-twist*.6)
+        pose("Neck",-.1*force,-twist*.52,0)
+        if char:FindFirstChild("Torso") then
+            pose("RightShoulder",0,0,arm);pose("LeftShoulder",0,0,-.52*prep)
+        else
+            pose("RightShoulder",arm,.15*force,.14*prep)
+            pose("RightElbow",1.28*prep,0,0);pose("LeftShoulder",.68*prep-.4*force,0,-.25*force)
+            pose("LeftElbow",.69*force,0,0)
+            pose("LeftHip",.23*force,0,0);pose("RightHip",-.21*force,0,0)
+        end
+    end)
+end
+
+local function impactAudio(r,i)
+    local s=Instance.new("Sound")
+    s.SoundId="rbxassetid://83139173575724";s.Volume=.68
+    s.SoundGroup=game.SoundService:FindFirstChild("MFWorkshop")
+    s.RollOffMaxDistance=65;s.Parent=r
+    local function play()
+        if not s.Parent then return end
+        s.TimePosition=2*(i-1);s:Play()
+        game.Debris:AddItem(s,1.78)
+    end
+    if s.IsLoaded then play() else s.Loaded:Once(play) end
+    game.Debris:AddItem(s,6)
+end
+
+local function burst(r,i,color)
+    local function shard(cf,size,goal,duration,tint)
         local p=Instance.new("Part")
-        p.Size=Vector3.new(w,h,d);p.CFrame=CFrame.new(x,y,z);p.Color=color
-        p.Material=if lit then Enum.Material.Neon else Enum.Material.Metal
-        p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.Massless=true;p.Parent=m
-        return p
+        p.Name="ForgeFX";p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false
+        p.CFrame=cf;p.Size=size;p.Material=Enum.Material.Neon;p.Color=tint;p.Parent=workspace
+        tween:Create(p,TweenInfo.new(duration),{CFrame=goal,Transparency=1}):Play()
+        game.Debris:AddItem(p,duration+.02)
     end
-    local base=block(0,0,0,1.05,.75,.96,dark)
-    m.PrimaryPart=base
-    if index<6 then
-        block(0,.34,0,1.17,.22,1.1,tone,true)
-        block(0,-.45,0,1.25,.83,1.08,tone)
-        for i=-1.5,1.5 do
-            block(i*.31,-.78,-.46,.27,.51,.39,dark)
-            block(i*.31,-.86,-.68,.21,.21,.08,tone,true)
+    if i==3 then
+        task.spawn(function()
+            for _=1,12 do
+                if not r.Parent then break end
+                local a=r.Position+Vector3.new(0,2.6,0)
+                for step=1,5 do
+                    local b=r.Position+Vector3.new(math.random(-14,14)*.1,2.6-step,math.random(-14,14)*.1)
+                    local cf=CFrame.lookAt((a+b)/2,b)
+                    shard(cf,Vector3.new(.085,.085,(b-a).Magnitude),cf,.17,color);a=b
+                end
+                task.wait(.15)
+            end
+        end)
+    elseif i==6 then
+        for j=1,9 do
+            local cf=r.CFrame*CFrame.Angles(0,j*.698,0)*CFrame.new(0,-1.1,1.22)*CFrame.Angles(.23,0,.18)
+            shard(cf,Vector3.new(.48,2+j%3,.48),cf*CFrame.new(0,.65,0),4,color)
         end
-        block(-.65,-.44,-.34,.37,.71,.5,dark)
-        local gem=block(0,-.38,.57,.48,.48,.12,dark)
-        gem.CFrame*=CFrame.Angles(0,0,.785)
-        block(0,-.38,.66,.2,.2,.08,tone,true)
-    else
-        block(0,.4,-.82,1.17,1.06,2.6,dark)
-        block(0,1,-.9,.4,.22,1.62,tone,true)
-        for j=1,3 do
-            local s=if index==7 then .7+j*.33 else 1.1-j*.08
-            local ring=block(0,.4,-1.35-j*.43,.24,s,s,tone,j~=2)
-            ring.Shape=Enum.PartType.Cylinder;ring.CFrame*=CFrame.Angles(0,math.pi/2,0)
+    elseif i==5 or i==7 then
+        for j=1,20 do
+            local far=r.CFrame*CFrame.Angles(0,j*math.pi/10,0)*CFrame.new(0,0,if i==5 then 12 else 6)
+            local near=far*CFrame.new(0,0,if i==5 then -11 else -5)
+            shard(if i==5 then near else far,Vector3.new(.22,.12,1.8),if i==5 then far else near,.48,color)
         end
     end
-    return m
 end
-function V.preview(v,i)
-    local m=shape(i);m.Parent=v
-    local cam=Instance.new("Camera",v)
-    local cf,size=m:GetBoundingBox()
-    cam.FieldOfView=35;cam.CFrame=CFrame.lookAt(cf.Position+Vector3.new(1,.48,if i<6 then 1.5 else -.52).Unit*size.Magnitude*1.45,cf.Position)
-    v.Ambient=Color3.fromRGB(195,200,220);v.CurrentCamera=cam
-end
+
 function V.sound(parent,name,pitch,volume)
     local s=Instance.new("Sound",parent);s.SoundId="rbxasset://sounds/"..name
     s.SoundGroup=game.SoundService:FindFirstChild("MFWorkshop");s.Volume=volume;s.PlaybackSpeed=pitch
@@ -68,13 +140,7 @@ end
 function V.effect(kind,d)
     if kind=="strike" then
         local char=d.attacker and d.attacker.Character
-        local joint=char and (char:FindFirstChild("RightShoulder",true) or char:FindFirstChild("Right Shoulder",true))
-        if not joint or not joint:IsA("Motor6D") then return end
-        local base=joint.C0
-        local angle=if d.index<6 then 1.55 else 1.32
-        local motion=if joint.Name=="Right Shoulder" then CFrame.Angles(0,0,angle) else CFrame.Angles(angle,0,0)
-        tween:Create(joint,TweenInfo.new(.15,Enum.EasingStyle.Quad,Enum.EasingDirection.Out,0,true),{C0=base*motion}):Play()
-        V.sound(joint.Part1,"action_falling.ogg",2,.15)
+        if char then strike(char,d.index) end
         return
     end
     if kind~="impact" then return end
@@ -82,9 +148,9 @@ function V.effect(kind,d)
     local r=char and char:FindFirstChild("HumanoidRootPart")
     if not r then return end
     local i=d.index
+    impactAudio(r,i)
     local duration=({.4,.4,2,4,1.2,4,.6})[i]
     local color=({Color3.new(1,1,1),Color3.fromRGB(205,220,236),Color3.fromRGB(43,147,255),Color3.fromRGB(255,89,21),Color3.fromRGB(175,255,34),Color3.fromRGB(80,221,255),Color3.fromRGB(184,72,255)})[i]
-    V.sound(r,if i==6 then "volume_slider.ogg" else "impact_water.mp3",if i==5 then .32 elseif i==6 then 2.5 else .9,.55)
     if i==2 and d.victim==player then
         local h=char:FindFirstChildOfClass("Humanoid")
         if h then
@@ -99,8 +165,18 @@ function V.effect(kind,d)
     glow.DepthMode=Enum.HighlightDepthMode.Occluded;glow.FillTransparency=if i==6 then .16 else .5
     game.Debris:AddItem(glow,duration)
     if player:GetAttribute("MFParticles")==false then return end
+    burst(r,i,color)
+    if i==4 then
+        local a=Instance.new("Attachment",r);a.Position=Vector3.new(0,1,0)
+        local b=Instance.new("Attachment",r);b.Position=Vector3.new(0,-1,0)
+        local trail=Instance.new("Trail",r);trail.Attachment0=a;trail.Attachment1=b
+        trail.Color=ColorSequence.new(Color3.fromRGB(255,232,60),color)
+        trail.Transparency=NumberSequence.new(.1,1);trail.Lifetime=.43;trail.LightEmission=1
+        for _,obj in {a,b,trail} do game.Debris:AddItem(obj,4) end
+    end
     if i==4 then local fire=Instance.new("Fire",r);fire.Size=5;fire.Heat=4;game.Debris:AddItem(fire,4) end
     local fx=Instance.new("ParticleEmitter",r)
+    fx.Texture="rbxasset://textures/particles/"..(if i==4 then "fire_main.dds" elseif i==5 then "smoke_main.dds" else "sparkles_main.dds")
     fx.Color=ColorSequence.new(color);fx.LightEmission=1;fx.Rate=32;fx.Speed=NumberRange.new(2,6)
     fx.Lifetime=NumberRange.new(.2,.6);fx.Size=NumberSequence.new(.4,0);fx.SpreadAngle=Vector2.new(180,180)
     fx:Emit(if i==5 then 65 else 15);game.Debris:AddItem(fx,duration)

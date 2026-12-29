@@ -4,6 +4,33 @@ local player=game.Players.LocalPlayer
 local action=game.ReplicatedStorage.MutantFactoryRemotes.Action
 local prices={}
 local UI={}
+local function scene()
+    local map=workspace:FindFirstChild("MutantFactoryMap")
+    local wheel=map and map:FindFirstChild("Ruleta")
+    local core=wheel and wheel:FindFirstChild("Core")
+    if not core then return end
+    local origin=core.CFrame*CFrame.Angles(0,-math.pi/2,0)*CFrame.new(0,0,1.22)
+    local parts={}
+    for _,piece in wheel:GetChildren() do
+        if piece.Name=="Arc" or piece.Name=="Crystal" then
+            local cf=piece:GetAttribute("Home") or piece.CFrame
+            piece:SetAttribute("Home",cf)
+            parts[piece]=origin:ToObjectSpace(cf)
+        end
+    end
+    local fx=core:FindFirstChild("SpinFX") or Instance.new("ParticleEmitter")
+    fx.Name="SpinFX";fx.Texture="rbxasset://textures/particles/sparkles_main.dds"
+    fx.Rate=0;fx.LightEmission=1;fx.Lifetime=NumberRange.new(.4,.9);fx.Speed=NumberRange.new(6,13)
+    fx.SpreadAngle=Vector2.new(180,180);fx.Size=NumberSequence.new(.65,0);fx.Parent=core
+    return function(angle,tickAt,finish)
+        local cf=origin*CFrame.Angles(0,0,math.rad(angle-30))
+        for obj,relative in parts do if obj.Parent then obj.CFrame=cf*relative end end
+        if tickAt and fx.Parent and player:GetAttribute("MFParticles")~=false then
+            fx.Color=ColorSequence.new(W.items[finish or 1+math.floor(angle/60)%6][6])
+            fx:Emit(if finish then 48 else 3)
+        end
+    end
+end
 local V=require(script.Parent.GearVisual)
 local speedId=require(game.ReplicatedStorage.MutantFactoryShared.GearCatalog).extras.speed
 local function sprinkle(panel,count)
@@ -120,6 +147,7 @@ function UI.result(body,i,message,fast)
     local duration=if fast then 1.175 else 2.35
     local p=body:FindFirstChild("Wheel")
     local prize="Ganaste "..W.items[i][1]
+    local rotate=scene()
     if not p then message(prize);return end
     p:SetAttribute("Busy",true)
     local disc=p.Orbit.Dial
@@ -133,9 +161,10 @@ function UI.result(body,i,message,fast)
         local t,last=0,-1
         repeat
             t=math.min(1,t+game.RunService.RenderStepped:Wait()/duration)
-            if not p.Parent then return end
             local angle=start+degrees*game.TweenService:GetValue(t,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
             local tickIndex=math.floor(angle/60)
+            if rotate then rotate(angle,tickIndex~=last or t>=1,if t>=1 then i else nil) end
+            if not p.Parent then continue end
             if tickIndex~=last then
                 last=tickIndex;V.sound(game.SoundService,"volume_slider.ogg",1.8,.075);sprinkle(p,2)
             end

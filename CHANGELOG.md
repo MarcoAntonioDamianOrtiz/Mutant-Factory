@@ -2,6 +2,12 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.38.0
+
+- Vitrinas personalizables, premios en el almacén y ruleta del mapa sincronizada con el menú.
+- Siete modelos de equipo, animaciones de combate, audio por impacto y efectos de hielo, fuego, gravedad, radiación y electricidad.
+- Dieciséis iconos comerciales actualizados, sin cambios de precios.
+
 ## 0.37.0
 
 - Almacén por rareza, títulos, equipo y combate en incursiones voluntarias.

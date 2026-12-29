@@ -40,9 +40,40 @@ function Combat.bind(active,raids,update,allow,store)
             v.VectorVelocity=dir*dist/duration+Vector3.yAxis*3;v.Parent=r
             local slot=raids.slots[victim]
             if slot and slot.match and slot.match.runner==victim then slot.match.pushUntil=now+duration+.25 end
-            task.delay(duration,function()
+            local start=r.Position
+            local elapsed=0
+            local pre,post
+            local function finish()
+                pre:Disconnect();post:Disconnect()
                 v:Destroy();attachment:Destroy()
                 if r.Parent then r.AssemblyLinearVelocity=Vector3.zero end
+            end
+            pre=game.RunService.PreSimulation:Connect(function(dt)
+                if not r.Parent or not v.Parent then finish();return end
+                local remaining=math.max(0,dist-(r.Position-start):Dot(dir))
+                v.VectorVelocity=dir*math.min(dist/duration,remaining/math.max(dt,.001))+Vector3.yAxis*2
+            end)
+            post=game.RunService.PostSimulation:Connect(function(dt)
+                elapsed+=dt
+                if not r.Parent then finish();return end
+                local projected=(r.Position-start):Dot(dir)
+                if projected>=dist-.05 or elapsed>=duration+.055 then
+                    if projected>dist and projected-dist<5 then r.CFrame-=dir*(projected-dist) end
+                    if index==5 and h.PlatformStand then
+                        -- Keep a tumbling avatar from rolling past the landing point.
+                        r.AssemblyAngularVelocity=Vector3.zero
+                        local brake=Instance.new("LinearVelocity")
+                        brake.Attachment0=Instance.new("Attachment",r)
+                        brake.VelocityConstraintMode=Enum.VelocityConstraintMode.Plane
+                        brake.PrimaryTangentAxis=Vector3.xAxis; brake.SecondaryTangentAxis=Vector3.zAxis
+                        brake.PlaneVelocity=Vector2.zero; brake.MaxForce=r.AssemblyMass*1300
+                        brake.Parent=r
+                        local remaining=math.max(.05,stun-elapsed)
+                        game.Debris:AddItem(brake.Attachment0,remaining)
+                        game.Debris:AddItem(brake,remaining)
+                    end
+                    finish()
+                end
             end)
         end
         if stun>0 then
@@ -61,7 +92,7 @@ function Combat.bind(active,raids,update,allow,store)
                 h:ChangeState(Enum.HumanoidStateType.GettingUp)
             end)
         end
-        task.delay(math.max(stun,duration)+.05,function()
+        task.delay(math.max(stun,duration)+.15,function()
             if r.Parent and r:CanSetNetworkOwnership() then r:SetNetworkOwnershipAuto() end
         end)
         update:FireAllClients("impact",{victim=victim,index=index,point=r.Position})
@@ -91,7 +122,17 @@ function Combat.bind(active,raids,update,allow,store)
         orb.Name="Pulse";orb.Shape=Enum.PartType.Ball;orb.Size=Vector3.one*(if index==6 then .85 else 1.55)
         orb.Material=Enum.Material.Neon;orb.Color=if index==6 then Color3.fromRGB(99,227,255) else Color3.fromRGB(187,97,255)
         orb.Anchored=true;orb.CanCollide=false;orb.CanTouch=false;orb.CanQuery=false
-        orb.Position=r.Position;orb.Parent=workspace
+        orb.CFrame=CFrame.lookAt(r.Position,t.Position)
+        if index==6 then orb.Shape=Enum.PartType.Block;orb.Size=Vector3.new(.48,.48,1.68) end
+        orb.Parent=workspace
+        local top=Instance.new("Attachment",orb);top.Position=Vector3.new(0,.4,0)
+        local bottom=Instance.new("Attachment",orb);bottom.Position=Vector3.new(0,-.4,0)
+        local trail=Instance.new("Trail",orb);trail.Attachment0=top;trail.Attachment1=bottom
+        trail.Lifetime=.17;trail.LightEmission=1;trail.Color=ColorSequence.new(orb.Color);trail.Transparency=NumberSequence.new(0,1)
+        if index==7 then
+            local ring=Instance.new("CylinderHandleAdornment",orb)
+            ring.Adornee=orb;ring.Radius=1.8;ring.Height=.12;ring.Color3=orb.Color;ring.Transparency=.56
+        end
         game.Debris:AddItem(orb,2)
         local direction=delta.Unit
         local left=70

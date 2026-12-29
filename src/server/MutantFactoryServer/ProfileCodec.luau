@@ -98,7 +98,7 @@ function Codec.encode(p,uid)
         if type(u)~="table" or type(u.id)~="string" or #u.id>64 or not int(u.part,1,#C.parts) or (u.status~="stored" and u.status~="pending" and u.status~="installed") then return nil end
         local prefix=tostring(uid)..":";local serial=tonumber(u.id:sub(#prefix+1))
         if u.id:sub(1,#prefix)~=prefix or not int(serial,1,p.serial) or u.id~=prefix..tostring(serial) or seen[u.id] then return nil end
-        local unit={id=u.id,part=u.part,status=u.status,bound=u.bound==true};copy.units[i]=unit;seen[u.id]=unit;found[u.part]=true
+        local unit={id=u.id,part=u.part,status=u.status,bound=u.bound==true,pinned=u.pinned==true and u.status=="stored"};copy.units[i]=unit;seen[u.id]=unit;found[u.part]=true
         if u.status=="installed" then installed+=1 end
     end
     if p.exchange~=nil then
@@ -188,6 +188,7 @@ function Codec.encode(p,uid)
     end
     copy.premium=p.premium or 0
     if not int(copy.premium,0,p.coins) then return nil end
+    copy.customRack=p.customRack==true
     copy.licenses={}
     if p.licenses~=nil then
         if type(p.licenses)~="table" then return nil end

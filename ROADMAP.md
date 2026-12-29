@@ -21,7 +21,8 @@ La versión estable se identifica en GitHub Releases. El número de guardado de 
 | 0.35.0 | Beta privada y equilibrado | Validación en Studio |
 | 0.36.0 | Ruleta, productos, fachadas y pisos por Mutacoins | Validación en Studio |
 | 0.37.0 | Títulos, equipo y combate | Validación en Studio |
-| 0.38.0 | Pruebas privadas en dispositivos y entre cuentas | Siguiente |
+| 0.38.0 | Vitrinas y arsenal | Validación en Studio |
+| 0.39.0 | Pruebas privadas en dispositivos y entre cuentas | Siguiente |
 | 1.0.0 | Lanzamiento público | Pendiente de autorización |
 
 ## Validación pendiente de incursiones

@@ -110,15 +110,16 @@ end
 local function state(player)
     local p=active[player]; local idx=plots:get(player.UserId); if not p or not idx then return end
     S.settle(p,time());syncStats(player,p);local units={};local pending=0
-    for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
+    for _,u in p.units do if u.status~="stored" then u.pinned=nil end
+        units[#units+1]={id=u.id,part=u.part,status=u.status,pinned=u.pinned==true}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
     for id in Progress.missions do S.mission(p,id,os.time(),false) end
-    return {licenses=p.verified or {},equipped=player:GetAttribute("MFGear") or 1,titleIndex=player:GetAttribute("MFTitle") or 0,rental=p.rental,rentalEnd=p.rentalEnd,titleTickets=p.titleTickets,speedTickets=p.speedTickets,speedEnd=p.speedEnd,premium=p.premium or 0,deck=p.deck,nextSpin=p.nextSpin,paidSpins=p.paidSpins,bonusSpins=p.bonusSpins,doses=p.doses,luckUntil=p.luckUntil,medals=p.medals,badge=p.badge,fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),music=p.music,effects=p.effects,volcano=p.volcano,kits=p.kits,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,exclusives=p.exclusives,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,genes=p.genes,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,surveys=p.surveys,trail=p.trail,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {customRack=p.customRack==true,licenses=p.verified or {},equipped=player:GetAttribute("MFGear") or 1,titleIndex=player:GetAttribute("MFTitle") or 0,rental=p.rental,rentalEnd=p.rentalEnd,titleTickets=p.titleTickets,speedTickets=p.speedTickets,speedEnd=p.speedEnd,premium=p.premium or 0,deck=p.deck,nextSpin=p.nextSpin,paidSpins=p.paidSpins,bonusSpins=p.bonusSpins,doses=p.doses,luckUntil=p.luckUntil,medals=p.medals,badge=p.badge,fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),music=p.music,effects=p.effects,volcano=p.volcano,kits=p.kits,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,exclusives=p.exclusives,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,genes=p.genes,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,surveys=p.surveys,trail=p.trail,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
-local function stockRack(lab,units)
+local function stockRack(lab,units,manual)
     local bins={}
     for i=#units,1,-1 do
-        if units[i].status=="stored" then table.insert(bins,units[i].part) end
+        if units[i].status=="stored" and (not manual or units[i].pinned) then table.insert(bins,units[i].part) end
         if #bins==3 then break end
     end
     local sig=table.concat(bins,",")
@@ -147,8 +148,13 @@ local function stockRack(lab,units)
             if j==2 then
                 local light=Instance.new("PointLight",pad);light.Color=tone;light.Range=3;light.Brightness=.75
                 local fx=Instance.new("ParticleEmitter",pad);fx.Name="Rarity"
-                fx.Color=ColorSequence.new(tone);fx.Rate=2;fx.Lifetime=NumberRange.new(.6,1.2);fx.Speed=NumberRange.new(.6,1)
-                fx.EmissionDirection=Enum.NormalId.Right;fx.Size=NumberSequence.new(.08,0);fx.LightEmission=.9
+                local tier=Catalog.parts[index].tier
+                fx.Texture="rbxasset://textures/particles/"..(if tier<=2 then "smoke_main.dds" elseif tier>=6 then "fire_main.dds" else "sparkles_main.dds")
+                fx.SpreadAngle=Vector2.new(tier*7,tier*7);fx.Rotation=NumberRange.new(-180,180)
+                fx.RotSpeed=NumberRange.new(-tier*30,tier*30)
+                fx.Transparency=NumberSequence.new(.65,1)
+                fx.Color=ColorSequence.new(tone,tone:Lerp(Color3.new(1,1,1),.65));fx.Rate=tier+1;fx.Lifetime=NumberRange.new(.6,1.2);fx.Speed=NumberRange.new(.6,1)
+                fx.EmissionDirection=Enum.NormalId.Right;fx.Size=NumberSequence.new(if tier<=2 then .32 else .09+.02*tier,0);fx.LightEmission=.9
             end
         end
         m:PivotTo(m:GetPivot()+Vector3.yAxis*.22)
@@ -159,7 +165,7 @@ local function publish(player)
     local data=state(player);if data then
         local lab=world.labs[data.plot]
         player:SetAttribute("MFEstela",data.trail)
-        stockRack(lab,data.units)
+        stockRack(lab,data.units,data.customRack)
         if lab.progress~=data.deck or lab.owned~=data.loft then
             Gallery.progress(lab,data.deck,data.loft);lab.owned=data.loft;lab.progress=data.deck
         end

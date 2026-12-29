@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.37.0)
+## Prueba rápida: prototipo (base de versionado 0.38.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -227,6 +227,16 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 ```
 
 La fuente editable está en `assets/source/world/industrial/Industrial.blend`. Los IDs y las medidas de referencia se registran en `assets/roblox-assets.json` y `tools/normalize_blender_templates.luau`. El lugar privado se guardó en la versión 26. Se probaron 77 casos y una partida individual. Falta una sesión con propietario y visitante simultáneos.
+
+## Vitrinas y arsenal v0.38.0
+
+En **Archivo → Piezas**, pulsa **Exhibir** en una pieza guardada para pasar de exhibición automática a manual. Puedes fijar hasta tres piezas. **Retirar** libera su espacio sin borrar la pieza. El servidor guarda la selección de cada cuenta. Una pieza instalada deja de estar expuesta.
+
+En **Archivo → Premios**, consulta el saldo y los giros, dosis y fichas disponibles. La suerte ganada al girar se activa al instante. Las piezas se guardan en Piezas. Cada giro mueve la ruleta del mapa localmente para quien juega, incluso si cierra el menú durante la animación.
+
+El equipo de combate se fabrica con `tools/forge_equipment.py` en Blender. El script guarda el archivo fuente y exporta `ForgeData.luau`. El cliente reconstruye los siete modelos con primitivas nativas. Los siete efectos originales se generan con `python tools/forge_sfx.py Forge38.wav` y NumPy.
+
+La prueba de integración usa los dos scripts MFCombatCheck de tests en una sesión temporal de Studio con el argumento Forge38. Simula las licencias y la elegibilidad de la incursión para aislar los impactos, la recuperación y el alcance. No ejecuta cobros.
 
 ## Catálogo y combate v0.37.0
 

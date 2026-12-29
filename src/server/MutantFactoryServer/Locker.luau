@@ -1,6 +1,20 @@
 local G=require(game.ReplicatedStorage.MutantFactoryShared.GearCatalog)
 local market=game:GetService("MarketplaceService")
 local Locker={}
+function Locker.pin(p,id)
+    if type(id)~="string" or p.exchange then return false end
+    local count=0
+    local unit
+    for _,u in p.units do
+        if u.status~="stored" then u.pinned=nil
+        elseif u.id==id then unit=u
+        elseif u.pinned then count+=1 end
+    end
+    if not unit or count>=3 and not unit.pinned then return false end
+    unit.pinned=not unit.pinned
+    p.customRack=true
+    return true
+end
 function Locker.delete(p,id,part)
     if p.exchange or type(id)~="string" or #id>64 then return false end
     for i,u in p.units do
@@ -64,7 +78,9 @@ function Locker.bind(active,action,allow,notify,publish,raids)
     action.OnServerEvent:Connect(function(player,kind,verb,id,part)
         if kind~="locker" or not allow(player,"locker",.28) then return end
         local p=active[player]
-        if verb=="delete" then
+        if verb=="pin" then
+            if not Locker.pin(p,id) then notify(player,"Quita una pieza de la vitrina para exhibir otra");return end
+        elseif verb=="delete" then
             if not Locker.delete(p,id,part) then notify(player,"Pieza protegida o en uso");return end
             notify(player,"Pieza eliminada")
         elseif type(id)~="number" or id%1~=0 then return

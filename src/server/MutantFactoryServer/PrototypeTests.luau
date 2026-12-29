@@ -1296,6 +1296,19 @@ return function()
         q.verified=q.licenses;assert(L.owns(q,g.gear[5]))
         assert(g.titleIndex("MISTICO")==3 and g.titleIndex("Rey")==1)
     end)
+    test("127 manual displays persist and reject other players' items",function()
+        local p=state().new(813,0)
+        local L=require(script.Parent.Locker)
+        local codec=require(script.Parent.ProfileCodec)
+        assert(not L.pin(p,"814:1"))
+        for i=1,3 do assert(L.pin(p,p.units[i].id)) end
+        assert(not L.pin(p,p.units[4].id))
+        local q=codec.decode(codec.encode(p,813),813,1)
+        assert(q.customRack and q.units[2].pinned and L.pin(q,q.units[2].id))
+        assert(L.pin(q,q.units[4].id))
+        q.units[2].status="pending"
+        assert(not L.pin(q,q.units[2].id))
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}
