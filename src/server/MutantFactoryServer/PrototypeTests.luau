@@ -77,8 +77,10 @@ return function()
         assert(S.collect(p,1000)==6000 and S.collect(p,1000)==0)
         S.disconnect(p,1010); S.reconnect(p,2000); assert(S.collect(p,2000)==100)
     end)
-    test("07 assembly discards forged extra keys",function()
+    test("07 assembly rejects unexpected fields before accepting four slots",function()
         local S=state();local p=S.new(1,0);local ids={p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id,extra=p.units[4].id}
+        assert(not S.assemble(p,ids,0) and not p.creature and p.coins==100)
+        ids.extra=nil
         assert(S.assemble(p,ids,0));assert(S.rate(p)==10 and p.creature.units.extra==nil)
     end)
     test("08 first Inferno, incorrect pattern, one discovery reward",function()
@@ -872,8 +874,10 @@ return function()
     test("85 interruption, timeout, teleport and recovery",function()
         local r,a,b,m=duel();local v=Vector3.zero;local far=Vector3.zAxis*120
         assert(not R.step(m,11,v,v,far) and R.step(m,12,v,v,far)=="recover")
-        assert(R.step(m,13,nil,v,far)=="return" and R.step(m,13,v,nil,far)=="return")
-        assert(R.step(m,13,far,v,far)=="return" and R.step(m,60,v,v,far)=="return")
+        assert(R.step(m,13,v,far,v)=="recover")
+        local function fresh() local _,_,_,race=duel();return race end
+        assert(R.step(fresh(),13,nil,v,far)=="return" and R.step(fresh(),13,v,nil,far)=="return")
+        assert(R.step(fresh(),13,far,v,far)=="return" and R.step(fresh(),60,v,v,far)=="return")
         assert(r:finish(m,13,nil) and not r:finish(m,14,a) and not a.trophy and not b.trophy)
     end)
     test("86 trap cost cap and migration",function()
@@ -1130,6 +1134,55 @@ return function()
     test("110 structural shadows with lightweight inlays",function()
         local lab=workspace.MutantFactoryMap.Lab1
         assert(lab.BackWall.CastShadow and not lab.FloorGuide.CastShadow and not lab.WallSignal.CastShadow)
+    end)
+    test("111 reconnect on same job rejects previous saves",function()
+        local Store=module(script.Parent,"ProfileStore")
+        local db=Store.memory();local store=Store.new(db,"test",function() return 5 end)
+        local p=assert(store:load(700,0));assert(not store:load(700,1))
+        assert(store:save(p,true))
+        local q=assert(store:load(700,2));q.coins=321
+        assert(not store:save(p,false));store:forget(p)
+        assert(store:valid(700) and store:save(q,true) and store:load(700,3).coins==321)
+    end)
+    test("112 overlapping saves serialize by visit",function()
+        local store,a,b,db=pair()
+        local update=db.UpdateAsync
+        local blocked=false
+        function db:UpdateAsync(key,transform)
+            self.UpdateAsync=update
+            local ok,reason=store:save(a,true)
+            blocked=not ok and reason=="busy"
+            return update(self,key,transform)
+        end
+        assert(store:save(a,false) and blocked and store:valid(a.userId))
+        assert(store:exchange(a,b,"301:1","302:5",function() return true end)=="cancel")
+    end)
+    test("113 trading reserves inventory while committing",function()
+        local store,a,b=pair()
+        local price=a.coins
+        local offer={part=catalog().parts[8],expiresAt=90}
+        local function connected()
+            assert(not state().buy(a,offer,0) and not offer.sold and a.coins==price)
+            assert(not R.sample(a) and #Trade.items(b)==0)
+            return true
+        end
+        assert(store:exchange(a,b,"301:5","302:5",connected)=="swap")
+        assert(state().buy(a,offer,0) and #a.units==6)
+    end)
+    test("114 terminal raid result and winner binding",function()
+        local r,a,b,m=duel()
+        assert(not r:finish(m,11,a))
+        assert(R.step(m,11,Vector3.zero,Vector3.xAxis*10,Vector3.zero)=="capture")
+        assert(not r:finish(m,11,b) and r:finish(m,11,a) and not r:finish(m,11,a))
+        assert(a.captures==1 and b.captures==0)
+        local arena,x,y,run=duel()
+        assert(R.step(run,11,Vector3.zero,Vector3.new(0/0,0,0),Vector3.zero)=="return")
+        assert(not arena:finish(run,11,x) and arena:finish(run,11,nil))
+    end)
+    test("115 mixed ownership rejected without changes",function()
+        local p=state().new(701,0)
+        assert(not state().assemble(p,{"701:1","701:2","701:3","702:4"},0))
+        assert(not p.creature and p.coins==100 and p.units[1].status=="stored")
     end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end

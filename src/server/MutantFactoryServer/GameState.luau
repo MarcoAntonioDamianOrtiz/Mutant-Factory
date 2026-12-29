@@ -91,7 +91,13 @@ function S.claimCommunity(p,verified)
     p.communityClaimed=true
     return true,"Recompensa de comunidad +"..P.communityReward.." M"
 end
+function S.tradable(p,id)
+    if p.exchange then return nil end
+    local u=S.unit(p,id)
+    if u and u.status=="stored" and (tonumber(id:match(":(%d+)$")) or 0)>4 then return u end
+end
 function S.buy(p,o,now)
+    if p.exchange then return false,"Guardando intercambio" end
     if not o or o.sold or now>=o.expiresAt then return false,"Oferta agotada" end
     for _,u in p.units do
         if u.status=="pending" then return false,"Primero deja la pieza en el almacén" end
@@ -128,6 +134,9 @@ function S.assemblyCost(p) return if p.creature then G.assemblyCost else 0 end
 function S.assemble(p,ids,now)
     if p.exchange then return false,"Espera a que se guarde el intercambio" end
     if type(ids)~="table" or #ids~=4 then return false,"Selecciona 4 piezas" end
+    for key in ids do
+        if not validAmount(key) or key>4 then return false,"Selección inválida" end
+    end
     local selected,seen={},{}
     for i=1,4 do
         local u=S.unit(p,ids[i]); if not u or seen[u.id] or u.status=="pending" or C.parts[u.part].slotIndex~=i then return false,"Pieza o ranura invalida" end

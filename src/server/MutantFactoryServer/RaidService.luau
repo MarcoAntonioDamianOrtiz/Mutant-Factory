@@ -5,6 +5,7 @@ local R={}
 local prices={500,1250,2500}
 
 function R.sample(p)
+    if p.exchange then return end
     local form=p.creature and p.creature.mutation
     local item=form and p.album[form]
     if not item or p.contractsDone<3 or p.moving then return end
@@ -25,7 +26,7 @@ function R.new()
         if old and (old.match or old.untilTime>now) then return false end
         local sample=R.sample(p)
         if not sample then return false end
-        self.slots[id]={sample=sample,ready=now+10,untilTime=now+130,defense=p.defense}
+        self.slots[id]={owner=p,sample=sample,ready=now+10,untilTime=now+130,defense=p.defense}
         return true
     end
     function arena:start(a,b,now,pos)
@@ -42,6 +43,7 @@ function R.new()
     function arena:finish(m,now,winner)
         local a,b=self.slots[m.runner],self.slots[m.guard]
         if not a or not b or a.match~=m or b.match~=m then return false end
+        if winner and (winner~=a.owner or m.result~="capture" or now>=m.deadline) then return false end
         if winner then
             winner.trophy=b.sample
             winner.captures=math.min(999999,winner.captures+1)
@@ -52,16 +54,23 @@ function R.new()
     return arena
 end
 
+local function point(v)
+    return typeof(v)=="Vector3" and math.isfinite(v.Magnitude)
+end
 function R.step(m,now,pos,guard,goal)
-    if not pos or not guard or now>=m.deadline then return "return" end
+    if m.result then return m.result end
+    if not point(pos) or not point(guard) or not point(goal) or not math.isfinite(now) or now<m.at or now>=m.deadline then
+        m.result="return";return m.result
+    end
     local dt=now-m.at
     local delta=pos-m.last
     local distance=Vector3.new(delta.X,0,delta.Z).Magnitude
     m.budget=math.min(7,m.budget+dt*(if now<m.slow then 13 else 23)-distance)
     m.at=now;m.last=pos
-    if not (m.budget>=0) or math.abs(delta.Y)>18 then return "return" end
-    if now>=m.grace and (guard-pos).Magnitude<=m.radius then return "recover" end
-    if (goal-pos).Magnitude<=7 then return "capture" end
+    if not (m.budget>=0) or math.abs(delta.Y)>18 then m.result="return"
+    elseif now>=m.grace and (guard-pos).Magnitude<=m.radius then m.result="recover"
+    elseif (goal-pos).Magnitude<=7 then m.result="capture" end
+    return m.result
 end
 
 local function display(item,base,carried)
@@ -87,7 +96,7 @@ function R.bind(world,active,plots,store,action,update,notify,rootOf,allow,publi
     local arena=R.new()
     local function lab(p) return world.labs[plots:get(p.UserId)] end
     local function valid(p)
-        return active[p] and store:valid(p.UserId) and lab(p) and rootOf(p)
+        return active[p] and not active[p].exchange and store:valid(p.UserId) and lab(p) and rootOf(p)
     end
     local function render(p)
         local base=lab(p).raid
@@ -162,7 +171,7 @@ function R.bind(world,active,plots,store,action,update,notify,rootOf,allow,publi
             local b
             for owner in active do if plots:get(owner.UserId)==i then b=owner end end
             if not arena.busy(a) then notify(a,"Activa incursiones en tu pedestal primero.");return end
-            if not b or not valid(b) or station.private or lab(a).private or not R.sample(active[a]) then
+            if not b or not valid(b) or not R.sample(active[b]) or station.private or lab(a).private or not R.sample(active[a]) then
                 notify(a,"Base protegida o manos ocupadas.");return
             end
             local m=arena:start(a,b,now,root.Position)

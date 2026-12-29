@@ -63,7 +63,8 @@ local function near(player,part,distance)
 end
 local function allow(player,key,interval)
     local uid=player.UserId; local limits=cooldowns[uid]; if not limits then return false end
-    if closing or not store:valid(uid) then return false end
+    local profile=active[player]
+    if closing or not profile or profile.exchange or not store:valid(uid) then return false end
     local now=time(); if limits[key] and now-limits[key]<interval then return false end;limits[key]=now;return true
 end
 local function eligible()
@@ -409,7 +410,7 @@ local function join(player)
     local p,reason=store:load(uid,time())
     loading[uid]=nil
     if not p then plots:release(uid);warn("MF profile load refused: "..tostring(reason));if player.Parent==Players then player:Kick("No pudimos recuperar tu progreso. Intenta mas tarde.") end;return end
-    if closing or player.Parent~=Players or player.Presence~=Enum.PlayerPresence.Connected then S.disconnect(p,time());store:save(p,true);plots:release(uid);return end
+    if closing or player.Parent~=Players or player.Presence~=Enum.PlayerPresence.Connected then S.disconnect(p,time());store:save(p,true);store:forget(p);plots:release(uid);return end
     S.reconnect(p,time());p.goldOwned=owned
     if p.theme=="dorada" and not p.goldOwned then p.theme="industrial" end
     active[player]=p;cooldowns[player.UserId]={}
@@ -510,6 +511,7 @@ local function leave(player)
         else
             warn("MF final save skipped: autosave still in progress")
         end
+        store:forget(p)
         leaving[uid]=nil
     end
 end
@@ -716,7 +718,7 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         if Progress.groupId<=0 then notify(player,"Comunidad aun no configurada");return end
         if p.communityClaimed then notify(player,"Recompensa ya reclamada");return end
         local ok,member=pcall(function() return player:IsInGroupAsync(Progress.groupId) end)
-        if active[player]~=p or not store:valid(player.UserId) then return end
+        if active[player]~=p or p.exchange or not store:valid(player.UserId) then return end
         if not ok then notify(player,"No pudimos verificar tu membresia");return end
         local ok,msg=S.claimCommunity(p,member);if ok then update:FireClient(player,"purchase") end;notify(player,if member then msg else "Unete y vuelve a entrar al juego para verificar tu membresia");publish(player)
     elseif kind=="portal" then
@@ -772,7 +774,7 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         if not allow(player,"equipTheme",.5) then return end
         if a=="dorada" then
             local verified=goldOwned(player)
-            if active[player]~=p then return end
+            if active[player]~=p or p.exchange or not store:valid(player.UserId) then return end
             S.settle(p,time());p.goldOwned=verified
             if active[player]~=p or not store:valid(player.UserId) then return end
         end
@@ -792,7 +794,8 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         local destination=target.Cabeza.Position
         update:FireAllClients("throwFX",{player=player,food=a,target=destination})
         task.wait(.58)
-        if active[player]~=p or not store:valid(player.UserId) or creatures[player]~=target then return end
+        if active[player]~=p or p.exchange or not store:valid(player.UserId) or creatures[player]~=target
+            or player:GetAttribute("MFHauling") or not near(player,lab.machine,42) then return end
         local priorAura=p.aura;local prior=p.creature.mutation;local discovered=p.discovered;local completed=p.contractsDone
         local ok,message,completedRecipe=S.hit(p,a,a=="practice",time())
         if ok then

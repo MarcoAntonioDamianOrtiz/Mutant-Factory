@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.34.0
+
+- Identidad única por sesión de guardado y rechazo de escrituras simultáneas u obsoletas.
+- Intercambio limitado a piezas compradas y depositadas. Se bloquean acciones incompatibles durante el guardado.
+- Validación de piezas de ensamblaje, distancia al impactar y resultados de incursión.
+- Pruebas de regresión y escenario aislado para dos clientes de Studio.
+
 ## 0.33.0
 
 - Laboratorios numerados con iluminación de proximidad y menos sombras de detalles pequeños.

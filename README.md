@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.33.0)
+## Prueba rápida: prototipo (base de versionado 0.34.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -227,6 +227,12 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 ```
 
 La fuente editable está en `assets/source/world/industrial/Industrial.blend`. Los IDs y las medidas de referencia se registran en `assets/roblox-assets.json` y `tools/normalize_blender_templates.luau`. El lugar privado se guardó en la versión 26. Se probaron 77 casos y una partida individual. Falta una sesión con propietario y visitante simultáneos.
+
+## Seguridad y multijugador v0.34.0
+
+Cada carga de perfil obtiene un identificador distinto. Una sesión anterior no puede sobrescribir la actual. El servidor revisa las cuatro piezas del ensamblaje, el estado de cada pieza ofrecida y la posición del jugador al impactar el alimento. Una incursión resuelta no puede cambiar de resultado.
+
+En una copia de Studio, colocar temporalmente `tests/MFSessionCheck.server.luau` como Script en ServerScriptService y `tests/MFClientCheck.client.luau` como LocalScript en StarterPlayerScripts. Ejecutar en edición `print(game:GetService("StudioTestService"):ExecuteMultiplayerTestAsync(2,"MF034"))`. El escenario usa dos clientes, un canal de prueba, perfiles en memoria y posiciones simuladas. Retirar ambos scripts antes de guardar. Comprobar por separado la persistencia con cuentas de prueba privadas.
 
 ## Iluminación y rendimiento v0.33.0
 

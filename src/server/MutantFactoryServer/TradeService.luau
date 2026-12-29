@@ -1,10 +1,7 @@
 local S=require(script.Parent.GameState)
 local Players=game:GetService("Players")
 local T={}
-local function eligible(p,id)
-    local u=S.unit(p,id)
-    if u and u.status=="stored" and tonumber(u.id:match(":(%d+)$"))>4 then return u end
-end
+local eligible=S.tradable
 function T.items(p)
     local list={}
     for _,u in p.units do
@@ -17,7 +14,7 @@ function T.new(a,b)
         phase="invite",offers={},votes={},expires=time()+30}
 end
 function T.change(t,p,verb,value,rev)
-    if rev~=t.rev or (p~=t.a and p~=t.b) or t.phase=="saving" or time()>=t.expires then return false end
+    if t.a.exchange or t.b.exchange or rev~=t.rev or (p~=t.a and p~=t.b) or t.phase=="saving" or time()>=t.expires then return false end
     if t.phase=="invite" then
         if p~=t.b or verb~="accept" then return false end
         t.phase="offer";t.expires=time()+120
@@ -76,6 +73,7 @@ function T.bind(active,plots,store,saving,action,update,notify,publish,allow,rai
         if t then
             if t.token~=token or t.phase=="saving" then return end
             if verb=="cancel" then leave(player);return end
+            if time()>=t.expires or active[t.sender]~=t.a or active[t.receiver]~=t.b then leave(player);return end
             if not ready(t.sender) or not ready(t.receiver) then leave(player);return end
             if not T.change(t,active[player],verb,value,rev) then send(t);return end
             send(t)
@@ -85,7 +83,7 @@ function T.bind(active,plots,store,saving,action,update,notify,publish,allow,rai
             if saving[x] or saving[y] then finish(t,"Guardado en curso. Inténtalo de nuevo.");return end
             saving[x]=true;saving[y]=true
             local function connected()
-                return active[t.sender]==a and active[t.receiver]==b and t.sender.Parent==Players and t.receiver.Parent==Players
+                return store:owns(a) and store:owns(b) and active[t.sender]==a and active[t.receiver]==b and t.sender.Parent==Players and t.receiver.Parent==Players
             end
             local ok,status=pcall(store.exchange,store,a,b,t.offers[a].id,t.offers[b].id,connected)
             saving[x]=nil;saving[y]=nil
