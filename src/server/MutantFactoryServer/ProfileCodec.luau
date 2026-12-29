@@ -241,6 +241,16 @@ function Codec.encode(p,uid)
     copy.eventSlot=if p.eventSlot==nil then -1 else p.eventSlot
     copy.eventScore=if p.eventScore==nil then 0 else p.eventScore
     if not int(copy.eventSlot,-1,MAX) or not int(copy.eventScore,0,9999) or (copy.eventSlot<0 and copy.eventScore>0) then return nil end
+    copy.medals=table.create(#P.medals,false)
+    if p.medals~=nil then
+        if not array(p.medals,1,#P.medals) then return nil end
+        for i,earned in p.medals do
+            if type(earned)~="boolean" then return nil end
+            copy.medals[i]=earned
+        end
+    end
+    copy.badge=if p.badge==nil then 0 else p.badge
+    if not int(copy.badge,0,#P.medals) or (copy.badge>0 and not copy.medals[copy.badge]) then return nil end
     return copy
 end
 function Codec.decode(saved,uid,now)

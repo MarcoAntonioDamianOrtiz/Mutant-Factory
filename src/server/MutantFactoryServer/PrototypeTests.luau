@@ -355,7 +355,7 @@ return function()
             return {GetCurrentPage=function() return {{key="7",value=best}} end}
         end
         local b=module(script.Parent,"ContractBoard").new(fake,function() return "Ada" end,function() return t end)
-        b.record(7,9);b.record(7,3);assert(b.read()[1].total==9 and b.read()[1].name=="Ada" and calls==1)
+        b.record(7,9);b.record(7,3);assert(b.read()[1].total==9 and b.read()[1].uid==7 and b.read()[1].name=="Ada" and calls==1)
         t=70;local rows,msg=b.read();assert(rows[1].total==9 and msg~="")
     end)
     test("38 private beds, boosted yield and capacity",function()
@@ -1085,6 +1085,32 @@ return function()
         p.effects=0;p.music=70
         p=assert(codec.decode(codec.encode(p,602),602,2));assert(p.effects==0 and p.music==70)
         p.effects=110;assert(not codec.encode(p,602))
+    end)
+    test("106 first salary, single payout and title",function()
+        local S=state();local p=S.new(603,0)
+        assert(not S.medal(p,1,false) and not S.medal(p,1,true))
+        p.collected=true;assert(S.medal(p,1,false) and p.coins==200)
+        assert(not S.medal(p,1,false) and S.medal(p,1,true) and p.badge==1)
+        local codec=module(script.Parent,"ProfileCodec")
+        local copy=assert(codec.decode(codec.encode(p,603),603,2))
+        assert(copy.badge==1 and S.medal(copy,1,true) and copy.badge==0 and copy.coins==200)
+        assert(not S.medal(copy,1,false))
+    end)
+    test("107 legacy progress and invalid requests",function()
+        local S=state();local p=S.new(604,0);p.medals=nil;p.badge=nil;p.collected=true
+        local codec=module(script.Parent,"ProfileCodec");p=assert(codec.decode(p,604,1))
+        for _,v in {0,-1,1.5,7,"1",0/0} do assert(not S.medal(p,v,false)) end
+        assert(not S.medal(p,1,0) and S.medal(p,1,false))
+        p.badge=2;assert(not codec.encode(p,604))
+        p.badge=0;p.medals[3]=123;assert(not codec.encode(p,604))
+    end)
+    test("108 medal milestones and full wallet",function()
+        local S=state();local p=S.new(605,0);local P=module(shared,"Progression")
+        p.coins=2^53-1;p.collected=true;assert(not S.medal(p,1,false) and not p.medals[1])
+        p.coins=0;p.contractsDone=3;p.prestige=1;p.album={A={},B={},C={}};p.genes={A={}}
+        for i=5,8 do p.foundParts[i]=true end
+        for i=1,6 do assert(S.medal(p,i,false) and S.medal(p,i,true)) end
+        assert(P.milestones(p).claimed==6 and p.coins==3150 and p.badge==6)
     end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end

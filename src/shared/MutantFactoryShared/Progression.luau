@@ -160,4 +160,22 @@ P.berries={
     {name="Uva polar",value=45,color=Color3.fromRGB(80,183,255)},
     {name="Baya ámbar",value=55,color=Color3.fromRGB(255,166,44)},
 }
+-- Stable indices are stored in profiles. Append only.
+P.medals={
+    {title="Primer sueldo",goal="Cobra tu producción",key="paid",need=1,reward=100,icon="Regalos",color=Color3.fromRGB(80,241,191)},
+    {title="Explorador",goal="Descubre 8 piezas",key="parts",need=8,reward=250,icon="Libro",color=Color3.fromRGB(112,199,255)},
+    {title="Contratista",goal="Completa 3 contratos",key="contracts",need=3,reward=400,icon="Archivo",color=Color3.fromRGB(255,191,80)},
+    {title="Naturalista",goal="Registra 3 formas",key="forms",need=3,reward=600,icon="mascota",color=Color3.fromRGB(169,245,93)},
+    {title="Genetista",goal="Crea un híbrido",key="hybrids",need=1,reward=800,icon="Reactor",color=Color3.fromRGB(223,156,255)},
+    {title="Fénix",goal="Renace una vez",key="rebirths",need=1,reward=1000,icon="Portal",color=Color3.fromRGB(255,145,100)},
+}
+function P.milestones(p)
+    local function count(t)
+        local n=0
+        for _,value in t do if value then n+=1 end end
+        return n
+    end
+    return {paid=if p.collected then 1 else 0,parts=count(p.foundParts),contracts=p.contractsDone,
+        forms=count(p.album),hybrids=count(p.genes),rebirths=p.prestige,claimed=count(p.medals)}
+end
 return P

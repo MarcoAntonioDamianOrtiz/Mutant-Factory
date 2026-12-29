@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.31.0)
+## Prueba rápida: prototipo (base de versionado 0.32.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -227,6 +227,21 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 ```
 
 La fuente editable está en `assets/source/world/industrial/Industrial.blend`. Los IDs y las medidas de referencia se registran en `assets/roblox-assets.json` y `tools/normalize_blender_templates.luau`. El lugar privado se guardó en la versión 26. Se probaron 77 casos y una partida individual. Falta una sesión con propietario y visitante simultáneos.
+
+## Perfil, títulos y clasificaciones v0.32.0
+
+En Top abre Mi perfil para ver tus estadísticas. Medallas muestra los objetivos y permite reclamar una vez cada premio. El número del icono Top indica cuántos están listos. Pulsa Equipar título para mostrarlo sobre el avatar u Ocultar título para quitarlo. El progreso anterior también cuenta.
+
+| Medalla | Objetivo | Premio |
+| --- | --- | --- |
+| Primer sueldo | Cobrar producción | 100 M |
+| Explorador | Encontrar 8 piezas distintas | 250 M |
+| Contratista | Terminar 3 contratos | 400 M |
+| Naturalista | Registrar 3 formas | 600 M |
+| Genetista | Crear un híbrido | 800 M |
+| Fénix | Renacer | 1.000 M |
+
+Servidor ordena por producción y permite abrir el intercambio. Mundial muestra hasta diez perfiles por contratos, saldo guardado y medallas reclamadas. Los resultados se guardan en caché durante un minuto. Las clasificaciones se actualizan después de guardar el perfil. Studio usa memoria local y no consulta las tablas de producción.
 
 ## Audio de la fábrica v0.31.0
 

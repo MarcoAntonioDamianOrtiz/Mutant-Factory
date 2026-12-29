@@ -1105,7 +1105,22 @@ openInventory=function()
     end
     refreshInventory()
 end
+local podium={}
 local function refreshRanks()
+    if state then
+        local m=Progress.milestones(state)
+        local ready=0
+        for i,spec in Progress.medals do
+            if not state.medals[i] and m[spec.key]>=spec.need then ready+=1 end
+        end
+        if podium.ready and ready>podium.ready and not mode then
+            task.delay(3.7,function()
+                if not mode and not notice.Visible and podium.ready>0 then message("¡Logro listo! Abre Top y entra en Medallas.") end
+            end)
+        end
+        podium.ready=ready
+        if mode=="ranks" and podium.refresh then podium.refresh(m) end
+    end
     if mode~="ranks" or not rankList then return end
     local rows={};for _,p in Players:GetPlayers() do local st=p:FindFirstChild("leaderstats")
         if st and st:FindFirstChild("Produccion") and st:FindFirstChild("Rareza") then rows[#rows+1]={name=p.Name,uid=p.UserId,rate=st.Produccion.Value,coins=st.Mutacoins.Value,found=st.Hallazgos.Value,rarity=st.Rareza.Value} end
@@ -1122,16 +1137,12 @@ local function refreshRanks()
     end
 end
 local function renderGlobal(data)
-    if mode~="worldTop" then return end
-    clear()
-    local list=scroller(body,UDim2.fromScale(.01,.15),UDim2.fromScale(.98,.83))
-    local msg=data.message
-    if #data.rows==0 and msg=="" then msg="Aún no hay contratos registrados" end
-    if msg~="" then scaled(label(list,"Status",msg,UDim2.new(),UDim2.new(1,-8,0,55),16,colors.muted,true),10,16) end
-    for i,row in data.rows do
-        local t=label(list,"Player",i..".   "..row.name.."    ·    "..formatNumber(row.total).." contratos",UDim2.new(),UDim2.new(1,-10,0,44),17,if i==1 then colors.orange else colors.white,true)
-        t.LayoutOrder=i;scaled(t,10,17)
+    podium.cache=data
+    podium.nextRead=time()+60
+    for _,board in data do
+        if board.message~="" then podium.nextRead=time()+10 end
     end
+    if mode=="worldTop" and podium.render then podium.render(data) end
 end
 do
     local pos=UDim2.fromScale
@@ -1217,19 +1228,113 @@ do
     end
 end
 local function openRanks()
-    openPanel("ranks","Clasificacion | Este servidor")
-    scaled(button(body,"Trade","INTERCAMBIAR",UDim2.fromScale(.52,0),UDim2.fromScale(.46,.14),colors.teal,trade.list),8,16)
-    scaled(button(body,"WorldTop","TOP GLOBAL   ·   CONTRATOS",UDim2.fromScale(.02,0),UDim2.fromScale(.48,.14),colors.orange,function()
-        openPanel("worldTop","Top global de contratos")
-        renderGlobal({rows={},message="Consultando clasificación…"})
-        action:FireServer("worldTop")
-    end),10,16)
-    local h=frame(body,"Columns",UDim2.fromScale(.02,.16),UDim2.fromScale(.96,.11),colors.panel)
-    local x=.015;local widths={.31,.17,.20,.12,.20}
-    for k,v in {"PERSONAS","M/s","MUTACOINS","LIBRO","RAREZA"} do
-        scaled(label(h,"Heading"..k,v,UDim2.fromScale(x,0),UDim2.fromScale(widths[k]-.015,1),12,colors.teal,true),8,13);x+=widths[k]
+    if not state then return end
+    local pos=UDim2.fromScale
+    local function line(p,n,s,x,y,w,h,c,m)
+        return centered(scaled(label(p,n,s,pos(x,y),pos(w,h),m,c,true),7,m))
     end
-    rankList=scroller(body,UDim2.fromScale(.02,.29),UDim2.fromScale(.96,.69));refreshRanks()
+    local function btn(p,n,s,x,y,w,h,c,fn)
+        return scaled(button(p,n,s,pos(x,y),pos(w,h),c,fn),7,16)
+    end
+    local function page(tab,category)
+        openPanel("ranks","Top   /   "..({"Mi perfil","Medallas y títulos","Este servidor","Mundial"})[tab])
+        rankList=nil;podium.refresh=nil
+        for i,name in {"Mi perfil","Medallas","Servidor","Mundial"} do
+            btn(body,"Tab"..i,name,.01+(i-1)*.248,.012,.234,.11,if tab==i then colors.teal else colors.muted,function() page(i,1) end)
+        end
+        if tab==1 then
+            local card=frame(body,"Identity",pos(.01,.17),pos(.303,.81),Color3.fromRGB(27,45,72))
+            stroke(card,colors.teal,2)
+            local portrait=Instance.new("ImageLabel")
+            portrait.Size=pos(.85,.41);portrait.AnchorPoint=Vector2.new(.5,.5);portrait.Position=pos(.5,.245)
+            portrait.Image="rbxthumb://type=AvatarHeadShot&id="..player.UserId.."&w=150&h=150"
+            portrait.BackgroundColor3=colors.bg;portrait.Parent=card;rounded(portrait,90)
+            Instance.new("UIAspectRatioConstraint",portrait)
+            line(card,"User",player.DisplayName,.03,.478,.94,.1,colors.white,20)
+            local badge=line(card,"Title","",.025,.59,.95,.1,colors.orange,17)
+            local see=btn(card,"OpenMedals","",.055,.77,.89,.174,colors.lime,function() page(2,1) end)
+            local stats={}
+            for i,name in {"Producción","Mutacoins","Piezas únicas","Contratos","Formas","Híbridos","Renacimientos","Cobros diarios"} do
+                local tile=frame(body,"Stat"..i,pos(.337+((i-1)%2)*.334,.17+math.floor((i-1)/2)*.207),pos(.319,.177),colors.panel)
+                line(tile,"Label",name,.02,.05,.96,.35,colors.muted,14)
+                stats[i]=line(tile,"Amount","",.02,.41,.96,.53,if i<=2 then colors.lime else colors.white,22)
+            end
+            podium.refresh=function(m)
+                local spec=Progress.medals[state.badge]
+                badge.Text=if spec then "★  "..spec.title else "Sin título"
+                badge.TextColor3=if spec then spec.color else colors.muted
+                see.Text="MEDALLAS   "..m.claimed.." / "..#Progress.medals
+                for i,v in {state.rate.." M/s",formatNumber(state.coins).." M",m.parts.." / "..#C.parts,m.contracts,m.forms,m.hybrids,m.rebirths,state.dailyCount} do
+                    stats[i].Text=tostring(v)
+                end
+            end
+        elseif tab==2 then
+            local cards={}
+            for i,spec in Progress.medals do
+                local card=frame(body,"Medal"..i,pos(.01+((i-1)%3)*.331,.165+math.floor((i-1)/3)*.425),pos(.315,.39),colors.bg:Lerp(spec.color,.115))
+                stroke(card,spec.color,1.5)
+                emblem(card,spec.icon,pos(.17,.24),pos(.25,.36))
+                line(card,"Title",spec.title,.305,.057,.67,.205,spec.color,18)
+                line(card,"Task",spec.goal,.30,.27,.68,.16,colors.white,13)
+                local track=frame(card,"Track",pos(.065,.51),pos(.61,.055),colors.bg)
+                local bar=frame(track,"Progress",pos(0,0),pos(0,1),spec.color)
+                local count=line(card,"Count","",.69,.45,.28,.17,colors.white,13)
+                local get=btn(card,"Get","",.055,.66,.89,.264,colors.lime,function()
+                    action:FireServer("medal",i,state.medals[i])
+                end)
+                cards[i]=function(m)
+                    local n=math.min(spec.need,m[spec.key])
+                    count.Text=n.." / "..spec.need
+                    bar.Visible=n>0;bar.Size=pos(n/spec.need,1)
+                    local owned=state.medals[i]
+                    get.Active=owned or n==spec.need;get.AutoButtonColor=get.Active
+                    get.Text=if state.badge==i then "OCULTAR TÍTULO" elseif owned then "EQUIPAR TÍTULO" elseif get.Active then "RECLAMAR  +"..spec.reward.." M" else "Premio  ·  "..spec.reward.." M"
+                    get.BackgroundColor3=if owned then spec.color elseif get.Active then colors.lime else colors.muted
+                end
+            end
+            podium.refresh=function(m) for _,fn in cards do fn(m) end end
+        elseif tab==3 then
+            btn(body,"Trade","INTERCAMBIAR",.642,.152,.345,.106,colors.orange,trade.list)
+            line(body,"Order","Orden por producción por segundo",.01,.152,.612,.106,colors.white,15)
+            local h=frame(body,"Columns",pos(.014,.288),pos(.972,.096),colors.panel)
+            local x=.015;local widths={.31,.17,.20,.12,.20}
+            for k,v in {"PERSONAS","M/s","MUTACOINS","LIBRO","RAREZA"} do
+                scaled(label(h,"Heading"..k,v,pos(x,0),pos(widths[k]-.015,1),12,colors.teal,true),7,13);x+=widths[k]
+            end
+            rankList=scroller(body,pos(.014,.402),pos(.972,.58))
+        else
+            mode="worldTop"
+            for i,name in {"Contratos","Mutacoins","Medallas"} do
+                btn(body,"Board"..i,name,.01+(i-1)*.331,.162,.315,.096,if category==i then colors.orange else colors.muted,function() page(4,i) end)
+            end
+            local status=line(body,"Status","Consultando los diez primeros…",.015,.27,.97,.095,colors.muted,14)
+            local list=scroller(body,pos(.014,.38),pos(.972,.6))
+            podium.render=function(result)
+                local data=result[category]
+                for _,v in list:GetChildren() do if v:IsA("Frame") then v:Destroy() end end
+                local unit=({" contratos"," M"," medallas"})[category]
+                local personal=({state.contractsDone,state.coins,Progress.milestones(state).claimed})[category]
+                status.Text=if data.message~="" then data.message elseif #data.rows==0 then "Aún no hay registros" else "Top 10   ·   Último guardado   /   Tú ahora   "..formatNumber(personal)..unit
+                for i,row in data.rows do
+                    local tint=({colors.orange,Color3.fromRGB(194,221,255),Color3.fromRGB(246,160,112)})[i] or colors.muted
+                    local tile=frame(list,"Rank"..i,UDim2.new(),UDim2.new(1,-8,0,46),if row.uid==player.UserId then Color3.fromRGB(28,88,93) else colors.panel)
+                    tile.LayoutOrder=i
+                    line(tile,"Place","#"..i,.015,.08,.105,.84,tint,19)
+                    scaled(label(tile,"User",row.name,pos(.15,0),pos(.48,1),16,colors.white,true),8,16)
+                    line(tile,"Score",formatNumber(row.total)..unit,.64,.08,.35,.84,tint,16)
+                end
+            end
+            if podium.cache then podium.render(podium.cache) end
+            if time()>=(podium.nextRead or 0) then
+                podium.nextRead=time()+(if podium.cache then 60 else 3);action:FireServer("worldTop")
+            end
+            task.delay(5,function()
+                if status.Parent and not podium.cache then status.Text="Sin respuesta. Pulsa Mundial para volver a consultar." end
+            end)
+        end
+        refreshRanks()
+    end
+    page(1,1)
 end
 local gardenRows={}
 local function refreshGarden()
@@ -1419,6 +1524,8 @@ end
 local mobileNav=button(gui,"OpenConsole","CONSOLA",UDim2.fromOffset(12,166),UDim2.fromOffset(145,40),colors.teal,openNav)
 local function refreshExtras()
     refreshGarden();refreshUpgrades();refreshRewards();refreshInventory();refreshRanks()
+    local top=navDock:FindFirstChild("NavTop")
+    if top then top.Glyph.Text=if (podium.ready or 0)>0 then tostring(podium.ready) else "" end
     local gifts=navDock:FindFirstChild("NavRegalos")
     if gifts and state then gifts.Glyph.Text=if state.dailyReady then "!" else "" end
 end

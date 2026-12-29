@@ -22,7 +22,7 @@ function Board.new(store,resolve,clock)
             local list={}
             for _,entry in page do
                 local success,name=pcall(resolve,tonumber(entry.key))
-                table.insert(list,{name=if success then name else "Jugador "..entry.key,total=entry.value})
+                table.insert(list,{uid=tonumber(entry.key),name=if success then name else "Jugador "..entry.key,total=entry.value})
             end
             return list
         end)
@@ -64,6 +64,7 @@ function Board.park(panels,live,active)
     task.spawn(function() while true do redraw();task.wait(if live then 65 else 4) end end)
     local last={}
     local api={}
+    api.readWallet=lists.cash.read
     function api.wallet(uid,value)
         if not cash or uid<=0 or last[uid]==value then return end
         local ok=pcall(function() cash:SetAsync(tostring(uid),value) end)

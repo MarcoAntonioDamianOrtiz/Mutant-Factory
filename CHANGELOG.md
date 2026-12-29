@@ -2,6 +2,12 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.32.0
+
+- Perfil con ocho estadísticas, seis medallas, títulos equipables y hasta 3.150 M por perfil.
+- El servidor verifica los objetivos y evita pagos duplicados. Se conserva el progreso previo.
+- Vista mundial por contratos, Mutacoins y medallas. La pestaña del servidor mantiene el acceso al intercambio.
+
 ## 0.31.0
 
 - Música original Invernadero y sonido de proximidad Rodillos.

@@ -36,6 +36,9 @@ end
 local backend=if RunService:IsStudio() or game.GameId==0 then ProfileStore.memory() else game:GetService("DataStoreService"):GetDataStore("MutantFactoryProfiles_v1")
 local ordered=if RunService:IsStudio() or game.GameId==0 then nil else game:GetService("DataStoreService"):GetOrderedDataStore("MFContracts_v1")
 local board=require(script.Parent.ContractBoard).new(ordered,function(uid) return Players:GetNameFromUserIdAsync(uid) end,time)
+local medalBoard=require(script.Parent.ContractBoard).new(
+    ordered and game:GetService("DataStoreService"):GetOrderedDataStore("MFMedals_v1"),
+    function(uid) return Players:GetNameFromUserIdAsync(uid) end,time)
 local store=ProfileStore.new(backend,if game.JobId~="" then game.JobId else "local",os.time)
 local active,cooldowns,creatures,offerParts={},{},{},{}
 local park=require(script.Parent.ContractBoard).park(world.boards,ordered~=nil,active)
@@ -71,7 +74,26 @@ local function goldOwned(player)
     local ok,value=pcall(function() return MarketplaceService:UserOwnsGamePassAsync(player.UserId,Progress.goldPassId) end)
     return ok and value==true
 end
+local function displayTitle(player,index)
+    local head=player.Character and player.Character:FindFirstChild("Head")
+    if not head then return end
+    local tag=head:FindFirstChild("MFTitle")
+    if tag and tag:GetAttribute("Index")==index then return end
+    if tag then tag:Destroy() end
+    local spec=Progress.medals[index]
+    if not spec then return end
+    tag=Instance.new("BillboardGui");tag.Name="MFTitle";tag:SetAttribute("Index",index)
+    tag.Size=UDim2.fromOffset(136,24);tag.StudsOffsetWorldSpace=Vector3.new(0,3,0);tag.MaxDistance=48
+    tag.LightInfluence=0
+    local text=Instance.new("TextLabel");text.Size=UDim2.fromScale(1,1)
+    text.Text="★  "..spec.title;text.TextColor3=spec.color;text.Font=Enum.Font.GothamBlack;text.TextSize=14
+    text.BackgroundColor3=Color3.fromRGB(12,21,44);text.BackgroundTransparency=.15
+    text.Parent=tag;Instance.new("UICorner",text)
+    local border=Instance.new("UIStroke");border.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;border.Color=spec.color;border.Parent=text
+    tag.Parent=head
+end
 local function syncStats(player,p)
+    displayTitle(player,p.badge)
     local folder=player:FindFirstChild("leaderstats")
     if not folder then
         folder=Instance.new("Folder");folder.Name="leaderstats"
@@ -88,7 +110,7 @@ local function state(player)
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
     for id in Progress.missions do S.mission(p,id,os.time(),false) end
-    return {fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),music=p.music,effects=p.effects,volcano=p.volcano,kits=p.kits,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,exclusives=p.exclusives,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,genes=p.genes,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,surveys=p.surveys,trail=p.trail,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {medals=p.medals,badge=p.badge,fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),music=p.music,effects=p.effects,volcano=p.volcano,kits=p.kits,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,exclusives=p.exclusives,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,genes=p.genes,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,surveys=p.surveys,trail=p.trail,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function stockRack(lab,units)
     local bins={}
@@ -484,7 +506,7 @@ local function leave(player)
     if p then
         local limit=time()+20;while saving[uid] and time()<limit do task.wait(.1) end
         if not saving[uid] then
-            for attempt=1,3 do local ok,reason=store:save(p,true);if ok then park.wallet(uid,p.coins);board.record(uid,p.contractsDone);break end;warn("MF final save: "..tostring(reason));if reason~="backend" then break end;if attempt<3 then task.wait(1) end end
+            for attempt=1,3 do local ok,reason=store:save(p,true);if ok then park.wallet(uid,p.coins);board.record(uid,p.contractsDone);medalBoard.record(uid,Progress.milestones(p).claimed);break end;warn("MF final save: "..tostring(reason));if reason~="backend" then break end;if attempt<3 then task.wait(1) end end
         else
             warn("MF final save skipped: autosave still in progress")
         end
@@ -501,9 +523,9 @@ task.spawn(function()
             if not saving[uid] then
                 saving[uid]=true;S.settle(p,time())
                 task.spawn(function()
-                    local score,balance=p.contractsDone,p.coins
+                    local score,balance,claimed=p.contractsDone,p.coins,Progress.milestones(p).claimed
                     local ok,reason=store:save(p,false);saving[uid]=nil
-                    if ok then park.wallet(uid,balance);board.record(uid,score) end
+                    if ok then park.wallet(uid,balance);board.record(uid,score);medalBoard.record(uid,claimed) end
                     if not ok then warn("MF autosave: "..tostring(reason)) end
                     if active[player] and not store:valid(uid) then player:Kick("Conexion de guardado perdida. Intenta mas tarde.") end
                 end)
@@ -666,10 +688,21 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         if not store:valid(player.UserId) or not allow(player,"evolve",1) then return end
         local ok,msg=S.evolve(p,a,time());notify(player,msg);publish(player)
         if ok then update:FireClient(player,"evolved") end
+    elseif kind=="medal" then
+        if S.medal(p,a,b) then
+            local spec=Progress.medals[a]
+            if not b then update:FireClient(player,"purchase") end
+            notify(player,if not b then spec.title.."  ·  +"..spec.reward.." M" elseif p.badge==0 then "Título oculto" else "Título equipado  ·  "..spec.title)
+            publish(player)
+        end
     elseif kind=="worldTop" then
         if not allow(player,"worldTop",1) then return end
-        local rows,msg=board.read()
-        if active[player]==p then update:FireClient(player,"worldTop",{rows=rows,message=msg}) end
+        local result={}
+        for i,read in {board.read,park.readWallet,medalBoard.read} do
+            local rows,msg=read()
+            result[i]={rows=rows,message=msg}
+        end
+        if active[player]==p then update:FireClient(player,"worldTop",result) end
     elseif kind=="reactorVote" then
         local _,message=reactor:vote(player.UserId,a,eligible(),time());notify(player,message);return
     elseif kind=="buyUpgrade" then
