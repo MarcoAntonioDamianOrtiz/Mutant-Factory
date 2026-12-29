@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.34.0)
+## Prueba rápida: prototipo (base de versionado 0.35.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -227,6 +227,14 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 ```
 
 La fuente editable está en `assets/source/world/industrial/Industrial.blend`. Los IDs y las medidas de referencia se registran en `assets/roblox-assets.json` y `tools/normalize_blender_templates.luau`. El lugar privado se guardó en la versión 26. Se probaron 77 casos y una partida individual. Falta una sesión con propietario y visitante simultáneos.
+
+## Equilibrado de beta privada v0.35.0
+
+Entrenamiento reaparece a los 40 segundos mientras se abre la galería. A partir del sexto contrato completado, los nuevos entrenamientos usan 60 segundos. Dejar un encargo exige confirmar en el tablero, descarta el avance y mantiene el tiempo de espera. Logística permite entregar una pieza en tránsito aunque ocupe la última plaza.
+
+Ruta simulada sin bonificaciones, compras ni otros premios. Ensamblaje en el segundo 10, cobro en el 15, Chile, Chile y Baya en 20, 22 y 24. Primer contrato en el 30 y tres lanzamientos separados por dos segundos. Seis entrenamientos con intervalos de 60 y 40 segundos permiten abrir la galería a los 336 y 236 segundos respectivamente. Al cobrar y comprar el piso 3 por 2.500 M quedan 1.320 y 320 M. Son tiempos programados, sin medir desplazamientos de jugadores.
+
+En Studio se verificaron 118 pruebas y el tablero con el perfil Galaxy A06 horizontal. El simulador no reproduce el rendimiento de un teléfono físico.
 
 ## Seguridad y multijugador v0.34.0
 

@@ -2,6 +2,12 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.35.0
+
+- Entrenamientos iniciales cada 40 segundos, objetivos de ampliación y progreso del piso 2.
+- Confirmación para dejar contratos sin recompensa y control de espacio en Logística.
+- Avisos sobre el tablero en pantallas con espacio suficiente y tres pruebas nuevas.
+
 ## 0.34.0
 
 - Identidad única por sesión de guardado y rechazo de escrituras simultáneas u obsoletas.

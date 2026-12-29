@@ -593,6 +593,11 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         if not ok then notify(player,message);return end
         publish(player);update:FireClient(player,"fused",a);return
     end
+    if kind=="cancelJob" then
+        if not near(player,lab.contract,12) or not S.cancelJob(p,a) then return end
+        notify(player,"Contrato dejado sin recompensa. Puedes elegir otro.")
+        publish(player);return
+    end
     if kind=="job" then
         if type(a)~="number" or not Progress.jobs[a] or not near(player,lab.contract,12) then notify(player,"Acércate al tablero");return end
         if not S.acceptContract(p,a,os.time()) then notify(player,"Contrato no disponible");return end

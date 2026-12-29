@@ -18,7 +18,8 @@ La versión estable se identifica en GitHub Releases. El número de guardado de 
 | 0.32.0 | Clasificaciones, logros y recompensas | Entregada en Studio |
 | 0.33.0 | Pulido visual y optimización | Entregada en Studio |
 | 0.34.0 | Seguridad, antitrampas y pruebas multijugador | Entregada en Studio |
-| 0.35.0 | Beta privada y equilibrado | Siguiente |
+| 0.35.0 | Beta privada y equilibrado | Validación en Studio |
+| 0.36.0 | Pruebas privadas en dispositivos y entre cuentas | Siguiente |
 | 1.0.0 | Lanzamiento público | Pendiente de autorización |
 
 ## Validación pendiente de incursiones
@@ -27,7 +28,7 @@ La v0.26.0 usa réplicas de exhibición para proteger los originales. Antes de l
 
 ## Alcance de la próxima entrega
 
-Beta privada y equilibrado. Revisar el tiempo hasta la primera mutación y el coste de ampliar la base. Medir memoria y fluidez en teléfonos físicos antes de la beta. Verificar las clasificaciones mundiales entre servidores privados. Comprobar la reproducción de los audios en una segunda cuenta antes de la beta. Mantener desactivadas las ventas hasta recibir autorización. Antes de la beta, verificar el intercambio entre dos clientes independientes con guardado persistente y la rotación de eventos en dos servidores.
+Comparar los tiempos simulados con sesiones reales de beta privada. Medir memoria y fluidez en teléfonos físicos antes de la beta. Verificar las clasificaciones mundiales entre servidores privados. Comprobar la reproducción de los audios en una segunda cuenta antes de la beta. Mantener desactivadas las ventas hasta recibir autorización. Antes de la beta, verificar el intercambio entre dos clientes independientes con guardado persistente y la rotación de eventos en dos servidores.
 
 ## Control de entregas
 

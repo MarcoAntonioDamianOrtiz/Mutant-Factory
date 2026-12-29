@@ -170,9 +170,21 @@ function S.acceptContract(p,slot,wall)
     wall=wall or os.time()
     local job=P.jobs[slot]
     if not job or not p.creature or not p.discovered or p.contract>0 or wall<p.refreshAt[slot] then return false end
-    p.refreshAt[slot]=wall+job.wait
+    if slot==3 and #p.units>=P.capacity(p) then
+        local carrying=false
+        for _,u in p.units do if u.status=="pending" then carrying=true;break end end
+        if not carrying then return false end
+    end
+    local starter=slot==1 and p.contractsDone<6
+    p.refreshAt[slot]=wall+(if starter then math.floor(job.wait*2/3) else job.wait)
     p.job=slot
     p.contract=1
+    return true
+end
+function S.cancelJob(p,slot)
+    if p.contract==0 or p.job~=slot or p.exchange then return false end
+    p.contract=0
+    p.job=0
     return true
 end
 function S.advance(p,slot)

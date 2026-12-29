@@ -1184,6 +1184,38 @@ return function()
         assert(not state().assemble(p,{"701:1","701:2","701:3","702:4"},0))
         assert(not p.creature and p.coins==100 and p.units[1].status=="stored")
     end)
+    test("116 solo starter milestones and regular cooldown",function()
+        local S=state();local p=S.new(710,0)
+        assert(S.assemble(p,{"710:1","710:2","710:3","710:4"},10))
+        assert(S.collect(p,15)==50)
+        for i,food in {"chile","chile","baya"} do assert(S.hit(p,food,false,18+i*2)) end
+        assert(p.discovered and p.coins==250)
+        for i=0,5 do
+            local now=30+i*40
+            assert(S.acceptContract(p,1,now))
+            for j=1,3 do assert(S.hit(p,"practice",true,now+j*2)) end
+            assert(not S.acceptContract(p,1,now+39))
+        end
+        assert(p.contractsDone==6 and p.coins==610)
+        assert(S.acceptContract(p,1,270) and p.refreshAt[1]==330)
+    end)
+    test("117 abandoning preserves cooldown without paying",function()
+        local S=state();local p=S.new(711,0)
+        p.discovered=true;p.creature={}
+        assert(S.acceptContract(p,2,100) and S.advance(p,2))
+        assert(not S.cancelJob(p,3) and p.contract==2)
+        assert(S.cancelJob(p,2) and not S.cancelJob(p,2))
+        assert(p.coins==100 and p.contractsDone==0 and p.job==0 and p.contract==0)
+        assert(not S.acceptContract(p,2,189) and S.acceptContract(p,1,110))
+    end)
+    test("118 last warehouse slot permits a pending delivery only",function()
+        local S=state();local p=S.new(712,0)
+        p.discovered=true;p.creature={}
+        for i=5,40 do p.units[i]={status="stored"} end
+        assert(not S.acceptContract(p,3,100) and p.refreshAt[3]==0)
+        p.units[40].status="pending"
+        assert(S.acceptContract(p,3,100))
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

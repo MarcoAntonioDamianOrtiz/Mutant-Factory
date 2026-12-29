@@ -1660,12 +1660,20 @@ do
 end
 local function placeNotice()
     local w,h=gui.AbsoluteSize.X,gui.AbsoluteSize.Y
-    title.Visible=not (panel.Visible and notice.Visible)
+    title.Visible=true
     noticeText.TextScaled=true
     if panel.Visible then
         local pos=panel.AbsolutePosition-gui.AbsolutePosition
-        notice.Size=UDim2.fromOffset(math.min(420,panel.AbsoluteSize.X-80),38)
-        notice.Position=UDim2.fromOffset(pos.X+panel.AbsoluteSize.X/2-22,pos.Y+7)
+        local room=math.max(0,math.floor(pos.Y)-6)
+        if room>=24 then
+            local height=math.min(38,room)
+            notice.Size=UDim2.fromOffset(math.min(420,w-24),height)
+            notice.Position=UDim2.fromOffset(w/2,room-height)
+        else
+            title.Visible=not notice.Visible
+            notice.Size=UDim2.fromOffset(math.max(80,math.min(420,panel.AbsoluteSize.X-80)),38)
+            notice.Position=UDim2.fromOffset(pos.X+panel.AbsoluteSize.X/2-22,pos.Y+7)
+        end
     elseif w<h then
         notice.Position=UDim2.fromOffset(w/2,208)
         notice.Size=UDim2.fromOffset(w-24,40)
@@ -2048,14 +2056,22 @@ end
 local function drawJobs()
     if mode~="contracts" or not state or not body:FindFirstChild("Summary") then return end
     local active=Progress.jobs[state.job]
-    body.Summary.Text=if not state.discovered then "Descubre Inferno para empezar" elseif active then active.name.."   ·   "..(state.contract-1).."/"..active.count.."   ·   "..active.task else "Elige un encargo   ·   "..state.contractsDone.." completados"
+    body.Summary.Text=if not state.discovered then "Descubre Inferno para empezar" elseif active then active.name.."   ·   "..(state.contract-1).."/"..active.count.."   ·   "..active.task elseif state.contractsDone<6 then "PISO 2    •    "..state.contractsDone.." / 6 contratos    •    Elige un encargo" else "PISO 2 ABIERTO   •   "..state.contractsDone.." contratos completados"
     for i,job in Progress.jobs do
         local card=body["Job"..i]
         local seconds=math.max(0,math.ceil(state.refreshAt[i]-workspace:GetServerTimeNow()))
         local ready=state.discovered and seconds==0 and not active
         card.Timer.Text=if seconds>0 then string.format("Vuelve en %02d:%02d",seconds//60,seconds%60) else "Disponible"
-        enabled(card.Take,ready)
-        card.Take.Text=if state.job==i then "EN CURSO" elseif active then "OCUPADO" elseif seconds>0 then "EN ESPERA" elseif not state.discovered then "BLOQUEADO" else "ACEPTAR"
+        local full=i==3 and #state.units>=state.capacity and state.pending==0
+        local current=state.job==i
+        local confirm=current and (card:GetAttribute("CancelUntil") or 0)>time()
+        if current then
+            card.Timer.Text=if confirm then "Pierdes el avance" else "En curso  •  "..(state.contract-1).."/"..job.count
+        elseif full then card.Timer.Text="Almacén lleno"
+        elseif active and seconds==0 then card.Timer.Text="Termina el actual" end
+        enabled(card.Take,current or (ready and not full))
+        if current then card.Take.BackgroundColor3=if confirm then Color3.fromRGB(255,114,99) else colors.orange end
+        card.Take.Text=if confirm then "SÍ, DEJAR" elseif current then "DEJAR" elseif active then "OCUPADO" elseif full then "SIN ESPACIO" elseif seconds>0 then "EN ESPERA" elseif not state.discovered then "BLOQUEADO" else "ACEPTAR"
     end
 end
 local function jobs()
@@ -2075,10 +2091,27 @@ local function jobs()
         line("Reward","+"..job.reward.." M",.58,.085,colors.lime)
         line("Timer","",.675,.1,colors.muted)
         scaled(button(card,"Take","",pos(.065,.80),pos(.87,.16),color,function()
-            if card.Take.Active then action:FireServer("job",i) end
+            if not card.Take.Active then return end
+            if state.job~=i then
+                card:SetAttribute("CancelUntil",0)
+                action:FireServer("job",i)
+            elseif (card:GetAttribute("CancelUntil") or 0)>time() then
+                card:SetAttribute("CancelUntil",0)
+                action:FireServer("cancelJob",i)
+            else
+                card:SetAttribute("CancelUntil",time()+4)
+                drawJobs()
+            end
         end),7,17)
     end
     drawJobs()
+    local summary=body.Summary
+    task.spawn(function()
+        while summary.Parent and panel.Visible and mode=="contracts" do
+            task.wait(.5)
+            if summary.Parent then drawJobs() end
+        end
+    end)
 end
 local function confirmGarden(data)
     local pos=UDim2.fromScale
@@ -2125,7 +2158,13 @@ local function refresh(s)
         player:SetAttribute("MFMusic",s.music);player:SetAttribute("MFEffects",s.effects)
     end
     state=s;drawJobs();hud.Brand.Text=if Themes.bonus(s)>0 then "MUTANT FACTORY   +"..Themes.bonus(s).."%" else "MUTANT FACTORY";coins.Text=formatNumber(s.coins).." M";income.Text=s.rate.." M/s  |  "..formatNumber(s.bank).." M acumulados";inventory.Text="LAB "..s.plot.."  |  Piezas "..#s.units.."/"..s.capacity.."  |  Carga "..s.pending
-    if s.moving then goal.Text="Trasladando del tanque "..s.moving.." · Elige otro tanque o vuelve para cancelar." elseif s.pending>0 then goal.Text="Lleva tu carga al ALMACÉN de tu laboratorio." elseif not s.hasCreature then goal.Text="Ve a ENSAMBLAJE en tu laboratorio. El primer mutante es gratis." elseif not s.discovered then goal.Text="Pulsa LANZAR con Chile, Chile y Baya. Cosecha en el huerto." elseif s.contract>0 then goal.Text=Progress.jobs[s.job].task.."  ·  "..(s.contract-1).."/"..Progress.jobs[s.job].count elseif s.contractsDone==0 then goal.Text="Inferno descubierta. Acepta el CONTRATO de tu laboratorio." elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
+    if s.moving then goal.Text="Trasladando del tanque "..s.moving.." · Elige otro tanque o vuelve para cancelar." elseif s.pending>0 then goal.Text="Lleva tu carga al ALMACÉN de tu laboratorio." elseif not s.hasCreature then goal.Text="Ve a ENSAMBLAJE en tu laboratorio. El primer mutante es gratis." elseif not s.discovered then goal.Text="Pulsa LANZAR con Chile, Chile y Baya. Cosecha en el huerto."
+    elseif s.contract>0 then
+        local taskText=if s.job==3 then "Compra una pieza en la banda y deposítala" elseif s.job==1 then "Elige Práctica y pulsa LANZAR" else Progress.jobs[s.job].task
+        goal.Text=taskText.."  ·  "..(s.contract-1).."/"..Progress.jobs[s.job].count
+    elseif s.contractsDone<6 then goal.Text="Piso 2  ·  "..s.contractsDone.."/6 contratos. Elige otro en el tablero."
+    elseif not s.loft then goal.Text="Piso 3  ·  "..formatNumber(math.min(s.coins,Progress.loftPrice)).." / "..formatNumber(Progress.loftPrice).." M. Sube al piso 2 para ampliarlo."
+    elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     local map=workspace:FindFirstChild("MutantFactoryMap")
     for i,z in Progress.zones do
