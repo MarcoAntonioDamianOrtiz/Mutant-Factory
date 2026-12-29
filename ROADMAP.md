@@ -16,8 +16,8 @@ La versión estable se identifica en GitHub Releases. El número de guardado de 
 | 0.30.0 | Tienda definitiva y monetización | Entregada (ventas desactivadas) |
 | 0.31.0 | Música original, sonidos y efectos | Entregada en Studio |
 | 0.32.0 | Clasificaciones, logros y recompensas | Entregada en Studio |
-| 0.33.0 | Pulido visual y optimización | Siguiente |
-| 0.34.0 | Seguridad, antitrampas y pruebas multijugador | Pendiente |
+| 0.33.0 | Pulido visual y optimización | Entregada en Studio |
+| 0.34.0 | Seguridad, antitrampas y pruebas multijugador | Siguiente |
 | 0.35.0 | Beta privada y equilibrado | Pendiente |
 | 1.0.0 | Lanzamiento público | Pendiente de autorización |
 
@@ -27,7 +27,7 @@ La v0.26.0 usa réplicas de exhibición para proteger los originales. Antes de l
 
 ## Alcance de la próxima entrega
 
-Pulido visual y optimización. Verificar las clasificaciones mundiales entre servidores privados. Comprobar la reproducción de los audios en una segunda cuenta antes de la beta. Mantener desactivadas las ventas hasta recibir autorización. Antes de la beta, verificar el intercambio entre dos clientes independientes con guardado persistente y la rotación de eventos en dos servidores.
+Seguridad, antitrampas y pruebas multijugador. Medir memoria y fluidez en teléfonos físicos antes de la beta. Verificar las clasificaciones mundiales entre servidores privados. Comprobar la reproducción de los audios en una segunda cuenta antes de la beta. Mantener desactivadas las ventas hasta recibir autorización. Antes de la beta, verificar el intercambio entre dos clientes independientes con guardado persistente y la rotación de eventos en dos servidores.
 
 ## Control de entregas
 

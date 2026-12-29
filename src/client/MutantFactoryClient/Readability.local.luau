@@ -42,6 +42,9 @@ end)
 local layer=Instance.new("ScreenGui")
 layer.Name="FactorySigns";layer.IgnoreGuiInset=true;layer.ResetOnSpawn=false;layer.DisplayOrder=2;layer.Parent=player.PlayerGui
 local signs={}
+local boxes,list={},{}
+panel:GetPropertyChangedSignal("Visible"):Connect(function() layer.Enabled=not panel.Visible end)
+layer.Enabled=not panel.Visible
 local function track(g)
     if g:IsA("BillboardGui") and g.Name=="Sign" then signs[g]={};g.Enabled=false end
 end
@@ -54,15 +57,23 @@ end)
 for _,g in map:GetDescendants() do track(g) end
 local elapsed=0
 Run.RenderStepped:Connect(function(dt)
-    elapsed+=dt;if elapsed<1/(if player:GetAttribute("MFQuality")==1 then 15 else 30) then return end;elapsed=0
+    if panel.Visible then return end
+    local interval=1/(if player:GetAttribute("MFQuality")==1 then 15 else 30)
+    elapsed+=dt;if elapsed<interval then return end;elapsed%=interval
     local cam=workspace.CurrentCamera;if not cam then return end
     local w,h=hud.AbsoluteSize.X,hud.AbsoluteSize.Y
     local portrait=w<h
-    local boxes={}
-    local function reserve(x,y,sx,sy) table.insert(boxes,{x-6,y-6,x+sx+6,y+sy+6}) end
+    local used=0
+    local function reserve(x,y,sx,sy)
+        used+=1
+        local box=boxes[used]
+        if not box then box=table.create(4);boxes[used]=box end
+        box[1],box[2],box[3],box[4]=x-6,y-6,x+sx+6,y+sy+6
+    end
     local function free(x,y,sx,sy)
         if x<4 or y<4 or (y<55 and x<330) or x+sx>w-4 or y+sy>h-4 then return false end
-        for _,b in boxes do
+        for index=1,used do
+            local b=boxes[index]
             if x<b[3] and x+sx>b[1] and y<b[4] and y+sy>b[2] then return false end
         end
         return true
@@ -103,22 +114,33 @@ Run.RenderStepped:Connect(function(dt)
             reserve(pos.X,pos.Y,v.AbsoluteSize.X,v.AbsoluteSize.Y)
         end
     end
-    local list={}
+    table.clear(list)
+    local settings=hud.Wallet:FindFirstChild("Settings")
+    if hud.Wallet.Visible and settings and settings.Position.Y.Scale==1 then
+        local pos=settings.AbsolutePosition-hud.AbsolutePosition
+        reserve(pos.X,pos.Y,settings.AbsoluteSize.X,settings.AbsoluteSize.Y)
+    end
     for g,entry in signs do
         local a=g.Parent
         local show=false
         if a and a:IsA("BasePart") and not panel.Visible and a~=obj then
             local dist=(a.Position-cam.CFrame.Position).Magnitude
-            local offer=Tags:HasTag(a,"MFMovingOffer")
-            if a:GetAttribute("Vacant")~=false and dist<=g.MaxDistance and not (offer and obj) then
+            local offer=dist<=g.MaxDistance and Tags:HasTag(a,"MFMovingOffer")
+            if dist<=g.MaxDistance and not (offer and obj) and a:GetAttribute("Vacant")~=false then
                 local point,visible=cam:WorldToViewportPoint(a.Position+g.StudsOffsetWorldSpace)
                 if visible then
-                    table.insert(list,{g=g,point=point,score=dist-(if a.Name=="Header" then 150 elseif offer then 50 else 0),offer=offer})
+                    entry.g=g;entry.point=point;entry.offer=offer
+                    entry.score=dist-(if a.Name=="Header" then 150 elseif offer then 50 else 0)
+                    table.insert(list,entry)
                     show=true
                 end
             end
         end
-        if not show and entry.view then entry.view.Visible=false end
+        if not show and entry.view then
+            entry.view.Visible=false
+            if not entry.hiddenAt then entry.hiddenAt=time()
+            elseif time()-entry.hiddenAt>8 then entry.view:Destroy();entry.view=nil end
+        elseif show then entry.hiddenAt=nil end
     end
     table.sort(list,function(a,b) return a.score<b.score end)
     local offers=0

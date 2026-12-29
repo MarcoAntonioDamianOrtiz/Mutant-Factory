@@ -191,7 +191,9 @@ local function glass(parent,center,color,height,width,alpha)
     return p
 end
 local function tankEffects(m,r,c,tier)
-    if r.folder and r.tier~=tier then clearTank(r) end
+    local bubbles=player:GetAttribute("MFParticles")~=false
+    if r.folder and (r.tier~=tier or r.showBubbles~=bubbles) then clearTank(r) end
+    r.showBubbles=bubbles
     if not r.folder then
         local f=Instance.new("Folder");f.Name="MFSerum";f.Parent=m
         r.folder=f;r.tier=tier
@@ -201,6 +203,7 @@ local function tankEffects(m,r,c,tier)
         glass(f,top,color,.045,4.52,.48)
         if tier>1 then
             glass(f,top-Vector3.yAxis*height*.5,color,height,4.48,.91)
+            if not bubbles then return end
             r.bubbles={}
             for j=1,if tier==3 then 7 else 3 do
                 local b=glass(f,c,color,.1,.1,1);b.Name="Bubble";b.Shape=Enum.PartType.Ball
@@ -212,7 +215,6 @@ end
 local function floatBubbles(r,c,now)
     if not r.bubbles then return end
     for i,b in r.bubbles do
-        if player:GetAttribute("MFParticles")==false then b.Transparency=1;continue end
         local phase=(now*(.32+.06*(i%3))+i*.39)%1
         local angle=i*2.4+.13*math.sin(now*2+i)
         b.Position=c+Vector3.new(1.94*math.cos(angle),3.4*phase-1.9,1.94*math.sin(angle))
@@ -381,7 +383,9 @@ RunService.Heartbeat:Connect(function(dt)
                 if distance<(if tier==1 then 24 elseif tier==2 then 38 else 54) then tankEffects(m,r,c,tier)
                 else clearTank(r) end
             end
-            if r.folder then floatBubbles(r,c,now) end
+            if r.bubbles and (distance<26 or now>=(r.nextFloat or 0)) then
+                r.nextFloat=now+1/15;floatBubbles(r,c,now)
+            end
         elseif r.folder then clearTank(r) end
     end
     if scan<=0 then scan=.32 end
@@ -389,7 +393,10 @@ RunService.Heartbeat:Connect(function(dt)
         if not model:IsDescendantOf(workspace) then tracked[model]=nil;continue end
         local root=model.PrimaryPart
         if root and (camera.CFrame.Position-root.Position).Magnitude<(if tier==1 then 50 elseif tier==2 then 90 else 130) then
-            nearest=math.min(nearest,(camera.CFrame.Position-root.Position).Magnitude)
+            local dist=(camera.CFrame.Position-root.Position).Magnitude
+            nearest=math.min(nearest,dist)
+            if dist>52 and now<(record.nextPose or 0) then continue end
+            record.nextPose=now+1/18
             local t=now+record.phase
             local reveal=model:GetAttribute("RevealAt")
             if reveal and reveal~=record.reveal and now-reveal<1 then
@@ -457,9 +464,16 @@ RunService.Heartbeat:Connect(function(dt)
                 if record.orbit~=orbit then record.orbit=orbit;record.base=orbit:GetPivot() end
                 orbit:PivotTo(record.base*CFrame.new(0,.26*wave+hop,0)*CFrame.Angles(.25,t*1.4+age*math.pi,.2))
             end
-            local flame=model:FindFirstChild("Inferno",true)
-            local glow=flame and flame:FindFirstChildOfClass("PointLight")
-            if glow then glow.Brightness=.72+.2*math.sin(t*12)+hop end
+            if form=="Inferno" then
+                local glow=record.glow
+                if (not glow or not glow.Parent) and now>=(record.glowCheck or 0) then
+                    record.glowCheck=now+1
+                    local flame=model:FindFirstChild("Inferno",true)
+                    glow=flame and flame:FindFirstChildOfClass("PointLight")
+                    record.glow=glow
+                end
+                if glow and glow.Parent then glow.Brightness=.72+.2*math.sin(t*12)+hop end
+            end
             for slot=1,4 do
                 local module=model:FindFirstChild("Slot"..slot)
                 if module and module:IsA("Model") then

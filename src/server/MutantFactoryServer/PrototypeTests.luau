@@ -1112,6 +1112,25 @@ return function()
         for i=1,6 do assert(S.medal(p,i,false) and S.medal(p,i,true)) end
         assert(P.milestones(p).claimed==6 and p.coins==3150 and p.badge==6)
     end)
+    test("109 lab decor has no gameplay collisions",function()
+        local map=workspace.MutantFactoryMap
+        for i=1,8 do
+            local lab=map["Lab"..i]
+            local count=0
+            assert(lab.Sector.SurfaceGui.TextLabel.Text==string.format("LAB  %02d",i))
+            for _,part in lab:GetChildren() do
+                if part.Name=="Sector" or part.Name=="ServiceRail" then
+                    assert(not part.CanCollide and not part.CanQuery and not part.CanTouch)
+                    if part.Name=="ServiceRail" then count+=1;assert(not part.LabFill.Shadows) end
+                end
+            end
+            assert(count==2 and lab.Floor.CanCollide)
+        end
+    end)
+    test("110 structural shadows with lightweight inlays",function()
+        local lab=workspace.MutantFactoryMap.Lab1
+        assert(lab.BackWall.CastShadow and not lab.FloorGuide.CastShadow and not lab.WallSignal.CastShadow)
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

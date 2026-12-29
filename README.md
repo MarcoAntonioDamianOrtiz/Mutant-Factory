@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.32.0)
+## Prueba rápida: prototipo (base de versionado 0.33.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -227,6 +227,14 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 ```
 
 La fuente editable está en `assets/source/world/industrial/Industrial.blend`. Los IDs y las medidas de referencia se registran en `assets/roblox-assets.json` y `tools/normalize_blender_templates.luau`. El lugar privado se guardó en la versión 26. Se probaron 77 casos y una partida individual. Falta una sesión con propietario y visitante simultáneos.
+
+## Iluminación y rendimiento v0.33.0
+
+Cada laboratorio tiene su número en la pared interior. En calidad media y alta, dos luces por laboratorio se atenúan al alejar la cámara. En baja se desactivan las sombras y esas luces. Los ajustes de partículas se aplican a los emisores registrados sin recorrer el mapa entero.
+
+En teléfonos, Consola y Ajustes aparecen debajo del saldo. El simulador de iPhone 17 Pro en horizontal permitió verificar ambos controles, Tienda y los cambios de calidad. Falta medir batería y memoria en dispositivos físicos.
+
+En dos muestras de 100 fotogramas en Studio con calidad alta, antes de reclamar parcela, el recuento de piezas del mapa con CastShadow pasó de 4.797 a 1.953. La mediana pasó de 16,65 a 16,56 ms y el percentil 95 de 18,22 a 18,38 ms. Stats:GetTotalMemoryUsageMb() indicó 1.899 y 2.193 MB en sesiones distintas. Los eventos y las ofertas varían. Estas mediciones no demuestran una mejora de FPS ni de memoria total.
 
 ## Perfil, títulos y clasificaciones v0.32.0
 

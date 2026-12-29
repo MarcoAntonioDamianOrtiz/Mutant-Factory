@@ -84,6 +84,15 @@ function W.build()
     local clouds=workspace.Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds",workspace.Terrain)
     clouds.Cover=.4;clouds.Density=.52;clouds.Color=Color3.fromRGB(253,250,243)
     lighting.ClockTime=15.4
+    lighting.Ambient=Color3.fromRGB(91,100,126)
+    lighting.OutdoorAmbient=Color3.fromRGB(122,135,155)
+    lighting.ShadowSoftness=.42
+    lighting.EnvironmentDiffuseScale=.42
+    lighting.EnvironmentSpecularScale=.38
+    local bloom=lighting:FindFirstChildOfClass("BloomEffect") or Instance.new("BloomEffect",lighting)
+    bloom.Size=18;bloom.Threshold=1.65;bloom.Intensity=.12
+    local rays=lighting:FindFirstChildOfClass("SunRaysEffect") or Instance.new("SunRaysEffect",lighting)
+    rays.Intensity=.035;rays.Spread=.68
     local speed=Vector3.zAxis*(2*config.beltEnd/config.exposure)
     local belt=part("Conveyor",Vector3.new(0,.75,0),Vector3.new(35,.7,440),dark)
     for i=1,7 do local x=(i-4)*4.7;part("Lane",Vector3.new(x,1.12,0),Vector3.new(4.15,.12,440),i%2==0 and Color3.fromRGB(72,97,109) or Color3.fromRGB(52,76,89)) end
@@ -219,6 +228,23 @@ function W.build()
         local function detail(key,offset,size,color,mat,shape,rotation) return deco(f,key,offset,size,color,mat,shape,rotation) end
         for _,zz in {-22,22} do detail("FloorGuide",center+Vector3.new(0,.99,zz),Vector3.new(45,.08,.36),teal,Enum.Material.Neon) end
         for _,zz in {-14,0,14} do detail("LabWallPanel",center+Vector3.new(side*22.85,4.3,zz),Vector3.new(.19,5.8,11),metal,Enum.Material.SmoothPlastic);detail("WallSignal",center+Vector3.new(side*22.7,6.5,zz),Vector3.new(.1,.25,8),teal,Enum.Material.Neon) end
+        -- Recessed light strips and a numbered console on the inner lab wall.
+        for _,zOffset in {-14,14} do
+            local rail=detail("ServiceRail",center+Vector3.new(side*22.54,4,zOffset),Vector3.new(.38,3.5,8.5),dark,Enum.Material.Metal)
+            local lamp=Instance.new("PointLight")
+            lamp.Name="LabFill";lamp.Enabled=false;lamp.Shadows=false;lamp.Range=19;lamp.Color=pale;lamp.Parent=rail
+            for j=-1,1 do
+                detail("WallSignal",center+Vector3.new(side*22.29,4,zOffset+j*1.75),Vector3.new(.12,2.1,.48),teal,neon,nil,CFrame.Angles(.42,0,0))
+            end
+        end
+        local plate=detail("Sector",center+Vector3.new(side*22.54,4,0),Vector3.new(.38,3.7,9.6),dark,Enum.Material.Metal)
+        local faceplate=Instance.new("SurfaceGui")
+        faceplate.Face=if side==-1 then Enum.NormalId.Right else Enum.NormalId.Left
+        faceplate.CanvasSize=Vector2.new(480,185);faceplate.LightInfluence=.1;faceplate.MaxDistance=80
+        local sector=Instance.new("TextLabel")
+        sector.Size=UDim2.fromScale(1,1);sector.BackgroundTransparency=1;sector.Font=Enum.Font.GothamBlack
+        sector.TextColor3=pale;sector.TextSize=92;sector.Text=string.format("LAB  %02d",i)
+        sector.Parent=faceplate;faceplate.Parent=plate
         -- Each station keeps its existing server-authoritative anchor/collider;
         -- the world-kit shell is a separate purely visual model.
         for _,station in {assemble,deposit,machine,collect,contract} do
@@ -560,6 +586,16 @@ function W.build()
     local offers=Instance.new("Folder");offers.Name="Offers";offers.Parent=root
     local zones=require(game.ReplicatedStorage.MutantFactoryShared.Progression).zones
     local islands=require(script.Parent.SkyIsles).build(root,W,Art,zones)
+    -- Neon inlays and narrow details never need separate shadow maps.
+    for _,obj in root:GetDescendants() do
+        if obj:IsA("BasePart") then
+            local size=obj.Size
+            if obj.Material==Enum.Material.Neon or obj.Transparency>=.95
+                or math.max(size.X,size.Y,size.Z)<2 or (not obj.CanCollide and math.min(size.X,size.Y,size.Z)<.35) then
+                obj.CastShadow=false
+            end
+        end
+    end
     return {islands=islands,boards=boards,arrival=spawn.Position+Vector3.new(0,4,0),root=root,counter=counter,labs=labs,offers=offers,belt=belt,reactor=reactor,reactorCore=core}
 end
 return W

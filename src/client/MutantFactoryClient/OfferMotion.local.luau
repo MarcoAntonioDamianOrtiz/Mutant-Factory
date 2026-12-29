@@ -34,7 +34,7 @@ local function drum(z,side)
     m.WorldPivot=base;m.Parent=workspace
     rollers[m]=base
 end
-local nextScan=0
+local nextScan,nextSpin=0,0
 local function drives(pos,tier,now)
     if now>=nextScan then
         nextScan=now+.3
@@ -51,8 +51,12 @@ local function drives(pos,tier,now)
             end
         end
     end
-    local rotation=CFrame.Angles((now%config.exposure)*4*config.beltEnd/config.exposure,0,0)
-    for m,base in rollers do m:PivotTo(base*rotation) end
+    local rotation=CFrame.Angles((now*(4*config.beltEnd/config.exposure))%(2*math.pi),0,0)
+    local far=now>=nextSpin
+    if far then nextSpin=now+1/15 end
+    for m,base in rollers do
+        if far or (pos-base.Position).Magnitude<32 then m:PivotTo(base*rotation) end
+    end
 end
 local elapsed=0
 RunService.PreRender:Connect(function(dt)
@@ -64,9 +68,10 @@ RunService.PreRender:Connect(function(dt)
     for root,record in offers do
         if not root:IsDescendantOf(workspace) then if record.model then record.model:Destroy() end;offers[root]=nil;continue end
         local distance=(camera.CFrame.Position-root.Position).Magnitude
-        if distance<(if tier==1 then 72 elseif tier==2 then 115 else 165) then
-            if record.model and distance>55 and now<(record.nextUpdate or 0) then continue end
-            record.nextUpdate=now+1/15
+        local range=if tier==1 then 72 elseif tier==2 then 115 else 165
+        if distance<range+(if record.model then 8 else 0) then
+            if record.model and distance>75 and now<(record.nextUpdate or 0) then continue end
+            record.nextUpdate=now+1/(if tier==3 then 24 else 15)
             if not record.model then
                 local index=root:GetAttribute("PartIndex")
                 if not index then continue end

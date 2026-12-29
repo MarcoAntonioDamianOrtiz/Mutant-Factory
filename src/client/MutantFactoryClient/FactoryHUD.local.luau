@@ -1524,6 +1524,8 @@ end
 local mobileNav=button(gui,"OpenConsole","CONSOLA",UDim2.fromOffset(12,166),UDim2.fromOffset(145,40),colors.teal,openNav)
 local function refreshExtras()
     refreshGarden();refreshUpgrades();refreshRewards();refreshInventory();refreshRanks()
+    local caption=if (podium.ready or 0)>0 then "CONSOLA  ·  "..podium.ready.." ★" else "CONSOLA"
+    if mobileNav.Text~=caption then mobileNav.Text=caption end
     local top=navDock:FindFirstChild("NavTop")
     if top then top.Glyph.Text=if (podium.ready or 0)>0 then tostring(podium.ready) else "" end
     local gifts=navDock:FindFirstChild("NavRegalos")
@@ -1681,19 +1683,30 @@ local function resizeHUD()
     local camera=workspace.CurrentCamera;if not camera then return end
     local size=camera.ViewportSize;local compact=size.Y<540 or size.X<800
     task.defer(placeNotice)
-    hud.Position=UDim2.fromOffset(12,if compact then 46 else 62)
+    hud.Brand.Visible=not compact
+    hud.EventTimer.Position=UDim2.new(.47,0,0,if compact then 6 else 27)
+    coins.Position=UDim2.fromOffset(12,if compact then 6 else 28)
+    income.Position=UDim2.fromOffset(12,if compact then 42 else 64)
+    local settings=hud:FindFirstChild("Settings")
+    if settings then
+        settings.Position=if compact then UDim2.new(.515,0,1,7) else UDim2.new(1,-82,0,3)
+        settings.Size=if compact then UDim2.new(.485,0,0,39) else UDim2.fromOffset(76,22)
+    end
+    hud.Position=UDim2.fromOffset(12,62)
     hud.Size=UDim2.new(.51,0,0,112)
     objective.Visible=not panel.Visible and not compact
     navDock.Visible=not panel.Visible and not compact;mobileNav.Visible=not panel.Visible and compact
     mobileNav.Position=UDim2.fromOffset(12,164)
     navDock.Size=UDim2.fromOffset(182,math.clamp(size.Y-280,256,372))
-    panel.Position=UDim2.fromScale(.5,if compact then .555 else .52)
+    panel.Position=UDim2.fromScale(.5,if compact then .56 else .52)
     tip.Visible=false
     foodBar.Size=UDim2.new(if compact then .78 else .9,0,0,if compact then 88 else 110)
     if compact then
         hud.Position=UDim2.fromOffset(12,56)
-        hud.Size=UDim2.new(.62,0,0,96)
-        mobileNav.Position=UDim2.fromOffset(12,160)
+        local walletWidth=math.min(270,math.floor(gui.AbsoluteSize.X*(if size.X<size.Y then .79 else .43)))
+        hud.Size=UDim2.fromOffset(walletWidth,70)
+        mobileNav.Position=UDim2.fromOffset(12,133)
+        mobileNav.Size=UDim2.fromOffset(math.floor(walletWidth*.485),39)
     end
     inventory.Visible=not compact
     income.TextScaled=compact
@@ -1704,7 +1717,7 @@ local function resizeHUD()
         if child:IsA("TextButton") then child.TextSize=if portrait then 11 else 14 end
     end
     hud.Brand.TextSize=if compact then 13 else 17
-    panel.Size=UDim2.new(.94,0,if compact then .78 else .82,0)
+    panel.Size=UDim2.new(.94,0,if compact then .84 else .82,0)
     if not player:GetAttribute("MFPlot") then
         hud.Visible=false;objective.Visible=false;foodBar.Visible=false;navDock.Visible=false;mobileNav.Visible=false
     end
@@ -1949,6 +1962,7 @@ local function setupAssistance()
     end
     hud.Brand.Size=UDim2.new(1,-97,0,18);scaled(hud.Brand,7,15)
     scaled(button(hud,"Settings","Ajustes",UDim2.new(1,-82,0,3),UDim2.fromOffset(76,22),colors.teal,settings),9,13)
+    resizeHUD()
     local arrows={}
     for i=1,6 do
         local part=Instance.new("Part");part.Name="Guide";part.Material=Enum.Material.Neon

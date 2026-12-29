@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.33.0
+
+- Laboratorios numerados con iluminación de proximidad y menos sombras de detalles pequeños.
+- Controles táctiles separados y paneles más altos en pantallas compactas.
+- Frecuencia de animación por distancia, gestión de partículas y reutilización de datos de carteles.
+- Pruebas de colisiones y sombras de los laboratorios.
+
 ## 0.32.0
 
 - Perfil con ocho estadísticas, seis medallas, títulos equipables y hasta 3.150 M por perfil.

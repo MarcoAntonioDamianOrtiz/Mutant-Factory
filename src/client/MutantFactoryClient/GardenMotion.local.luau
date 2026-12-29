@@ -31,8 +31,13 @@ map.DescendantAdded:Connect(function(floor)
 end)
 local stand=map:WaitForChild("Brote")
 local poses,plants,berries={},{},{}
+local emitters,lamps={},{}
 local function register(o)
-    if o.Parent==stand and o:IsA("BasePart") and table.find({"Glove","Leaf","Head","Eye","Visor"},o.Name) then
+    if o.Name=="Rarity" and o:IsA("ParticleEmitter") then
+        emitters[o]=o.Rate;o.Enabled=false
+    elseif o.Name=="LabFill" and o:IsA("PointLight") then
+        lamps[o]=true
+    elseif o.Parent==stand and o:IsA("BasePart") and table.find({"Glove","Leaf","Head","Eye","Visor"},o.Name) then
         poses[o]=o.CFrame
     elseif o:IsA("BasePart") and o.Name=="Berry" then
         local closest,dist=nil,6
@@ -47,7 +52,7 @@ local function register(o)
     end
 end
 map.DescendantAdded:Connect(register)
-map.DescendantRemoving:Connect(function(o) poses[o]=nil;plants[o]=nil;berries[o]=nil end)
+map.DescendantRemoving:Connect(function(o) poses[o]=nil;plants[o]=nil;berries[o]=nil;emitters[o]=nil;lamps[o]=nil end)
 for _,o in map:GetDescendants() do register(o) end
 local cloud=Instance.new("Part")
 cloud.Name="LocalRain";cloud.Anchored=true;cloud.CanCollide=false;cloud.CanQuery=false;cloud.CanTouch=false;cloud.Transparency=1
@@ -66,29 +71,51 @@ local bloom=light:FindFirstChildOfClass("BloomEffect")
 local rays=light:FindFirstChildOfClass("SunRaysEffect")
 local clouds=workspace.Terrain:FindFirstChildOfClass("Clouds")
 local automatic,frames,window,stable=2,0,0,0
-local function particles(obj)
-    if obj:IsA("ParticleEmitter") and obj.Name=="Rarity" then
-        obj.Enabled=player:GetAttribute("MFParticles")~=false
-        if not obj.Enabled then obj:Clear() end
+local function updateDetails()
+    local camera=workspace.CurrentCamera
+    if not camera then return end
+    local eye=camera.CFrame.Position
+    local tier=player:GetAttribute("MFQuality") or 2
+    local show=player:GetAttribute("MFParticles")~=false
+    for emitter,rate in emitters do
+        local parent=emitter.Parent
+        if parent and parent:IsA("BasePart") then
+            local range=if tier==3 then 94 elseif tier==2 then 62 else 36
+            local enabled=show and (eye-parent.Position).Magnitude<range
+            if emitter.Enabled~=enabled then
+                emitter.Enabled=enabled
+                if not enabled then emitter:Clear() end
+            end
+            emitter.Rate=rate*(if tier==3 then 1 elseif tier==2 then .65 else .35)
+        end
+    end
+    for lamp in lamps do
+        if lamp.Parent then
+            local dist=(eye-lamp.Parent.Position).Magnitude
+            local gain=math.clamp(((if tier==3 then 78 else 52)-dist)/16,0,1)
+            lamp.Enabled=tier>1 and gain>0
+            if lamp.Enabled then lamp.Brightness=gain*(if tier==3 then 1.35 else .8) end
+        end
     end
 end
-map.DescendantAdded:Connect(particles)
 local function budget()
     local mode=player:GetAttribute("MFMode") or 0
     local tier=if mode==0 then automatic else mode
     player:SetAttribute("MFQuality",tier)
     light.GlobalShadows=tier>1
-    if bloom then bloom.Enabled=tier>1;bloom.Intensity=if tier==3 then .34 else .15;bloom.Threshold=1.45 end
+    if bloom then bloom.Enabled=tier>1;bloom.Intensity=if tier==3 then .19 else .09;bloom.Threshold=1.65 end
     if rays then rays.Enabled=tier==3 end
     if clouds then clouds.Enabled=tier>1 end
+    updateDetails()
     for _,o in map.SporeValley:GetChildren() do
         if o.Name=="Pod" or o.Name=="Route" then o.LocalTransparencyModifier=if tier==1 then 1 else 0 end
-        if o:IsA("BasePart") then o.CastShadow=tier==3 or o.Name=="Basalt" end
+        if o:IsA("BasePart") and o.Material~=Enum.Material.Neon then o.CastShadow=o.Name=="Basalt" or o.Name=="Crown" or (tier==3 and o.Size.Magnitude>=4) end
     end
 end
 player:GetAttributeChangedSignal("MFMode"):Connect(budget)
 player:GetAttributeChangedSignal("MFParticles"):Connect(function()
-    for _,o in map:GetDescendants() do particles(o) end
+    updateDetails()
+    if player:GetAttribute("MFParticles")==false then rain.Enabled=false;rain:Clear() end
 end)
 budget()
 Run.PreRender:Connect(function(dt)
@@ -218,9 +245,11 @@ local function animateEvent(now,cam)
         obj.Transparency=1-.85*math.sin(t*math.pi)
     end
 end
-local elapsed=0
+local elapsed,details=0,0
 Run.Heartbeat:Connect(function(dt)
-    elapsed+=dt;if elapsed<.05 then return end;elapsed=0
+    details+=dt
+    if details>=.25 then details=0;updateDetails() end
+    elapsed+=dt;if elapsed<.05 then return end;elapsed%=.05
     local cam=workspace.CurrentCamera;if not cam then return end
     nearestStation()
     local now=workspace:GetServerTimeNow()
