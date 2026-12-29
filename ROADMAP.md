@@ -20,7 +20,8 @@ La versión estable se identifica en GitHub Releases. El número de guardado de 
 | 0.34.0 | Seguridad, antitrampas y pruebas multijugador | Entregada en Studio |
 | 0.35.0 | Beta privada y equilibrado | Validación en Studio |
 | 0.36.0 | Ruleta, productos, fachadas y pisos por Mutacoins | Validación en Studio |
-| 0.37.0 | Pruebas privadas en dispositivos y entre cuentas | Siguiente |
+| 0.37.0 | Títulos, equipo y combate | Validación en Studio |
+| 0.38.0 | Pruebas privadas en dispositivos y entre cuentas | Siguiente |
 | 1.0.0 | Lanzamiento público | Pendiente de autorización |
 
 ## Validación pendiente de incursiones
@@ -29,7 +30,7 @@ La v0.26.0 usa réplicas de exhibición para proteger los originales. Antes de l
 
 ## Alcance de la próxima entrega
 
-Comparar los tiempos simulados con sesiones reales de beta privada. Medir memoria y fluidez en teléfonos físicos antes de la beta. Verificar las clasificaciones mundiales entre servidores privados. Comprobar la reproducción de los audios en una segunda cuenta antes de la beta. Tres productos autorizados en v0.36.0. Mantener el pase dorado fuera de venta. Revisar el cuestionario de madurez y cumplimiento sobre artículos aleatorios de pago y verificar recibos persistentes antes de abrir la beta. Antes de la beta, verificar el intercambio entre dos clientes independientes con guardado persistente y la rotación de eventos en dos servidores.
+Comparar los tiempos simulados con sesiones reales de beta privada. Medir memoria y fluidez en teléfonos físicos antes de la beta. Verificar las clasificaciones mundiales entre servidores privados. Comprobar la reproducción de los audios en una segunda cuenta antes de la beta. Once pases y cinco productos activos en v0.37.0. Revisar el cuestionario de madurez y cumplimiento sobre artículos aleatorios de pago y verificar recibos persistentes antes de abrir la beta. Antes de la beta, verificar el intercambio entre dos clientes independientes con guardado persistente y la rotación de eventos en dos servidores.
 
 ## Control de entregas
 

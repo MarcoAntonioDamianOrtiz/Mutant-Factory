@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.36.0)
+## Prueba rápida: prototipo (base de versionado 0.37.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -227,6 +227,38 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 ```
 
 La fuente editable está en `assets/source/world/industrial/Industrial.blend`. Los IDs y las medidas de referencia se registran en `assets/roblox-assets.json` y `tools/normalize_blender_templates.luau`. El lugar privado se guardó en la versión 26. Se probaron 77 casos y una partida individual. Falta una sesión con propietario y visitante simultáneos.
+
+## Catálogo y combate v0.37.0
+
+Precios base en Robux verificados en Roblox. La experiencia continúa privada y sin acceso de pago. Los once pases son permanentes. Los cinco productos se pueden volver a comprar. Roblox muestra el precio aplicable antes de confirmar.
+
+| Artículo | ID | Robux | Qué entrega | Código |
+| --- | --- | ---: | --- | --- |
+| Cañón de Gravedad | 2134761222 | 20000 | Atrae a un rival. Recarga de 10 segundos. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
+| Pistola Congeladora | 2134910988 | 8000 | Hielo durante 4 segundos. Recarga de 3 segundos. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
+| Mano Nuclear | 2134509650 | 15000 | Empuje de hasta 50 studs, onda visual y derribo de 5 segundos. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
+| Mano Infernal | 2134655303 | 5000 | Empuje de hasta 30 studs y llamas visuales durante 4 segundos. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
+| Mano Eléctrica | 2134322102 | 1500 | Empuje y parálisis de 2 segundos. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
+| Mano de Hierro | 2134320145 | 500 | Empuje de hasta 15 studs y sacudida de cámara. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
+| Título Infernal | 2134679219 | 249 | Título cosmético permanente Infernal sobre tu avatar. Equípalo en el almacén o con /titulo Infernal. | [Locker](src/server/MutantFactoryServer/Locker.luau) |
+| Título Místico | 2134998454 | 199 | Título cosmético permanente Místico sobre tu avatar. Equípalo en el almacén o con /titulo Místico. | [Locker](src/server/MutantFactoryServer/Locker.luau) |
+| Título Leyenda | 2134904887 | 149 | Título cosmético permanente Leyenda sobre tu avatar. Equípalo en el almacén o con /titulo Leyenda. | [Locker](src/server/MutantFactoryServer/Locker.luau) |
+| Título Rey | 2134655302 | 99 | Título cosmético permanente Rey sobre tu avatar. Equípalo en el almacén o con /titulo Rey. | [Locker](src/server/MutantFactoryServer/Locker.luau) |
+| Laboratorio Dorado | 2132904343 | 299 | Laboratorio Dorado exclusivo. +15% de producción al equiparlo. No se acumula con otros laboratorios. | [Factory](src/server/MutantFactoryServer/Factory.server.luau) |
+| Título temporal 24 h | 3754993693 | 29 | Elige un título en el almacén para mostrarlo durante 24 horas desde su activación. | [WheelService](src/server/MutantFactoryServer/WheelService.luau) |
+| Velocidad x2 de ruleta | 3754993661 | 19 | Activa 10 minutos de giros al doble de velocidad. No incluye giros ni modifica las probabilidades. | [WheelService](src/server/MutantFactoryServer/WheelService.luau) |
+| Giro del reactor | 3754976886 | 19 | 1 giro. 100 M 50%, 350 M 20%, otro giro 12%, suerte x2 8%, Cabeza Gel 8%, Alas Doradas 2%. Con suerte: 40%, 20%, 12%, 8%, 16%, 4%. | [WheelService](src/server/MutantFactoryServer/WheelService.luau) |
+| Suerte x2 de la ruleta | 3754976855 | 29 | Durante 180 s, Cabeza Gel pasa de 8% a 16% y Alas Doradas de 2% a 4%. 100 M: 50% a 40%. 350 M: 20%, otro giro: 12%, suerte: 8%. No incluye giros. | [WheelService](src/server/MutantFactoryServer/WheelService.luau) |
+| Reserva de 1000 Mutacoins | 3754976810 | 39 | Recibe 1000 M para tu laboratorio. | [WheelService](src/server/MutantFactoryServer/WheelService.luau) |
+| Mano Básica | Incluida | 0 | Derriba 3 s. Siempre disponible. | [Combat](src/server/MutantFactoryServer/Combat.luau) |
+| Servidor privado | Pendiente | 100/mes | La experiencia debe ser pública. Los servidores existentes se abren desde Roblox. | [LabExperience](src/client/MutantFactoryClient/LabExperience.luau) |
+
+- En **Almacén** filtra las piezas y confirma el borrado en cuatro segundos. Las iniciales, instaladas y en tránsito están protegidas. La vitrina muestra una selección del inventario.
+- En **Combate** elige un artículo. Activa Incursiones para participar. Ataca con J, clic o el botón táctil. G o clic derecho vuelve a la mano básica. El servidor valida la distancia, la dirección, los obstáculos, el equipo y los tiempos de espera.
+- En **Títulos** elige el título o escribe `/titulo Rey`. Usa `/titulo quitar` para ocultarlo. El alquiler empieza al canjearlo. La velocidad se activa en Ruleta y M y solo cambia la duración del giro.
+- [GearCatalog](src/shared/MutantFactoryShared/GearCatalog.luau) relaciona licencias y efectos. [ProfileCodec](src/server/MutantFactoryServer/ProfileCodec.luau) conserva el equipo, los consumibles y sus vencimientos. Las licencias se vuelven a verificar con Roblox. El registro de recibos evita conceder dos veces la misma compra.
+- Busca interruptores de color cerca de los bordes de cada piso. Las ampliaciones se pagan en M. El tercer piso usa una mezcla ambiental de la pista existente.
+- Antes de la beta, validar recibos entre sesiones, restricciones sobre premios de pago y combate entre cuentas. Configurar el precio mensual en Roblox y activar privateEnabled solo tras la apertura pública.
 
 ## Ruleta y ampliaciones v0.36.0
 

@@ -307,6 +307,7 @@ local function openCatalog()
 end
 
 local Themes=require(shared:WaitForChild("LabThemes"))
+local openInventory
 local shopRefresh
 local passOffer=nil;local passLoading=false
 -- Layered vector emblems stay crisp at phone and desktop sizes.
@@ -450,10 +451,10 @@ local function emblem(parent,name,pos,size)
     end
 end
 local function loadPass()
-    if not Progress.goldSalesEnabled or Progress.goldPassId<=0 or passLoading or RunService:IsStudio() then return end
+    if not Progress.goldSalesEnabled or Progress.goldPassId<=0 or passLoading then return end
     passLoading=true
     task.spawn(function()
-        local ok,info=pcall(function() return Marketplace:GetProductInfo(Progress.goldPassId,Enum.InfoType.GamePass) end)
+        local ok,info=pcall(function() return Marketplace:GetProductInfoAsync(Progress.goldPassId,Enum.InfoType.GamePass) end)
         if ok and info.IsForSale==true and type(info.PriceInRobux)=="number" then passOffer=info.PriceInRobux else passOffer=nil end
         passLoading=false
     end)
@@ -491,8 +492,8 @@ local function openThemes(wheel)
             if confirm==key then confirm=nil;action:FireServer(kind,arg) else confirm=key end
             refreshThemes()
         end
-        for i,name in {"Bases","Paquetes","Dorado","Ruleta y M"} do
-            control(body,"Tab"..i,name,.006+(i-1)*.19,.01,.178,.108,if i==tab then colors.teal elseif i==3 then colors.orange else colors.muted,function() draw(i) end)
+        for i,name in {"Bases","Paquetes","Dorado","Ruleta y M","Equipo"} do
+            control(body,"Tab"..i,name,.006+(i-1)*.154,.01,.143,.108,if i==tab then colors.teal elseif i==3 then colors.orange else colors.muted,function() draw(i) end)
         end
         local balance=line(body,"Balance","",.764,.01,.23,.108,colors.lime,20)
         local updates={}
@@ -500,6 +501,7 @@ local function openThemes(wheel)
             balance.Text=formatNumber(state.coins).." M"
             for _,fn in updates do fn() end
         end
+        if tab==5 then openInventory(2);return end
         if tab==4 then
             require(script.Parent.WheelView).draw(body,frame,stroke,emblem,line,control,colors,function() return state end,function() return panel.Visible and mode=="themes" end,partImage)
             return
@@ -586,7 +588,7 @@ local function openThemes(wheel)
                 if state.coins>=Themes.price then buy(id,"buyVolcano") end
             elseif id~=state.theme and Themes.canEquip(id,state.contractsDone,state.goldOwned,state.volcano) then
                 action:FireServer("equipTheme",id)
-            elseif gold and not state.goldOwned and Progress.goldSalesEnabled and passOffer and not RunService:IsStudio() then
+            elseif gold and not state.goldOwned and Progress.goldSalesEnabled and passOffer then
                 if not pcall(function() Marketplace:PromptGamePassPurchase(player,Progress.goldPassId) end) then message("Compra no disponible") end
             end
         end)
@@ -898,31 +900,9 @@ local function scroller(parent,pos,size)
 end
 local inventoryList,rankList,inventoryHeader=nil,nil,nil
 local function refreshInventory()
-    if mode~="inventory" or not state then return end
-    local filter=inventoryList:GetAttribute("Slot") or 0
-    local keys={tostring(filter)};for _,u in state.units do keys[#keys+1]=u.id..":"..u.status end;local sig=table.concat(keys,"|")
-    inventoryHeader.Text=#state.units.."/"..state.capacity.." piezas  ·  "..state.pending.." en tránsito  ·  Galería "..(if state.deck then "abierta" else formatNumber(Progress.deckPrice).." M")
-    if listSignature==sig then return end;listSignature=sig
-    for _,child in inventoryList:GetChildren() do if child:IsA("Frame") then child:Destroy() end end
-    local sorted=table.clone(state.units)
-    table.sort(sorted,function(a,b)
-        local x,y=C.parts[a.part],C.parts[b.part]
-        if x.slotIndex~=y.slotIndex then return x.slotIndex<y.slotIndex end
-        return x.rank>y.rank
-    end)
-    for i,u in sorted do
-        local d=C.parts[u.part];local t=C.tiers[d.tier]
-        if filter~=0 and d.slotIndex~=filter then continue end
-        local r=frame(inventoryList,"Unit"..i,UDim2.new(),UDim2.new(1,-7,0,62),colors.panel:Lerp(t.color,.09));r.LayoutOrder=i
-        stroke(r,t.color,1)
-        local preview=partImage(r,u.part,true)
-        preview.Size=UDim2.fromScale(.135,.86)
-        frame(r,"Rarity",UDim2.fromScale(0,0),UDim2.fromScale(.015,1),t.color)
-        scaled(label(r,"Part","#"..d.rank.." "..d.name,UDim2.fromScale(.18,.05),UDim2.fromScale(.46,.48),15,t.color,true),10,16)
-        scaled(label(r,"Type",C.slots[d.slotIndex].." · "..t.name.."  |  +"..d.rate.." M/s",UDim2.fromScale(.18,.55),UDim2.fromScale(.46,.42),11,colors.muted),8,12)
-        local status=if u.status=="pending" then "SIN DEPOSITAR" elseif u.status=="installed" then "INSTALADA" else "PROTEGIDA"
-        centered(scaled(label(r,"Status",status,UDim2.fromScale(.65,.10),UDim2.fromScale(.33,.80),12,if u.status=="pending" then colors.orange else colors.lime,true),8,13))
-    end
+    if mode~="inventory" or not state or not inventoryList then return end
+    inventoryHeader.Text=#state.units.."/"..state.capacity.." piezas · "..state.pending.." en tránsito"
+    inventoryList(state)
 end
 local function genetics(index,cinema)
     if not state then return end
@@ -1021,7 +1001,6 @@ local function genetics(index,cinema)
         if not result.Parent then result:Destroy() end
     end)
 end
-local openInventory
 local function openAlbum(page)
     local hybrid=page==2
     if not state then return end
@@ -1080,7 +1059,7 @@ local function openAlbum(page)
     local tip=if state.recipe>0 then "Cambiar receta reinicia el progreso "..state.recipe.."/3." else "Nivel 2 +5%  |  Nivel 3 +10%"
     centered(scaled(label(body,"Tip",count.."/5  •  "..tip,pos(.56,.825),pos(.43,.17),14,colors.white,true),8,14))
 end
-openInventory=function()
+openInventory=function(section)
     openPanel("inventory","Almacén · Piezas")
     inventoryHeader=scaled(label(body,"Summary","Cargando",UDim2.fromScale(.02,0),UDim2.fromScale(.47,.12),15,colors.teal,true),8,15)
     scaled(button(body,"Series","Series",UDim2.fromScale(.50,0),UDim2.fromScale(.22,.125),colors.teal,function()
@@ -1116,15 +1095,7 @@ openInventory=function()
         scaled(label(body,"Tip","Combina sus piezas con las de cualquier otro mutante.",pos(.27,.84),pos(.715,.14),15,colors.white,true),8,16)
     end),8,15)
     scaled(button(body,"Mutants","Mutantes  >",UDim2.fromScale(.74,0),UDim2.fromScale(.24,.125),colors.lime,openAlbum),8,15)
-    inventoryList=scroller(body,UDim2.fromScale(.02,.275),UDim2.fromScale(.96,.70))
-    local tabs={}
-    for i,name in {"Todas","Cabeza","Torso","Locomoción","Accesorio"} do
-        tabs[i]=scaled(button(body,"Slot"..i,name,UDim2.fromScale(.02+(i-1)*.194,.15),UDim2.fromScale(.18,.095),if i==1 then colors.lime else colors.muted,function()
-            for k,b in tabs do b.BackgroundColor3=if i==k then colors.lime else colors.muted end
-            inventoryList:SetAttribute("Slot",i-1);inventoryList.CanvasPosition=Vector2.zero
-            refreshInventory()
-        end),8,14)
-    end
+    inventoryList=require(script.Parent.LockerView).mount(body,frame,label,button,stroke,scaled,centered,partImage,colors,emblem,if type(section)=="number" then section else 1)
     refreshInventory()
 end
 local podium={}
@@ -1889,7 +1860,7 @@ local function setupAssistance()
             {"Alimenta a tu mutante","Pulsa LANZAR dos veces con Chile y una con Baya para descubrir Inferno. Cosecha en la huerta si te falta comida."},
             {"Protege tus piezas","Compra una pieza en la banda. Llévala en la espalda al almacén y deposítala antes de comprar otra. Vuelve a usar el almacén para ver tus piezas."},
             {"Elige un contrato","Tras descubrir Inferno, visita el tablero. Completa un encargo para ganar monedas. El reloj indica cuándo se repone cada oferta."},
-            {"Cultiva en las alturas","Compra el piso 2 por 1.200 M en el ascensor. Cosecha bayas para ganar monedas. Compra el piso 3 por 2.500 M para tener dos huertas más y ocho vitrinas."},
+            {"Cultiva en las alturas","Busca el cristal ámbar para comprar el piso 2 por 1.200 M. Cosecha bayas para ganar monedas. Compra el piso 3 por 2.500 M para tener dos huertas más y ocho vitrinas."},
         }
         local art=frame(body,"Art",pos(.01,.015),pos(.98,.48),colors.panel)
         stroke(art,colors.teal,1)
@@ -2200,8 +2171,8 @@ local function refresh(s)
     elseif s.contract>0 then
         local taskText=if s.job==3 then "Compra una pieza en la banda y deposítala" elseif s.job==1 then "Elige Práctica y pulsa LANZAR" else Progress.jobs[s.job].task
         goal.Text=taskText.."  ·  "..(s.contract-1).."/"..Progress.jobs[s.job].count
-    elseif not s.deck then goal.Text="Ascensor · Piso 2 por "..formatNumber(Progress.deckPrice).." M. Cobra o completa contratos."
-    elseif not s.loft then goal.Text="Piso 3  ·  "..formatNumber(math.min(s.coins,Progress.loftPrice)).." / "..formatNumber(Progress.loftPrice).." M. Sube al piso 2 para ampliarlo."
+    elseif not s.deck then goal.Text="Cristal ámbar · Piso 2 por "..formatNumber(Progress.deckPrice).." M. Cobra o completa contratos."
+    elseif not s.loft then goal.Text="Piso 3  ·  "..formatNumber(math.min(s.coins,Progress.loftPrice)).." / "..formatNumber(Progress.loftPrice).." M. Busca el cristal violeta en la galería."
     elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     local map=workspace:FindFirstChild("MutantFactoryMap")
@@ -2323,9 +2294,10 @@ do
         end
     end)
 end
+require(script.Parent.LabExperience).start(gui,panel,message)
 update.OnClientEvent:Connect(function(kind,data)
     if kind=="wheel" then openThemes(true);return end
-    if kind=="result" then require(script.Parent.WheelView).result(body,data,message);return end
+    if kind=="result" then require(script.Parent.WheelView).result(body,data.index,message,data.fast);return end
     if kind=="islandArrival" then
         local camera=workspace.CurrentCamera
         if camera and camera.CameraType==Enum.CameraType.Custom and (camera.Focus.Position-camera.CFrame.Position).Magnitude>1 then

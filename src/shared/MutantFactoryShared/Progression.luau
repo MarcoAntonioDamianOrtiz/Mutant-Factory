@@ -59,7 +59,7 @@ P.forms={
 }
 P.groupId=0 -- Configure the official community ID before launch.
 -- Keep the purchase prompt off until the owner approves sales.
-P.goldSalesEnabled=false
+P.goldSalesEnabled=true
 P.kits={
     {name="Pip",title="Bienvenida",price=0,credit=100,tint=Color3.fromRGB(83,245,203)},
     {name="Nimbo",title="Huerto lunar",price=750,food="baya",amount=3,tint=Color3.fromRGB(188,148,255)},
@@ -70,7 +70,7 @@ function P.drone(owned,name)
         if owned and owned[i] and item.name==name then return item,i end
     end
 end
-P.goldPassId=2132904343 -- Created off sale; see docs/phase6-verification.md.
+P.goldPassId=2132904343 -- Golden lab pass, verified by the server.
 P.communityReward=500
 P.strains={
     {name="Dorada",color=Color3.fromRGB(255,190,46)},

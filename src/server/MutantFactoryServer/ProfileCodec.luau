@@ -188,6 +188,19 @@ function Codec.encode(p,uid)
     end
     copy.premium=p.premium or 0
     if not int(copy.premium,0,p.coins) then return nil end
+    copy.licenses={}
+    if p.licenses~=nil then
+        if type(p.licenses)~="table" then return nil end
+        for k,v in p.licenses do
+            if type(k)~="string" or not k:match("^%d+$") or #k>18 or v~=true then return nil end
+            copy.licenses[k]=true
+        end
+    end
+    for k,limit in {equipped=7,titleIndex=4,rental=4,rentalEnd=MAX,titleTickets=MAX,speedEnd=MAX,speedTickets=MAX} do
+        local value=p[k] or (if k=="equipped" then 1 else 0)
+        if not int(value,if k=="equipped" then 1 else 0,limit) then return nil end
+        copy[k]=value
+    end
     copy.receipts={}
     if p.receipts~=nil then
         if type(p.receipts)~="table" then return nil end

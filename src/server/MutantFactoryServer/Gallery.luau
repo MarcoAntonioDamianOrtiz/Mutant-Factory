@@ -50,6 +50,34 @@ function G.build(lab,side,center)
             part(floor,"Trim",2,y+3.3,z,40,.15,.35,"accent")
         end
     end
+    lab.key2=part(facade,"AmberSwitch",17,2.15,17,1.4,1.1,1.4,"panel")
+    lab.key3=part(deck,"VioletSwitch",19,12.25,9,1.3,1.5,1.3,"wall")
+    for _,switch in {lab.key2,lab.key3} do
+        local jewel=part(switch.Parent,"Lens",0,0,0,.75,.75,.75,"accent")
+        jewel.CFrame=switch.CFrame*CFrame.new(0,switch.Size.Y*.5,0)*CFrame.Angles(0,.785,.785)
+        jewel:SetAttribute("Finish",nil)
+        jewel.Color=if switch==lab.key2 then Color3.fromRGB(255,184,50) else Color3.fromRGB(207,110,255)
+    end
+    for _,level in {deck,loft} do
+        local h=if level==deck then 11.425 else 23.425
+        for _,piece in level:GetChildren() do
+            if piece.Name=="BuildTile" then
+                piece.Material=if level==deck then Enum.Material.DiamondPlate else Enum.Material.Marble
+                piece.Reflectance=if level==deck then .09 else .21
+            end
+        end
+        for _,z in {.35,10.7,22.1} do part(level,"Seam",2,h,z,39,.06,.14,"accent") end
+        for _,x in {-17.5,21.45} do part(level,"Seam",x,h,11,.14,.06,22,"accent") end
+    end
+    for _,x in {-10,5,19} do
+        local rod=part(loft,"Aurora",x,29.8,11,.3,.3,18,"accent")
+        rod:SetAttribute("Finish",nil);rod.Color=if x==5 then Color3.fromRGB(214,107,255) else Color3.fromRGB(81,242,255)
+        local light=Instance.new("PointLight",rod)
+        light.Color=rod.Color;light.Range=16;light.Brightness=2.6
+        local fx=Instance.new("ParticleEmitter",rod)
+        fx.Name="Rarity";fx.EmissionDirection=Enum.NormalId.Bottom;fx.Rate=4;fx.Lifetime=NumberRange.new(2,4);fx.Speed=NumberRange.new(1,1.6)
+        fx.Color=ColorSequence.new(rod.Color);fx.LightEmission=1;fx.Size=NumberSequence.new(.11,0);fx.SpreadAngle=Vector2.new(40,40)
+    end
     lab.up=part(deck,"Upgrade",-14,11.55,5,6,.3,6,"accent",true)
     lab.return2=part(loft,"Return2",-14,23.55,5,6,.3,6,"accent",true)
     lab.pods={}
@@ -146,12 +174,14 @@ function G.progress(lab,count,owned)
         floor.Parent=if visible then lab.model else nil
     end
     if lab.up:FindFirstChild("Interact") then
-        lab.up.Interact.ActionText=if owned then "Subir" else "Ampliar"
+        lab.up.Interact.ActionText=if owned then "Subir" else "Buscar cristal violeta"
         lab.up.Interact.ObjectText=if owned then "Piso 3" else "Piso 3 · "..P.loftPrice.." M"
-        lab.up.Sign.Frame.Detail.Text=if owned then "Subir al invernadero" else "Comprar · "..P.loftPrice.." M"
+        lab.up.Sign.Frame.Detail.Text=if owned then "Subir al invernadero" else "Busca la luz violeta"
     end
     local unlocked=G.unlocked(count)
-    lab.lift.Interact.ActionText=if unlocked then "Subir" else "Piso 2 · "..P.deckPrice.." M"
+    if lab.key2:FindFirstChild("Interact") then lab.key2.Interact.Enabled=not unlocked end
+    if lab.key3:FindFirstChild("Interact") then lab.key3.Interact.Enabled=not owned end
+    lab.lift.Interact.ActionText=if unlocked then "Subir" else "Busca el cristal ámbar"
 end
 function G.access(lab,private)
     lab.private=private

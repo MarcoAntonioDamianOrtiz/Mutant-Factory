@@ -4,6 +4,18 @@ local player=game.Players.LocalPlayer
 local action=game.ReplicatedStorage.MutantFactoryRemotes.Action
 local prices={}
 local UI={}
+local V=require(script.Parent.GearVisual)
+local speedId=require(game.ReplicatedStorage.MutantFactoryShared.GearCatalog).extras.speed
+local function sprinkle(panel,count)
+    if player:GetAttribute("MFParticles")==false then return end
+    for i=1,count do
+        local flake=Instance.new("Frame",panel)
+        flake.Size=UDim2.fromOffset(4,8);flake.Position=UDim2.fromScale(.19,.39)
+        flake.BackgroundColor3=W.items[1+i%6][6];flake.BorderSizePixel=0;flake.ZIndex=7
+        game.TweenService:Create(flake,TweenInfo.new(.58),{Position=UDim2.fromScale(.02+.35*math.random(),.08+.75*math.random()),Rotation=360*math.random(),BackgroundTransparency=1}):Play()
+        game.Debris:AddItem(flake,.65)
+    end
+end
 local pos=UDim2.fromScale
 local function clock(n) return string.format("%02d:%02d:%02d",n//3600,n//60%60,n%60) end
 function UI.draw(body,frame,stroke,emblem,line,control,colors,read,visible,partImage)
@@ -23,8 +35,8 @@ function UI.draw(body,frame,stroke,emblem,line,control,colors,read,visible,partI
         chip.AnchorPoint=Vector2.new(.5,.5)
         stroke(chip,item[6],2)
         if i>=5 then
-            local v=partImage(chip,if i==5 then 9 else 20,true)
-            v.BackgroundTransparency=1;v.Position=pos(.025,.025);v.Size=pos(.95,.95)
+            require(script.Parent.LockerView).badge(chip,if i==5 then 1 else 5,item[6],false)
+            chip.Badge.Position=pos(.5,.5);chip.Badge.Size=pos(.86,.86)
         else emblem(chip,item[5],pos(.5,.5),pos(.86,.86)) end
         local row=frame(panel,"Odds"..i,pos(.405,.093+(i-1)*.097),pos(.591,.089),colors.bg:Lerp(item[6],.16))
         line(row,"Rarity",item[2],.008,.07,.24,.86,item[6],15)
@@ -62,9 +74,23 @@ function UI.draw(body,frame,stroke,emblem,line,control,colors,read,visible,partI
         end)
     end
     local use=control(panel,"Use","",.405,.784,.19,.21,colors.teal,function() send("use") end)
+    local speed=control(panel,"Speed","Velocidad",.405,.681,.59,.09,colors.teal,function()
+        if read().speedTickets>0 then send("activateSpeed") elseif prices.speed then send("speed") end
+    end)
+    hint.Position=pos(.405,.586);hint.Size=pos(.59,.086)
+    for i=1,6 do
+        local row=panel["Odds"..i];row.Position=pos(.405,.084+(i-1)*.083);row.Size=pos(.591,.077)
+    end
+    task.spawn(function()
+        local ok,info=pcall(marketplace.GetProductInfoAsync,marketplace,speedId,Enum.InfoType.Product)
+        if ok and info.IsForSale then prices.speed=info.PriceInRobux end
+    end)
     local function tickUI()
         local s=read()
         local now=math.floor(workspace:GetServerTimeNow())
+        local fast=s.speedEnd-now
+        speed.Active=s.speedTickets>0 or (prices.speed~=nil and fast<=0)
+        speed.Text=if s.speedTickets>0 then "ACTIVAR VELOCIDAD x2 · 10 min" elseif fast>0 then "Velocidad x2 · "..clock(fast) elseif prices.speed then "Velocidad x2 · 10 min · "..prices.speed.." R$" else "Velocidad x2 · No disponible"
         local luck=math.max(0,s.luckUntil-now)
         local delay=math.max(0,s.nextSpin-now)
         local count=s.bonusSpins+(if allowed then s.paidSpins else 0)
@@ -90,7 +116,8 @@ function UI.draw(body,frame,stroke,emblem,line,control,colors,read,visible,partI
     tickUI()
     task.spawn(function() while panel.Parent and visible() do task.wait(.25);if panel.Parent then tickUI() end end end)
 end
-function UI.result(body,i,message)
+function UI.result(body,i,message,fast)
+    local duration=if fast then 1.175 else 2.35
     local p=body:FindFirstChild("Wheel")
     local prize="Ganaste "..W.items[i][1]
     if not p then message(prize);return end
@@ -103,18 +130,25 @@ function UI.result(body,i,message)
     local chips={}
     for j=1,6 do chips[j]=disc["Prize"..j] end
     task.spawn(function()
-        local t=0
+        local t,last=0,-1
         repeat
-            t=math.min(1,t+game.RunService.RenderStepped:Wait()/2.35)
+            t=math.min(1,t+game.RunService.RenderStepped:Wait()/duration)
             if not p.Parent then return end
-            local angle=start+degrees*(1-(1-t)^4)
+            local angle=start+degrees*game.TweenService:GetValue(t,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
+            local tickIndex=math.floor(angle/60)
+            if tickIndex~=last then
+                last=tickIndex;V.sound(game.SoundService,"volume_slider.ogg",1.8,.075);sprinkle(p,2)
+            end
             for j,chip in chips do
                 local a=math.rad(angle+(j-1)*60)
                 chip.Position=pos(.5+.336*math.sin(a),.5-.336*math.cos(a))
             end
         until t>=1
     end)
-    task.delay(2.4,function()
+    task.delay(duration+.04,function()
+        V.sound(game.SoundService,"volume_slider.ogg",1.3,.2)
+        task.delay(.12,V.sound,game.SoundService,"volume_slider.ogg",1.96,.24)
+        if p.Parent then sprinkle(p,34) end
         if p.Parent then
             p:SetAttribute("Busy",false);p:SetAttribute("Won",prize)
             task.delay(4,function() if p.Parent and p:GetAttribute("Won")==prize then p:SetAttribute("Won",nil) end end)

@@ -135,6 +135,22 @@ local function loop(name,id,group,level)
     return s
 end
 local track=loop("Invernadero",106120450563255,music,.32)
+local skyMix=Instance.new("ReverbSoundEffect",track)
+skyMix.DecayTime=2.8;skyMix.WetLevel=-11;skyMix.Enabled=false
+task.spawn(function()
+    while task.wait(.5) do
+        local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        local lab=workspace.MutantFactoryMap:FindFirstChild("Lab"..tostring(player:GetAttribute("MFPlot")))
+        local loft=lab and lab:FindFirstChild("SkyGarden")
+        local deck=loft and loft:FindFirstChild("Deck")
+        local pos=deck and root and deck.CFrame:PointToObjectSpace(root.Position)
+        local high=pos~=nil and pos.Y>0 and pos.Y<11 and math.abs(pos.X)<20 and math.abs(pos.Z)<12
+        if skyMix.Enabled~=high then
+            skyMix.Enabled=high
+            game.TweenService:Create(track,TweenInfo.new(1.4),{PlaybackSpeed=if high then .86 else 1}):Play()
+        end
+    end
+end)
 local rollers=loop("Rodillos",75009428762679,audio,0)
 if track then
     local function playback()

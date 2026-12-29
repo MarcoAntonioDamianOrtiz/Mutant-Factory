@@ -40,6 +40,13 @@ function R.new()
         self.slots[a].match=m;self.slots[b].match=m
         return m
     end
+    function arena.opponents(a,b,now)
+        if a==b then return false end
+        local x,y=arena.slots[a],arena.slots[b]
+        if not x or not y or not x.sample or not y.sample then return false end
+        if x.match or y.match then return x.match~=nil and x.match==y.match and now<x.match.deadline end
+        return now>=math.max(x.ready,y.ready) and now<math.min(x.untilTime,y.untilTime)
+    end
     function arena:finish(m,now,winner)
         local a,b=self.slots[m.runner],self.slots[m.guard]
         if not a or not b or a.match~=m or b.match~=m then return false end
@@ -62,6 +69,7 @@ function R.step(m,now,pos,guard,goal)
     if not point(pos) or not point(guard) or not point(goal) or not math.isfinite(now) or now<m.at or now>=m.deadline then
         m.result="return";return m.result
     end
+    if m.pushUntil and now<m.pushUntil then m.at=now;m.last=pos;return end
     local dt=now-m.at
     local delta=pos-m.last
     local distance=Vector3.new(delta.X,0,delta.Z).Magnitude
@@ -117,7 +125,10 @@ function R.bind(world,active,plots,store,action,update,notify,rootOf,allow,publi
         local win=result=="capture"
         if not arena:finish(m,now,win and active[a]) then return end
         if m.model then m.model:Destroy() end
-        if m.human.Parent then m.human.WalkSpeed=m.speed end
+        if m.human.Parent then
+            if (a:GetAttribute("MFStunned") or 0)>now then m.human:SetAttribute("MFRestoreSpeed",m.speed)
+            else m.human.WalkSpeed=m.speed end
+        end
         a:SetAttribute("MFHauling",nil)
         for _,p in {a,b} do
             render(p)
@@ -201,7 +212,7 @@ function R.bind(world,active,plots,store,action,update,notify,rootOf,allow,publi
                     if not root or not guard or root~=m.root or guard~=m.ownerRoot then
                         finish(m,"return",now)
                     else
-                        m.human.WalkSpeed=if now<m.slow then 8 else 14
+                        m.human.WalkSpeed=if (p:GetAttribute("MFStunned") or 0)>now then 0 elseif now<m.slow then 8 else 14
                         local result=R.step(m,now,root.Position,guard.Position,lab(p).raid.Position)
                         if result then finish(m,result,now) end
                     end

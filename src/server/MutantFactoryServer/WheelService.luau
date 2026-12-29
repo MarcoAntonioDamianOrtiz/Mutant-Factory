@@ -1,6 +1,7 @@
 local W=require(game.ReplicatedStorage.MutantFactoryShared.ReactorWheel)
 local P=require(game.ReplicatedStorage.MutantFactoryShared.Progression)
 local S=require(script.Parent.GameState)
+local extras=require(game.ReplicatedStorage.MutantFactoryShared.GearCatalog).extras
 local Shop={}
 function Shop.grant(p,id,key)
     if p.receipts[id] then return true end
@@ -9,6 +10,8 @@ function Shop.grant(p,id,key)
         p.premium=(p.premium or 0)+1000
     elseif key=="spin" then p.paidSpins+=1
     elseif key=="luck" then p.doses+=1
+    elseif key=="speed" then p.speedTickets=(p.speedTickets or 0)+1
+    elseif key=="title" then p.titleTickets=(p.titleTickets or 0)+1
     else return false end
     p.receipts[id]=true
     return true
@@ -88,6 +91,7 @@ function Shop.bind(world,active,store,saving,park,action,update,allow,publish,no
         if not p or p.exchange or saving[uid] or not store:owns(p) or not store:valid(uid) then return retry end
         local key
         for k,id in W.products do if id==receipt.ProductId then key=k end end
+        for k,id in extras do if id==receipt.ProductId then key=k end end
         if not key or not Shop.grant(p,receipt.PurchaseId,key) then return retry end
         saving[uid]=true
         local ok,saved=pcall(store.save,store,p,false)
@@ -96,7 +100,7 @@ function Shop.bind(world,active,store,saving,park,action,update,allow,publish,no
         if not game.RunService:IsStudio() and not park.recordReceipt(receipt) then return retry end
         if active[player]==p then
             publish(player)
-            notify(player,if key=="cash" then "+1.000 M" elseif key=="luck" then "Suerte lista. Actívala en la ruleta." else "+1 giro en la ruleta")
+            notify(player,if key=="title" then "Elige tu título en Archivo" elseif key=="speed" then "Activa tu velocidad en la ruleta" elseif key=="cash" then "+1.000 M" elseif key=="luck" then "Suerte lista. Actívala en la ruleta." else "+1 giro en la ruleta")
         end
         return Enum.ProductPurchaseDecision.PurchaseGranted
     end
@@ -110,11 +114,16 @@ function Shop.bind(world,active,store,saving,park,action,update,allow,publish,no
             p.doses-=1;p.luckUntil=math.max(os.time(),p.luckUntil)+W.duration
             publish(player)
         elseif key=="roll" then
-            if not allow(player,"roll",3) then return end
+            if not allow(player,"roll",if (p.speedEnd or 0)>os.time() then 1.5 else 3) then return end
             local i,why=Shop.roll(p,os.time(),paid,rng:NextInteger(1,100))
             if not i then notify(player,why);return end
             publish(player)
-            update:FireClient(player,"result",i)
+            update:FireClient(player,"result",{index=i,fast=(p.speedEnd or 0)>os.time()})
+        elseif key=="activateSpeed" and (p.speedTickets or 0)>0 then
+            p.speedTickets-=1;p.speedEnd=math.max(os.time(),p.speedEnd or 0)+600
+            publish(player)
+        elseif extras[key] and allow(player,"product",2) then
+            market:PromptProductPurchase(player,extras[key])
         elseif W.products[key] and (key=="cash" or paid) and allow(player,"product",2) then
             market:PromptProductPurchase(player,W.products[key])
         end

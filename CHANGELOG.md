@@ -2,6 +2,12 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.37.0
+
+- Almacén por rareza, títulos, equipo y combate en incursiones voluntarias.
+- Vitrinas LED, interruptores discretos y ruleta con efectos y velocidad temporal.
+- Once pases y cinco productos activos. Experiencia privada.
+
 ## 0.36.0
 
 - Ruleta del reactor con seis premios, temporizador persistente y probabilidades visibles.
