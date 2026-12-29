@@ -10,7 +10,7 @@ local function addUnit(p,part,status)
     local u={id=tostring(p.userId)..":"..tostring(p.serial),part=part,status=status}; p.units[#p.units+1]=u; return u
 end
 function S.new(userId,now)
-    local p={schema=1,medals=table.create(#P.medals,false),badge=0,music=40,effects=80,defense=0,captures=0,kits={false,false,false},genes={},volcano=false,job=0,refreshAt={0,0,0},loft=false,archive={},tankOrder={1,2,3,4,5,6,7,8,9,10,11,12,13},quality=0,particles=true,taught=false,collected=false,bays={1,4,3,6},finishes={0,0,0},exclusives={false,false,false},eventSlot=-1,eventScore=0,skins={false,false,false},skin=0,seeds={},gardenColor=1,missions={},album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={},sol={},luna={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,surveys={0,0},trail=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1,sol=0,luna=0},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
+    local p={schema=1,deck=false,nextSpin=0,bonusSpins=0,paidSpins=0,luckUntil=0,doses=0,receipts={},medals=table.create(#P.medals,false),badge=0,music=40,effects=80,defense=0,captures=0,kits={false,false,false},genes={},volcano=false,job=0,refreshAt={0,0,0},loft=false,archive={},tankOrder={1,2,3,4,5,6,7,8,9,10,11,12,13},quality=0,particles=true,taught=false,collected=false,bays={1,4,3,6},finishes={0,0,0},exclusives={false,false,false},eventSlot=-1,eventScore=0,skins={false,false,false},skin=0,seeds={},gardenColor=1,missions={},album={},targetForm="Inferno",seedUses=0,flavors={chile={},baya={},sol={},luna={}},aura=0,gardenTool=0,prestige=0,cycleStart=0,surveys={0,0},trail=0,userId=userId,serial=0,theme="industrial",foundParts=table.create(#C.parts,false),coins=G.startCoins,units={},creature=nil,bank=0,last=now,online=true,foods={chile=2,baya=1,sol=0,luna=0},recipe=0,discovered=false,contract=0,contractsDone=0,upgrades={efficiency=0,bank=0,storage=0},dailyCount=0,lastDailyDay=-1,communityClaimed=false}
     for i=1,4 do addUnit(p,i,"stored") end
     return p
 end
@@ -56,7 +56,14 @@ function S.equipTheme(p,id,goldOwned,now)
     if now then S.settle(p,now) end
     p.theme=id;return true
 end
-function S.spend(p,n) if not validAmount(n) or n>p.coins then return false end; p.coins-=n; return true end
+function S.spend(p,n,earnedOnly)
+    if not validAmount(n) or n>p.coins then return false end
+    local premium=p.premium or 0
+    if earnedOnly and n>p.coins-premium then return false end
+    if not earnedOnly then p.premium=math.max(0,premium-n) end
+    p.coins-=n
+    return true
+end
 function S.credit(p,n) if not validAmount(n) or p.coins+n>2^53-1 then return false end; p.coins+=n; return true end
 function S.fuse(p,index)
     if not validAmount(index) or not P.genes[index] then return false,"Cruce inválido" end
@@ -94,7 +101,7 @@ end
 function S.tradable(p,id)
     if p.exchange then return nil end
     local u=S.unit(p,id)
-    if u and u.status=="stored" and (tonumber(id:match(":(%d+)$")) or 0)>4 then return u end
+    if u and not u.bound and u.status=="stored" and (tonumber(id:match(":(%d+)$")) or 0)>4 then return u end
 end
 function S.buy(p,o,now)
     if p.exchange then return false,"Guardando intercambio" end
@@ -198,12 +205,21 @@ function S.advance(p,slot)
     p.job=0
     p.contractsDone+=1
     S.credit(p,job.reward)
-    return job.name.." completado  +"..job.reward.." M"..(if p.contractsDone==6 then " · ¡Piso 2 abierto!" else "")
+    return job.name.." completado  +"..job.reward.." M"..(if not p.deck and p.coins>=P.deckPrice then " · Puedes comprar el piso 2" else "")
+end
+function S.buyDeck(p)
+    if p.deck or not S.spend(p,P.deckPrice) then return false end
+    p.deck=true
+    return true
 end
 function S.buyLoft(p)
-    if p.loft or p.contractsDone<6 or not S.spend(p,P.loftPrice) then return false end
+    if p.loft or not p.deck or not S.spend(p,P.loftPrice) then return false end
     p.loft=true
     return true
+end
+function S.prizePart(p,index)
+    local u=addUnit(p,index,"stored")
+    u.bound=true
 end
 function S.specimen(p,index)
     local key=p.tankOrder[index]
@@ -217,7 +233,7 @@ function S.specimen(p,index)
 end
 function S.moveSpecimen(p,from,to)
     local last=if p.loft then 13 else 5
-    if p.contractsDone<6 or type(from)~="number" or type(to)~="number" or from%1~=0 or to%1~=0
+    if not p.deck or type(from)~="number" or type(to)~="number" or from%1~=0 or to%1~=0
         or from<1 or from>last or to<1 or to>last or not S.specimen(p,from) then return false end
     p.tankOrder[from],p.tankOrder[to]=p.tankOrder[to],p.tankOrder[from]
     return true
@@ -318,13 +334,13 @@ end
 function S.buyTool(p,level)
     if level~=(p.gardenTool or 0)+1 or not P.gardenTools[level] then return false,"Herramienta no disponible" end
     local tool=P.gardenTools[level]
-    if not S.spend(p,tool.price) then return false,"Faltan Mutacoins" end
+    if not S.spend(p,tool.price,true) then return false,"Necesitas M ganadas en la fábrica para mejorar la cosecha" end
     p.gardenTool=level
     return true,tool.name.." equipada"
 end
 function S.buySeeds(p)
     if p.seedUses>0 then return false,"Termina primero tus semillas" end
-    if not S.spend(p,P.seedPrice) then return false,"Faltan Mutacoins" end
+    if not S.spend(p,P.seedPrice,true) then return false,"Las semillas requieren M ganadas en la fábrica" end
     p.seedUses=P.seedUses
     return true,"Semillas activadas"
 end

@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.35.0)
+## Prueba rápida: prototipo (base de versionado 0.36.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -43,7 +43,7 @@ Abrir [MutantFactory_Modular.blend](assets/source/mutants/MutantFactory_Modular.
 
 La receta reproducible es `tools/creature_design.py`, la generación Blender `tools/build_creature_blender.py` y las comprobaciones offline `python tools/verify_creature_art.py`. Consulta [fase 4, primera entrega](docs/phase4-art-verification.md) antes de importar o modificar el arte.
 
-**Limitaciones intencionales:** existe una experiencia privada en Roblox para pruebas y recursos; no se habilitó audiencia pública ni ventas reales. El guardado usa memoria en Studio; las sesiones Play nuevas reinician los datos. El adaptador DataStore para servidores publicados está preparado, pero aún no ha sido probado contra el servicio real. El archivo Blender `assets/source/BridgeSmoke.blend` es evidencia local del puente, no un recurso final. El balance, capacidad y progresión requieren pruebas de jugadores reales.
+**Limitaciones intencionales:** existe una experiencia privada en Roblox para pruebas y recursos; la audiencia continúa privada. Se habilitaron tres productos en v0.36.0. El guardado usa memoria en Studio; las sesiones Play nuevas reinician los datos. El adaptador DataStore para servidores publicados está preparado, pero aún no ha sido probado contra el servicio real. El archivo Blender `assets/source/BridgeSmoke.blend` es evidencia local del puente, no un recurso final. El balance, capacidad y progresión requieren pruebas de jugadores reales.
 
 Consultar [verificación de fase 1](docs/setup-verification.md), [verificación del prototipo](docs/prototype-verification.md), [fase 3: balance, reactor y guardado](docs/phase3-verification.md) y [fase 4: arte modular](docs/phase4-art-verification.md).
 
@@ -71,7 +71,7 @@ Studio: 33/33 pruebas, seis parcelas sin solapamientos con cuatro interacciones 
 
 ## Galería de incubación v0.6.0
 
-Consulta Archivo y completa seis contratos. Acércate al disco luminoso de tu parcela para subir o bajar. Las puertas son visuales y el servidor comprueba al propietario del ascensor. La galería exhibe dos especímenes y una hélice, sin modificar ingresos. El desbloqueo usa los contratos ya guardados.
+Compra el piso 2 por 1.200 M en el ascensor. Acércate al disco luminoso de tu parcela para subir o bajar. Las puertas son visuales y el servidor comprueba al propietario del ascensor. La galería exhibe dos especímenes y una hélice, sin modificar ingresos. El desbloqueo usa los contratos ya guardados.
 
 [Escena Blender](assets/source/world/gallery/Gallery.blend) y [exportaciones GLB](assets/export/world/gallery). Regenerar con `python tools/gallery_design.py` y `blender --background --factory-startup --offline-mode --python-exit-code 1 --python tools/build_world_blender.py -- --gallery`. En Roblox se usa GalleryData con geometría nativa y cristal añadido por Gallery. No requiere importar GLB.
 
@@ -172,7 +172,7 @@ Tras descubrir Inferno, usa el tablero de tu base. Solo puedes aceptar un encarg
 | Logística | 1 entrega al almacén | 90 M | 120 s |
 
 Lleva una pieza de la banda hasta el almacén. Usa el terminal sin carga para ver las piezas en 3D.
-Al completar seis contratos, sube a la galería. La mora neón y la baya coral se venden al cosecharlas por 25 y 35 M. En el piso superior, la uva polar y la baya ámbar valen 45 y 55 M. Cada maceta tarda 30 segundos en regenerarse.
+Tras comprar el piso 2, sube a la galería. La mora neón y la baya coral se venden al cosecharlas por 25 y 35 M. En el piso superior, la uva polar y la baya ámbar valen 45 y 55 M. Cada maceta tarda 30 segundos en regenerarse.
 El ascensor del piso 2 ofrece la ampliación por 2.500 M. Las ocho vitrinas del tercer piso guardan la forma, el nivel y las piezas de la creación activa. Confirma para sustituir una exhibición. Las copias son decorativas y no multiplican ingresos.
 
 ## Galería modular v0.20.0
@@ -227,6 +227,23 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 ```
 
 La fuente editable está en `assets/source/world/industrial/Industrial.blend`. Los IDs y las medidas de referencia se registran en `assets/roblox-assets.json` y `tools/normalize_blender_templates.luau`. El lugar privado se guardó en la versión 26. Se probaron 77 casos y una partida individual. Falta una sesión con propietario y visitante simultáneos.
+
+## Ruleta y ampliaciones v0.36.0
+
+La plaza y Tienda → Ruleta y M abren el mismo panel tras reclamar una base. Cada giro gratuito inicia una espera de tres horas. Primero se consume el gratuito, después los de premio y finalmente los comprados. Hace falta un espacio en el almacén. Las piezas obtenidas son personales. Las M compradas y los premios de la ruleta se excluyen del pago de semillas de suerte y herramientas de probabilidad.
+
+| Premio | Normal | Suerte x2 |
+|---|---:|---:|
+| 100 M | 50% | 40% |
+| 350 M | 20% | 20% |
+| Giro adicional | 12% | 12% |
+| Suerte x2 por 180 segundos | 8% | 8% |
+| Cabeza Gel | 8% | 16% |
+| Alas Doradas | 2% | 4% |
+
+La dosis comprada se activa manualmente. El premio de suerte se aplica al instante. El tiempo corre incluso sin conexión. Los productos tienen precios base de 39 Robux por 1.000 M, 29 por dosis y 19 por giro. Roblox proporciona el precio mostrado. El servidor valida restricciones por jugador y guarda el identificador de recibo con el beneficio antes de confirmar. Las pruebas de Studio usan perfiles en memoria.
+
+El ascensor vende el piso 2 por 1.200 M y el 3 por 2.500 M. Los perfiles anteriores con seis contratos conservan la galería. Los contratos siguen dando M. La ruta siguiente describe el comportamiento histórico.
 
 ## Equilibrado de beta privada v0.35.0
 

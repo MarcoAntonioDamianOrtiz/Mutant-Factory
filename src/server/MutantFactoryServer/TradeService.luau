@@ -44,7 +44,7 @@ function T.bind(active,plots,store,saving,action,update,notify,publish,allow,rai
     local sessions={}
     local function ready(player)
         local p=active[player]
-        return p and not p.exchange and plots:get(player.UserId) and store:valid(player.UserId)
+        return p and (game.RunService:IsStudio() or player:GetAttribute("MFCanTrade")==true) and not p.exchange and plots:get(player.UserId) and store:valid(player.UserId)
             and not raids.busy(player) and player.Parent==Players
     end
     local function send(t)

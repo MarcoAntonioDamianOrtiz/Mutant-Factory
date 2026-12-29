@@ -98,14 +98,14 @@ function Codec.encode(p,uid)
         if type(u)~="table" or type(u.id)~="string" or #u.id>64 or not int(u.part,1,#C.parts) or (u.status~="stored" and u.status~="pending" and u.status~="installed") then return nil end
         local prefix=tostring(uid)..":";local serial=tonumber(u.id:sub(#prefix+1))
         if u.id:sub(1,#prefix)~=prefix or not int(serial,1,p.serial) or u.id~=prefix..tostring(serial) or seen[u.id] then return nil end
-        local unit={id=u.id,part=u.part,status=u.status};copy.units[i]=unit;seen[u.id]=unit;found[u.part]=true
+        local unit={id=u.id,part=u.part,status=u.status,bound=u.bound==true};copy.units[i]=unit;seen[u.id]=unit;found[u.part]=true
         if u.status=="installed" then installed+=1 end
     end
     if p.exchange~=nil then
         local t=p.exchange
         if type(t)~="table" or type(t.tx)~="string" or #t.tx~=36 or not t.tx:match("^[%x%-]+$") then return nil end
         local u=seen[t.id]
-        if not u or u.status~="stored" or tonumber(u.id:match(":(%d+)$"))<=4 or u.part~=t.give or not int(t.take,1,#C.parts) or t.give==t.take then return nil end
+        if not u or u.bound or u.status~="stored" or tonumber(u.id:match(":(%d+)$"))<=4 or u.part~=t.give or not int(t.take,1,#C.parts) or t.give==t.take then return nil end
         copy.exchange={tx=t.tx,id=u.id,give=t.give,take=t.take}
     end
     if p.creature~=nil then
@@ -178,7 +178,24 @@ function Codec.encode(p,uid)
     for _,t in timers do if not int(t,0,MAX) then return nil end end
     copy.refreshAt=table.clone(timers)
     copy.loft=p.loft==true
-    if copy.loft and p.contractsDone<6 then return nil end
+    if p.deck~=nil and type(p.deck)~="boolean" then return nil end
+    copy.deck=if p.deck==nil then p.contractsDone>=6 else p.deck
+    if copy.loft and not copy.deck then return nil end
+    for _,key in {"nextSpin","bonusSpins","paidSpins","luckUntil","doses"} do
+        local v=if p[key]==nil then 0 else p[key]
+        if not int(v,0,MAX) then return nil end
+        copy[key]=v
+    end
+    copy.premium=p.premium or 0
+    if not int(copy.premium,0,p.coins) then return nil end
+    copy.receipts={}
+    if p.receipts~=nil then
+        if type(p.receipts)~="table" then return nil end
+        for id,v in p.receipts do
+            if type(id)~="string" or #id>128 or v~=true then return nil end
+            copy.receipts[id]=true
+        end
+    end
     local order=p.tankOrder or {1,2,3,4,5,6,7,8,9,10,11,12,13}
     if not array(order,13,13) then return nil end
     local used={}

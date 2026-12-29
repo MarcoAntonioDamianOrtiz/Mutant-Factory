@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.36.0
+
+- Ruleta del reactor con seis premios, temporizador persistente y probabilidades visibles.
+- Tres productos autorizados, control de recibos y restricciones de compra e intercambio.
+- Galería e invernadero por Mutacoins, migración de la galería y fachadas renovadas.
+- Cabeceras y tarjetas de ampliación, revisión móvil y 122 pruebas de Studio.
+
 ## 0.35.0
 
 - Entrenamientos iniciales cada 40 segundos, objetivos de ampliación y progreso del piso 2.

@@ -322,9 +322,9 @@ return function()
         p.upgrades.efficiency=3;assert(S.rate(p)==14.5)
         p.goldOwned=false;assert(S.rate(p)==13)
     end)
-    test("34 gallery eligibility uses completed contracts",function()
+    test("34 gallery requires explicit ownership",function()
         local G=require(script.Parent.Gallery)
-        assert(not G.unlocked(nil) and not G.unlocked(5) and G.unlocked(6) and G.unlocked(20))
+        assert(not G.unlocked(nil) and not G.unlocked(false) and not G.unlocked(6) and G.unlocked(true))
     end)
     test("35 rank cost and bonus apply once, old earnings unchanged",function()
         local S=state();local p=S.new(80,0)
@@ -689,7 +689,7 @@ return function()
         assert(p.coins==280 and not S.advance(p,2) and not S.acceptContract(p,2,99))
         assert(S.acceptContract(p,3,12) and S.advance(p,3) and p.coins==370)
         assert(S.acceptContract(p,2,100) and not S.buyLoft(p))
-        p.coins=2500;p.contractsDone=6
+        p.coins=2500;p.deck=true
         assert(S.buyLoft(p) and not S.buyLoft(p) and p.coins==0)
         for i=1,8 do assert(S.preserve(p,i)) end
         assert(not S.preserve(p,9))
@@ -703,7 +703,7 @@ return function()
         assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
         for _,name in {"chile","chile","baya"} do assert(S.hit(p,name,false)) end
         assert(not S.moveSpecimen(p,1,2))
-        p.contractsDone=6
+        p.deck=true
         local pos=table.find(require(game.ReplicatedStorage.MutantFactoryShared.Progression).formOrder,"Inferno")
         local other=pos%5+1
         assert(S.moveSpecimen(p,pos,other) and not S.specimen(p,pos))
@@ -1215,6 +1215,50 @@ return function()
         assert(not S.acceptContract(p,3,100) and p.refreshAt[3]==0)
         p.units[40].status="pending"
         assert(S.acceptContract(p,3,100))
+    end)
+    test("119 deck purchase and legacy migration",function()
+        local S=state();local p=S.new(910,0)
+        local codec=require(script.Parent.ProfileCodec)
+        assert(not S.buyDeck(p) and not S.buyLoft(p))
+        p.coins=3700
+        assert(S.buyDeck(p) and not S.buyDeck(p) and S.buyLoft(p) and p.coins==0)
+        assert(codec.decode(codec.encode(p,910),910,0).loft)
+        assert(S.assemble(p,{"910:1","910:2","910:3","910:4"},0))
+        for _,food in {"chile","chile","baya"} do assert(S.hit(p,food,false)) end
+        p.loft=false;p.deck=nil;p.contractsDone=6
+        assert(codec.encode(p,910).deck)
+        p.deck=false;assert(not codec.encode(p,910).deck)
+    end)
+    test("120 all one hundred outcomes with and without luck",function()
+        local W=require(game.ReplicatedStorage.MutantFactoryShared.ReactorWheel)
+        for _,lucky in {true,false} do
+            local count=table.create(6,0)
+            for n=1,100 do local i=W.index(n,lucky);count[i]+=1 end
+            for i,row in W.items do assert(count[i]==row[if lucky then 4 else 3]) end
+        end
+    end)
+    test("121 spin timing, restriction, bound prize and retry",function()
+        local S=state();local p=S.new(911,0)
+        local shop=require(script.Parent.WheelService)
+        assert(shop.roll(p,10,false,1)==1 and p.nextSpin==10810)
+        assert(shop.grant(p,"a","spin") and shop.grant(p,"a","spin") and p.paidSpins==1)
+        assert(not shop.roll(p,10809,false,99) and p.paidSpins==1)
+        assert(shop.roll(p,10810,false,71)==3 and p.bonusSpins==1)
+        assert(shop.roll(p,10811,false,83)==4 and p.luckUntil==10991)
+        assert(shop.roll(p,10812,true,97)==6 and p.paidSpins==0)
+        assert(shop.grant(p,"b","cash") and shop.grant(p,"c","luck"))
+        local codec=require(script.Parent.ProfileCodec)
+        local q=codec.decode(codec.encode(p,911),911,1)
+        assert(q.doses==1 and q.units[5].part==20 and not S.tradable(q,q.units[5].id))
+        assert(shop.grant(q,"b","cash") and q.coins==1200 and q.nextSpin==21610)
+    end)
+    test("122 earned-only harvest odds and full warehouse",function()
+        local S=state();local p=S.new(912,0);local shop=require(script.Parent.WheelService)
+        assert(shop.grant(p,"t","cash") and not S.buySeeds(p))
+        assert(S.credit(p,300) and S.buySeeds(p) and p.premium==1000)
+        assert(S.spend(p,800) and p.premium==200)
+        for i=5,40 do p.units[i]={status="stored"} end
+        assert(not shop.roll(p,50,true,100) and p.nextSpin==0)
     end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end

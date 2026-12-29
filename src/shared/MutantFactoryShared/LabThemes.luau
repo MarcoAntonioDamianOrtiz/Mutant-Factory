@@ -80,6 +80,33 @@ function T.finishEntrance(lab,id)
         p.Parent=group;return p
     end
     for _,k in {-1,1} do
+        local gold=id=="dorada"
+        local x=k*20.5
+        detail("Buttress",.4,5.7,x,1.9,10.2,2.6,"wall")
+        detail("Spine",1.43,5.7,x,.18,8.4,.42,"accent")
+        for _,y in {1.5,9.8} do
+            detail("Collar",.5,y,x,2.4,.54,3.1,"panel")
+            detail("Inlay",1.76,y,x,.1,.18,2.95,"accent")
+        end
+        detail("Runway",-5,1.07,k*4.2,10,.08,.18,"accent")
+        if gold then
+            for j=1,4 do
+                local h=3+j*1.14
+                local z=k*(12+j*2)
+                local blade=detail("AureateFin",.65,10+h/2,z,1.35,h,1.4,"panel",-k*.18)
+                blade.Color=Color3.fromRGB(219,151,40);blade.Reflectance=.22
+                detail("Filament",1.4,10+h/2,z,.15,h*.92,.22,"accent",-k*.18)
+            end
+            for j=1,3 do
+                local plate=detail("Sunplate",1.5,2.6+j*1.6,x,.4,1.5,1.5,"panel",math.pi/4)
+                plate.Color=Color3.fromRGB(255,183,58)
+                detail("Sunstone",1.78,2.6+j*1.6,x,.21,.85,.85,"accent",math.pi/4)
+            end
+        elseif id=="bioluminescente" then
+            for j=1,5 do
+                detail("Pearl",1.6,1.9+j*1.35,x+.8*math.sin(j*2),.65,.85,.65,"accent",0,Enum.PartType.Ball)
+            end
+        end
         local lamp=detail("Sill",1.2,1.14,k*6,.8,.24,1.8,"accent")
         local light=Instance.new("PointLight")
         light.Name="Welcome";light.Color=t.accent;light.Range=13;light.Brightness=if lab.open then 2 else .85;light.Parent=lamp

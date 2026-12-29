@@ -98,9 +98,27 @@ local function close()
         if status==Enum.PlaybackState.Completed then panel.Visible=false;mode=nil;zoom.Scale=1 end
     end)
 end
+do
+    title.Position=UDim2.fromOffset(53,9)
+    title.Size=UDim2.new(1,-117,0,32)
+    local icon=frame(header,"Mark",UDim2.fromOffset(8,5),UDim2.fromOffset(29,29),colors.bg)
+    for i=1,3 do
+        local bar=frame(icon,"Bar"..i,UDim2.fromOffset(4+i*5,14),UDim2.fromOffset(3,if i==2 then 19 else 11),colors.teal)
+        bar.AnchorPoint=Vector2.new(.5,.5);bar.Rotation=24
+    end
+    for j=1,3 do
+        local rail=frame(header,"Rail"..j,UDim2.new(1,-53-7*j,.5,0),UDim2.fromOffset(4,17),colors.teal)
+        rail.AnchorPoint=Vector2.new(.5,.5);rail.Rotation=24;rail.BackgroundTransparency=.17*j
+    end
+end
 local function reveal()
     if not panel.Visible then zoom.Scale=.88 end
     local accent=sectionColors[mode] or colors.teal
+    if mode=="gardenConfirm" then accent=colors.lime end
+    for j=1,3 do
+        header.Mark["Bar"..j].BackgroundColor3=accent
+        header["Rail"..j].BackgroundColor3=accent
+    end
     header.BackgroundColor3=Color3.new(1,1,1)
     local fade=header:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient",header)
     fade.Color=ColorSequence.new({
@@ -443,7 +461,7 @@ end
 local function refreshThemes()
     if mode=="themes" and state and shopRefresh then shopRefresh() end
 end
-local function openThemes()
+local function openThemes(wheel)
     if not state then return end
     mode="themes";reveal();title.Text="Tienda  /  Mutant Factory"
     local pos=UDim2.fromScale
@@ -473,14 +491,18 @@ local function openThemes()
             if confirm==key then confirm=nil;action:FireServer(kind,arg) else confirm=key end
             refreshThemes()
         end
-        for i,name in {"Laboratorios","Paquetes","Pase dorado"} do
-            control(body,"Tab"..i,name,.006+(i-1)*.242,.01,.231,.108,if i==tab then colors.teal elseif i==3 then colors.orange else colors.muted,function() draw(i) end)
+        for i,name in {"Bases","Paquetes","Dorado","Ruleta y M"} do
+            control(body,"Tab"..i,name,.006+(i-1)*.19,.01,.178,.108,if i==tab then colors.teal elseif i==3 then colors.orange else colors.muted,function() draw(i) end)
         end
-        local balance=line(body,"Balance","",.74,.01,.25,.108,colors.lime,20)
+        local balance=line(body,"Balance","",.764,.01,.23,.108,colors.lime,20)
         local updates={}
         shopRefresh=function()
             balance.Text=formatNumber(state.coins).." M"
             for _,fn in updates do fn() end
+        end
+        if tab==4 then
+            require(script.Parent.WheelView).draw(body,frame,stroke,emblem,line,control,colors,function() return state end,function() return panel.Visible and mode=="themes" end,partImage)
+            return
         end
         if tab==2 then
             for i,k in Progress.kits do
@@ -589,7 +611,7 @@ local function openThemes()
         end
         refreshThemes()
     end
-    draw(if selected=="dorada" then 3 else 1)
+    draw(if wheel==true then 4 elseif selected=="dorada" then 3 else 1)
 end
 
 local reactorStatus,reactorOdds,reactorVotes=nil,nil,{}
@@ -879,7 +901,7 @@ local function refreshInventory()
     if mode~="inventory" or not state then return end
     local filter=inventoryList:GetAttribute("Slot") or 0
     local keys={tostring(filter)};for _,u in state.units do keys[#keys+1]=u.id..":"..u.status end;local sig=table.concat(keys,"|")
-    inventoryHeader.Text=#state.units.."/"..state.capacity.." piezas  ·  "..state.pending.." en tránsito  ·  Galería "..(if state.contractsDone>=6 then "abierta" else state.contractsDone.."/6 contratos")
+    inventoryHeader.Text=#state.units.."/"..state.capacity.." piezas  ·  "..state.pending.." en tránsito  ·  Galería "..(if state.deck then "abierta" else formatNumber(Progress.deckPrice).." M")
     if listSignature==sig then return end;listSignature=sig
     for _,child in inventoryList:GetChildren() do if child:IsA("Frame") then child:Destroy() end end
     local sorted=table.clone(state.units)
@@ -1352,21 +1374,22 @@ local function refreshGarden()
         return
     end
     if mode~="gardenShop" or not state then return end
+    local earned=state.coins-state.premium
     local n=state.gardenTool
     local tool=Progress.gardenTools[n]
-    body.Current.Text=tool.name.." · x2 "..tool.double.."%  /  x3 "..tool.triple.."%     |     "..formatNumber(state.coins).." M"
+    body.Current.Text=tool.name.." · x2 "..tool.double.."%  /  x3 "..tool.triple.."%  ·  "..formatNumber(earned).." M de fábrica para semillas y herramientas"
     local boost=body.Fertilizer
     boost.Text=if state.fertilizer>0 then "Abono · "..countdown(state.fertilizer) else "Abono · 120 M"
     enabled(boost,state.fertilizer==0 and state.coins>=120)
     local seeds=body.Seeds
     seeds.Text=if state.seedUses>0 then "Semillas · "..state.seedUses.." usos" else "Semillas · 350 M"
-    enabled(seeds,state.seedUses==0 and state.coins>=Progress.seedPrice)
+    enabled(seeds,state.seedUses==0 and earned>=Progress.seedPrice)
     body.Help.Text="Variantes: "..(10+(if state.rain then 10 else 0)+(if state.seedUses>0 then 10 else 0)).."% · Semillas +10 puntos (10 usos) · Abono x2 crecimiento (3 min en sesión)"
     for i,b in gardenRows do
         local t=Progress.gardenTools[i]
-        local canBuy=i==n+1 and state.coins>=t.price
+        local canBuy=i==n+1 and earned>=t.price
         enabled(b,canBuy)
-        b.Text=if i==n then "EQUIPADA" elseif i<n then "OBTENIDA" elseif i>n+1 then "NIVEL "..(i-1).." PRIMERO" elseif canBuy then "COMPRAR" else "FALTAN "..formatNumber(t.price-state.coins).." M"
+        b.Text=if i==n then "EQUIPADA" elseif i<n then "OBTENIDA" elseif i>n+1 then "NIVEL "..(i-1).." PRIMERO" elseif canBuy then "COMPRAR" else "FALTAN "..formatNumber(t.price-earned).." M"
     end
 end
 local openGarden
@@ -1866,7 +1889,7 @@ local function setupAssistance()
             {"Alimenta a tu mutante","Pulsa LANZAR dos veces con Chile y una con Baya para descubrir Inferno. Cosecha en la huerta si te falta comida."},
             {"Protege tus piezas","Compra una pieza en la banda. Llévala en la espalda al almacén y deposítala antes de comprar otra. Vuelve a usar el almacén para ver tus piezas."},
             {"Elige un contrato","Tras descubrir Inferno, visita el tablero. Completa un encargo para ganar monedas. El reloj indica cuándo se repone cada oferta."},
-            {"Cultiva en las alturas","Seis contratos abren el piso 2. Cosecha bayas para ganar monedas. Compra el piso 3 por 2.500 M para tener dos huertas más y ocho vitrinas."},
+            {"Cultiva en las alturas","Compra el piso 2 por 1.200 M en el ascensor. Cosecha bayas para ganar monedas. Compra el piso 3 por 2.500 M para tener dos huertas más y ocho vitrinas."},
         }
         local art=frame(body,"Art",pos(.01,.015),pos(.98,.48),colors.panel)
         stroke(art,colors.teal,1)
@@ -2056,7 +2079,7 @@ end
 local function drawJobs()
     if mode~="contracts" or not state or not body:FindFirstChild("Summary") then return end
     local active=Progress.jobs[state.job]
-    body.Summary.Text=if not state.discovered then "Descubre Inferno para empezar" elseif active then active.name.."   ·   "..(state.contract-1).."/"..active.count.."   ·   "..active.task elseif state.contractsDone<6 then "PISO 2    •    "..state.contractsDone.." / 6 contratos    •    Elige un encargo" else "PISO 2 ABIERTO   •   "..state.contractsDone.." contratos completados"
+    body.Summary.Text=if not state.discovered then "Descubre Inferno para empezar" elseif active then active.name.."   ·   "..(state.contract-1).."/"..active.count.."   ·   "..active.task else "Elige un encargo    •    "..state.contractsDone.." contratos completados"
     for i,job in Progress.jobs do
         local card=body["Job"..i]
         local seconds=math.max(0,math.ceil(state.refreshAt[i]-workspace:GetServerTimeNow()))
@@ -2113,19 +2136,33 @@ local function jobs()
         end
     end)
 end
-local function confirmGarden(data)
+local function confirmGarden(data,deck)
+    local price=if deck then Progress.deckPrice else Progress.loftPrice
     local pos=UDim2.fromScale
     openPanel("gardenConfirm",if data then "Tanque "..data.slot else "Ampliar laboratorio")
-    emblem(body,if data then "Archivo" else "Mejoras",pos(.5,.21),pos(.36,.37))
-    local desc=if data then "Guardar "..state.mutation..(if data.old then " en lugar de "..data.old else "")..". Tu máquina seguirá produciendo." else "Piso 3 · Dos huertas y ocho vitrinas para conservar tus diseños."
+    if data then
+        emblem(body,"Archivo",pos(.5,.21),pos(.36,.37))
+    else
+        local level=if deck then 2 else 3
+        for i=1,3 do
+            local tint=if i==level then colors.lime elseif i<level then colors.teal else colors.muted
+            local tile=frame(body,"Floor"..i,pos(.025+(i-1)*.322,.035),pos(.305,.36),colors.bg:Lerp(tint,.12))
+            stroke(tile,tint,if i==level then 2 else 1)
+            emblem(tile,({"industrial","mascota","baya"})[i],pos(.24,.5),pos(.39,.78))
+            centered(scaled(label(tile,"Name","PISO "..i,pos(.45,.15),pos(.51,.31),21,tint,true),9,21))
+            local sub=if i<level then "TUYO" elseif i==level then formatNumber(price).." M" else "BLOQUEADO"
+            centered(scaled(label(tile,"Cost",sub,pos(.42,.52),pos(.55,.27),16,colors.white,true),7,16))
+        end
+    end
+    local desc=if data then "Guardar "..state.mutation..(if data.old then " en lugar de "..data.old else "")..". Tu máquina seguirá produciendo." elseif deck then "Piso 2 · Galería con cinco tanques y dos huertas." else "Piso 3 · Dos huertas y ocho vitrinas para conservar tus diseños."
     centered(scaled(label(body,"Summary",desc,pos(.05,.43),pos(.9,.21),19,colors.white,true),9,21))
-    local b=scaled(button(body,"Confirm",if data then "GUARDAR" else "COMPRAR · "..formatNumber(Progress.loftPrice).." M",pos(.12,.73),pos(.76,.2),colors.lime,function()
-        if not data and state.coins<Progress.loftPrice then return end
-        action:FireServer(if data then "savePod" else "buyFloor",data and data.slot)
+    local b=scaled(button(body,"Confirm",if data then "GUARDAR" else "COMPRAR · "..formatNumber(price).." M",pos(.12,.73),pos(.76,.2),colors.lime,function()
+        if not data and state.coins<price then return end
+        action:FireServer(if data then "savePod" elseif deck then "buyDeck" else "buyFloor",data and data.slot)
     end),9,19)
     if not data then
-        b:SetAttribute("FloorPrice",true)
-        if state.coins<Progress.loftPrice then enabled(b,false);b.Text="Faltan "..formatNumber(Progress.loftPrice-state.coins).." M" end
+        b:SetAttribute("FloorPrice",price)
+        if state.coins<price then enabled(b,false);b.Text="Faltan "..formatNumber(price-state.coins).." M" end
     end
 end
 local function burst()
@@ -2150,9 +2187,10 @@ end
 local function refresh(s)
     if chosenFood and chosenFood~="practice" and s.foods[chosenFood]==0 then selectFood(chosenFood) end
     if mode=="gardenConfirm" and body:FindFirstChild("Confirm") and body.Confirm:GetAttribute("FloorPrice") then
-        local short=Progress.loftPrice-s.coins
+        local price=body.Confirm:GetAttribute("FloorPrice")
+        local short=price-s.coins
         enabled(body.Confirm,short<=0)
-        body.Confirm.Text=if short>0 then "Faltan "..formatNumber(short).." M" else "COMPRAR · "..formatNumber(Progress.loftPrice).." M"
+        body.Confirm.Text=if short>0 then "Faltan "..formatNumber(short).." M" else "COMPRAR · "..formatNumber(price).." M"
     end
     if player:GetAttribute("MFMusic")==nil then
         player:SetAttribute("MFMusic",s.music);player:SetAttribute("MFEffects",s.effects)
@@ -2162,7 +2200,7 @@ local function refresh(s)
     elseif s.contract>0 then
         local taskText=if s.job==3 then "Compra una pieza en la banda y deposítala" elseif s.job==1 then "Elige Práctica y pulsa LANZAR" else Progress.jobs[s.job].task
         goal.Text=taskText.."  ·  "..(s.contract-1).."/"..Progress.jobs[s.job].count
-    elseif s.contractsDone<6 then goal.Text="Piso 2  ·  "..s.contractsDone.."/6 contratos. Elige otro en el tablero."
+    elseif not s.deck then goal.Text="Ascensor · Piso 2 por "..formatNumber(Progress.deckPrice).." M. Cobra o completa contratos."
     elseif not s.loft then goal.Text="Piso 3  ·  "..formatNumber(math.min(s.coins,Progress.loftPrice)).." / "..formatNumber(Progress.loftPrice).." M. Sube al piso 2 para ampliarlo."
     elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -2286,6 +2324,8 @@ do
     end)
 end
 update.OnClientEvent:Connect(function(kind,data)
+    if kind=="wheel" then openThemes(true);return end
+    if kind=="result" then require(script.Parent.WheelView).result(body,data,message);return end
     if kind=="islandArrival" then
         local camera=workspace.CurrentCamera
         if camera and camera.CameraType==Enum.CameraType.Custom and (camera.Focus.Position-camera.CFrame.Position).Magnitude>1 then
@@ -2327,6 +2367,7 @@ update.OnClientEvent:Connect(function(kind,data)
     if kind=="genetics" then genetics(1,false);return end
     if kind=="fused" then genetics(data,true);return end
     if kind=="storage" then openInventory();return end
+    if kind=="buyDeck" then confirmGarden(nil,true);return end
     if kind=="upgradeFloor" or kind=="preserve" then confirmGarden(data);return end
     if kind=="accepted" then close();message(data);return end
     if kind=="shopGarden" then openGarden() elseif kind=="worldTop" then renderGlobal(data) elseif kind=="state" then refresh(data) elseif kind=="market" then marketData=data;redrawCatalog();redrawReactor();drawEvent();if data.reactor then local b=navDock:FindFirstChild("NavReactor");if b then b.Glyph.Text=if data.reactor.boost>1 then "x"..data.reactor.boost else "" end end elseif kind=="message" then message(data) elseif kind=="openAssembly" then openAssembly() elseif kind=="openReactor" then openReactor() end

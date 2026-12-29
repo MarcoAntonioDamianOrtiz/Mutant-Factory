@@ -2,8 +2,8 @@ local Shared=game.ReplicatedStorage.MutantFactoryShared
 local Themes=require(Shared.LabThemes)
 local Tween=game:GetService("TweenService")
 local P=require(Shared.Progression)
-local G={required=6}
-function G.unlocked(count) return type(count)=="number" and count>=G.required end
+local G={}
+function G.unlocked(deck) return deck==true end
 local neon=Enum.Material.Neon
 function G.build(lab,side,center)
     local function pos(x,y,z) return center+Vector3.new(side*x,y,z) end
@@ -151,7 +151,7 @@ function G.progress(lab,count,owned)
         lab.up.Sign.Frame.Detail.Text=if owned then "Subir al invernadero" else "Comprar · "..P.loftPrice.." M"
     end
     local unlocked=G.unlocked(count)
-    lab.lift.Interact.ActionText=if unlocked then "Subir" else "Contratos "..count.."/"..G.required
+    lab.lift.Interact.ActionText=if unlocked then "Subir" else "Piso 2 · "..P.deckPrice.." M"
 end
 function G.access(lab,private)
     lab.private=private

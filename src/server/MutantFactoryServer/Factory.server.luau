@@ -42,13 +42,7 @@ local medalBoard=require(script.Parent.ContractBoard).new(
 local store=ProfileStore.new(backend,if game.JobId~="" then game.JobId else "local",os.time)
 local active,cooldowns,creatures,offerParts={},{},{},{}
 local park=require(script.Parent.ContractBoard).park(world.boards,ordered~=nil,active)
--- Only explicitly configured support products. Never consume an unknown receipt.
-local supportProducts={}
-if ordered and #supportProducts>0 then
-    MarketplaceService:BindReceiptHandler(Enum.ReceiptType.DeveloperProduct,function(receipt)
-        return if park.recordReceipt(receipt) then Enum.ReceiptDecision.Processed else Enum.ReceiptDecision.NotProcessedYet
-    end,supportProducts)
-end
+local Wheel=require(script.Parent.WheelService)
 local loading,saving,leaving={},{},{};local closing=false
 local remotes=Instance.new("Folder");remotes.Name="MutantFactoryRemotes";remotes.Parent=ReplicatedStorage
 local action=Instance.new("RemoteEvent");action.Name="Action";action.Parent=remotes
@@ -111,7 +105,7 @@ local function state(player)
     for _,u in p.units do units[#units+1]={id=u.id,part=u.part,status=u.status}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
     for id in Progress.missions do S.mission(p,id,os.time(),false) end
-    return {medals=p.medals,badge=p.badge,fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),music=p.music,effects=p.effects,volcano=p.volcano,kits=p.kits,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,exclusives=p.exclusives,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,genes=p.genes,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,surveys=p.surveys,trail=p.trail,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {premium=p.premium or 0,deck=p.deck,nextSpin=p.nextSpin,paidSpins=p.paidSpins,bonusSpins=p.bonusSpins,doses=p.doses,luckUntil=p.luckUntil,medals=p.medals,badge=p.badge,fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),music=p.music,effects=p.effects,volcano=p.volcano,kits=p.kits,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,exclusives=p.exclusives,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,genes=p.genes,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,surveys=p.surveys,trail=p.trail,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function stockRack(lab,units)
     local bins={}
@@ -141,8 +135,8 @@ local function publish(player)
         local lab=world.labs[data.plot]
         player:SetAttribute("MFEstela",data.trail)
         stockRack(lab,data.units)
-        if lab.progress~=data.contractsDone or lab.owned~=data.loft then
-            Gallery.progress(lab,data.contractsDone,data.loft);lab.owned=data.loft;lab.progress=data.contractsDone
+        if lab.progress~=data.deck or lab.owned~=data.loft then
+            Gallery.progress(lab,data.deck,data.loft);lab.owned=data.loft;lab.progress=data.deck
         end
         local char=player.Character;local r=rootOf(player);local carry=char and char:FindFirstChild("MFCarry")
         if data.pending==0 then if carry then carry:Destroy() end
@@ -261,13 +255,13 @@ end
 for i=1,#world.labs do
     local lab=world.labs[i]
     station(i,"lift","Subir","Galería de incubación",function(player,p)
-        if not Gallery.unlocked(p.contractsDone) then notify(player,"Completa "..Gallery.required.." contratos para abrir la galería");return end
+        if not p.deck then update:FireClient(player,"buyDeck");return end
         if not store:valid(player.UserId) or not lab.deck.Parent then return end
         local target=lab.down.Position+Vector3.new(0,3.5,0)
         player.Character:PivotTo(CFrame.lookAt(target,target+Vector3.new(math.sign(lab.floor.Position.X),0,0)))
     end)
     station(i,"down","Bajar","Planta baja",function(player,p)
-        if Gallery.unlocked(p.contractsDone) then player.Character:PivotTo(CFrame.new(lab.lift.Position+Vector3.new(0,3.5,0))) end
+        if p.deck then player.Character:PivotTo(CFrame.new(lab.lift.Position+Vector3.new(0,3.5,0))) end
     end)
     lab.lift.Interact.MaxActivationDistance=5.5
     lab.down.Interact.MaxActivationDistance=5.5
@@ -307,7 +301,7 @@ for i=1,#world.labs do
     for j=1,13 do
         local key="tank"..j
         station(i,key,"Recoger","Tanque "..j,function(player,p)
-            if p.contractsDone<6 or (j>5 and not p.loft) then return end
+            if not p.deck or (j>5 and not p.loft) then return end
             local entry=S.specimen(p,j)
             if p.moving then
                 local from=p.moving
@@ -414,6 +408,7 @@ local function join(player)
     S.reconnect(p,time());p.goldOwned=owned
     if p.theme=="dorada" and not p.goldOwned then p.theme="industrial" end
     active[player]=p;cooldowns[player.UserId]={}
+    task.spawn(Wheel.policy,player)
     local function spawnCharacter(char)
         player:SetAttribute("CarryingBay",nil)
         local r=char:WaitForChild("HumanoidRootPart",10)
@@ -426,6 +421,7 @@ local function join(player)
     player:SetAttribute("MFReady",true)
 end
 local raids=require(script.Parent.RaidService).bind(world,active,plots,store,action,update,notify,rootOf,allow,publish)
+Wheel.bind(world,active,store,saving,park,action,update,allow,publish,notify)
 local leaveTrade=require(script.Parent.TradeService).bind(active,plots,store,saving,action,update,notify,publish,allow,raids)
 for i,island in world.islands do
     for j,gem in island.samples do
@@ -602,6 +598,11 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         if type(a)~="number" or not Progress.jobs[a] or not near(player,lab.contract,12) then notify(player,"Acércate al tablero");return end
         if not S.acceptContract(p,a,os.time()) then notify(player,"Contrato no disponible");return end
         update:FireClient(player,"accepted","Inicio · "..Progress.jobs[a].task)
+        publish(player);return
+    elseif kind=="buyDeck" then
+        if not near(player,lab.lift,8) then return end
+        if S.buyDeck(p) then update:FireClient(player,"accepted","¡Piso 2 abierto! Sube por el ascensor")
+        else notify(player,"Revisa tu saldo y tus pisos") end
         publish(player);return
     elseif kind=="buyFloor" then
         if not lab.deck.Parent or not near(player,lab.up,7) then return end

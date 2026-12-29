@@ -153,6 +153,7 @@ P.jobs={
     {name="Botánica",task="Cosecha en 3 macetas",count=3,reward=80,wait=90,icon="baya"},
     {name="Logística",task="Deposita 1 pieza comprada",count=1,reward=90,wait=120,icon="Archivo"},
 }
+P.deckPrice=1200
 P.loftPrice=2500
 P.berries={
     {name="Mora neón",value=25,color=Color3.fromRGB(177,91,255)},
