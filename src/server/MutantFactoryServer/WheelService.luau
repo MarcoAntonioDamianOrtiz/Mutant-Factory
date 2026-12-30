@@ -30,12 +30,47 @@ function Shop.roll(p,wall,paid,roll)
     if source=="free" then p.nextSpin=wall+W.period
     elseif source=="bonus" then p.bonusSpins-=1
     else p.paidSpins-=1 end
+    p.wheelLog=p.wheelLog or {}
+    table.insert(p.wheelLog,1,i)
+    if #p.wheelLog>10 then table.remove(p.wheelLog) end
     return i
 end
 function Shop.policy(player)
     local ok,data=pcall(function() return game:GetService("PolicyService"):GetPolicyInfoForPlayerAsync(player) end)
     player:SetAttribute("MFCanRoll",ok and data.ArePaidRandomItemsRestricted==false)
     player:SetAttribute("MFCanTrade",ok and data.IsPaidItemTradingAllowed==true)
+end
+-- Un único rotor por servidor. Todos ven el mismo segmento bajo la aguja.
+local function rotor(model,update)
+    local origin=model.Core.CFrame*CFrame.Angles(0,-math.pi/2,0)*CFrame.new(0,0,1.22)
+    local wheel=Instance.new("Model");wheel.Name="Rotor";wheel.WorldPivot=origin;wheel.Parent=model
+    for _,part in model:GetChildren() do
+        if part.Name=="Arc" or part.Name=="Crystal" then part.Parent=wheel end
+    end
+    local angle=0
+    local function place(a)
+        wheel:PivotTo(origin*CFrame.Angles(0,0,math.rad(a-30)))
+    end
+    place(0)
+    return function(player,i,fast)
+        local start=workspace:GetServerTimeNow()+.18
+        local duration=if fast then 2 else 4
+        local target=(-(i-1)*60)%360
+        local data={index=i,resultado=W.items[i][1],inicio=start,desde=angle,giroTotal=1440+(target-angle)%360,duracion=duration,uid=player.UserId}
+        model:SetAttribute("Until",start+duration)
+        update:FireAllClients("sharedWheel",data)
+        task.spawn(function()
+            local t=0
+            repeat
+                game.RunService.Heartbeat:Wait()
+                t=math.clamp((workspace:GetServerTimeNow()-start)/duration,0,1)
+                place(data.desde+data.giroTotal*game.TweenService:GetValue(t,Enum.EasingStyle.Quart,Enum.EasingDirection.Out))
+            until t>=1
+            angle=target;place(target)
+            model:SetAttribute("WinnerIndex",i)
+            model:SetAttribute("Until",0)
+        end)
+    end
 end
 local function kiosk(root)
     local model=Instance.new("Model");model.Name="Ruleta";model.Parent=root
@@ -82,6 +117,7 @@ function Shop.bind(world,active,store,saving,park,action,update,allow,publish,no
         if not player:GetAttribute("MFPlot") then notify(player,"Reclama una base para guardar tus premios.");return end
         update:FireClient(player,"wheel")
     end)
+    local spin=rotor(world.root.Ruleta,update)
     local market=game:GetService("MarketplaceService")
     market.ProcessReceipt=function(receipt)
         local retry=Enum.ProductPurchaseDecision.NotProcessedYet
@@ -114,18 +150,19 @@ function Shop.bind(world,active,store,saving,park,action,update,allow,publish,no
             p.doses-=1;p.luckUntil=math.max(os.time(),p.luckUntil)+W.duration
             publish(player)
         elseif key=="roll" then
+            if (world.root.Ruleta:GetAttribute("Until") or 0)>0 then notify(player,"Ruleta ocupada. Conservas tu giro.");return end
             if not allow(player,"roll",if (p.speedEnd or 0)>os.time() then 1.5 else 3) then return end
             local i,why=Shop.roll(p,os.time(),paid,rng:NextInteger(1,100))
             if not i then notify(player,why);return end
+            spin(player,i,(p.speedEnd or 0)>os.time())
             publish(player)
-            update:FireClient(player,"result",{index=i,fast=(p.speedEnd or 0)>os.time()})
         elseif key=="activateSpeed" and (p.speedTickets or 0)>0 then
             p.speedTickets-=1;p.speedEnd=math.max(os.time(),p.speedEnd or 0)+600
             publish(player)
         elseif extras[key] and allow(player,"product",2) then
-            market:PromptProductPurchase(player,extras[key])
+            pcall(market.PromptProductPurchase,market,player,extras[key])
         elseif W.products[key] and (key=="cash" or paid) and allow(player,"product",2) then
-            market:PromptProductPurchase(player,W.products[key])
+            pcall(market.PromptProductPurchase,market,player,W.products[key])
         end
     end)
 end

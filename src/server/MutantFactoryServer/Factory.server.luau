@@ -15,6 +15,18 @@ local W=require(script.Parent:WaitForChild("World"))
 local Reactor=require(script.Parent:WaitForChild("Reactor"))
 local ProfileStore=require(script.Parent:WaitForChild("ProfileStore"))
 local Gallery=require(script.Parent.Gallery)
+-- El objeto puede faltar al reconstruir el lugar desde el repositorio.
+do
+    local folder=ReplicatedStorage:FindFirstChild("Sounds") or Instance.new("Folder",ReplicatedStorage)
+    folder.Name="Sounds"
+    local track=folder:FindFirstChild("Floor3") or Instance.new("Sound",folder)
+    track.Name="Floor3";track.Looped=true;track.Volume=.5
+    if track.SoundId=="" then
+        local id=track:GetAttribute("AssetId") or "[ASSET_ID]"
+        track:SetAttribute("AssetId",id)
+        if tonumber(id) then track.SoundId="rbxassetid://"..id end
+    end
+end
 local world=W.build()
 workspace:SetAttribute("MFPrivateEnabled",require(Shared.GearCatalog).privateEnabled)
 if game.PrivateServerOwnerId>0 then
@@ -111,53 +123,39 @@ local function state(player)
     local p=active[player]; local idx=plots:get(player.UserId); if not p or not idx then return end
     S.settle(p,time());syncStats(player,p);local units={};local pending=0
     for _,u in p.units do if u.status~="stored" then u.pinned=nil end
-        units[#units+1]={id=u.id,part=u.part,status=u.status,pinned=u.pinned==true}; if u.status=="pending" then pending+=1 end end
+        units[#units+1]={id=u.id,part=u.part,status=u.status,caseType=u.caseType,pinned=u.pinned==true}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
     for id in Progress.missions do S.mission(p,id,os.time(),false) end
-    return {customRack=p.customRack==true,licenses=p.verified or {},equipped=player:GetAttribute("MFGear") or 1,titleIndex=player:GetAttribute("MFTitle") or 0,rental=p.rental,rentalEnd=p.rentalEnd,titleTickets=p.titleTickets,speedTickets=p.speedTickets,speedEnd=p.speedEnd,premium=p.premium or 0,deck=p.deck,nextSpin=p.nextSpin,paidSpins=p.paidSpins,bonusSpins=p.bonusSpins,doses=p.doses,luckUntil=p.luckUntil,medals=p.medals,badge=p.badge,fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),music=p.music,effects=p.effects,volcano=p.volcano,kits=p.kits,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,exclusives=p.exclusives,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,genes=p.genes,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,surveys=p.surveys,trail=p.trail,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {wheelLog=p.wheelLog or {},customRack=p.customRack==true,licenses=p.verified or {},equipped=player:GetAttribute("MFGear") or 1,titleIndex=player:GetAttribute("MFTitle") or 0,rental=p.rental,rentalEnd=p.rentalEnd,titleTickets=p.titleTickets,speedTickets=p.speedTickets,speedEnd=p.speedEnd,premium=p.premium or 0,deck=p.deck,nextSpin=p.nextSpin,paidSpins=p.paidSpins,bonusSpins=p.bonusSpins,doses=p.doses,luckUntil=p.luckUntil,medals=p.medals,badge=p.badge,fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),music=p.music,effects=p.effects,volcano=p.volcano,kits=p.kits,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,exclusives=p.exclusives,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,genes=p.genes,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,surveys=p.surveys,trail=p.trail,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function stockRack(lab,units,manual)
-    local bins={}
+    local bins,kinds={},{}
     for i=#units,1,-1 do
-        if units[i].status=="stored" and (not manual or units[i].pinned) then table.insert(bins,units[i].part) end
+        if units[i].status=="stored" and (not manual or units[i].pinned) then
+            local u=units[i]
+            table.insert(bins,u.part)
+            table.insert(kinds,u.caseType or math.clamp(Catalog.parts[u.part].tier-1,1,4))
+        end
         if #bins==3 then break end
     end
-    local sig=table.concat(bins,",")
+    local sig=table.concat(bins,",").."|"..table.concat(kinds,",")
     if lab.stock==sig then return end
     lab.stock=sig
-    local shell=lab.shells[lab.deposit.Name]
+    local shell=lab.model
     local rack=shell:FindFirstChild("Stock")
     if rack then rack:Destroy() end
     rack=Instance.new("Folder");rack.Name="Stock";rack.Parent=shell
     for i,index in bins do
+        local info=Catalog.parts[index]
+        local kind=kinds[i]
         local m=Visual.buildPart(index,Vector3.zero)
-        local _,s=m:GetBoundingBox()
-        m:ScaleTo(m:GetScale()*1.53/math.max(s.X,s.Y,s.Z))
-        local cf,size=m:GetBoundingBox()
-        local pos=lab.deposit.Position
-        m:PivotTo(CFrame.new(pos.X+(i-2)*1.82,3.58+size.Y*.5,pos.Z)*cf:ToObjectSpace(m:GetPivot()))
-        local tone=Catalog.tiers[Catalog.parts[index].tier].color
-        local base=Vector3.new(pos.X+(i-2)*1.82,3.51,pos.Z)
-        for j=1,3 do
-            local pad=Instance.new("Part")
-            pad.Name="Display";pad.Anchored=true;pad.CanCollide=false;pad.CanQuery=false;pad.CanTouch=false
-            pad.Shape=Enum.PartType.Cylinder;pad.Size=Vector3.new(.075,1.71-j*.045,1.71-j*.045)
-            pad.CFrame=CFrame.new(base+Vector3.yAxis*(j-2)*.075)*CFrame.Angles(0,0,math.pi/2)
-            pad.Color=if j==2 then tone else Color3.fromRGB(32,43,67)
-            pad.Material=if j==2 then Enum.Material.Neon else Enum.Material.Metal;pad.Reflectance=.15;pad.Parent=rack
-            if j==2 then
-                local light=Instance.new("PointLight",pad);light.Color=tone;light.Range=3;light.Brightness=.75
-                local fx=Instance.new("ParticleEmitter",pad);fx.Name="Rarity"
-                local tier=Catalog.parts[index].tier
-                fx.Texture="rbxasset://textures/particles/"..(if tier<=2 then "smoke_main.dds" elseif tier>=6 then "fire_main.dds" else "sparkles_main.dds")
-                fx.SpreadAngle=Vector2.new(tier*7,tier*7);fx.Rotation=NumberRange.new(-180,180)
-                fx.RotSpeed=NumberRange.new(-tier*30,tier*30)
-                fx.Transparency=NumberSequence.new(.65,1)
-                fx.Color=ColorSequence.new(tone,tone:Lerp(Color3.new(1,1,1),.65));fx.Rate=tier+1;fx.Lifetime=NumberRange.new(.6,1.2);fx.Speed=NumberRange.new(.6,1)
-                fx.EmissionDirection=Enum.NormalId.Right;fx.Size=NumberSequence.new(if tier<=2 then .32 else .09+.02*tier,0);fx.LightEmission=.9
-            end
-        end
-        m:PivotTo(m:GetPivot()+Vector3.yAxis*.22)
+        local _,size=m:GetBoundingBox()
+        m:ScaleTo(m:GetScale()*2/math.max(size.X,size.Y,size.Z))
+        local cf,ext=m:GetBoundingBox()
+        local base=CFrame.new(lab.floor.Position.X+lab.side*(i-2)*6.25,lab.floor.Position.Y+lab.floor.Size.Y/2+.08,lab.floor.Position.Z-20)
+        local h=require(script.Parent.Scene39).display(rack,base,kind,info,Catalog.tiers[info.tier])
+        m:PivotTo(base*CFrame.new(0,h+ext.Y/2,0)*cf:ToObjectSpace(m:GetPivot()))
+        m:SetAttribute("Floating",kind==4)
         m.Parent=rack;CollectionService:AddTag(m,"MFDisplay")
     end
 end
@@ -285,15 +283,17 @@ local function station(index,key,verb,title,callback)
 end
 for i=1,#world.labs do
     local lab=world.labs[i]
-    station(i,"key2","Ampliar","Cristal ámbar",function(player,p)
-        if not p.deck and near(player,lab.key2,5) then update:FireClient(player,"buyDeck") end
+    station(i,"key2","🔑 Desbloquear Piso 2 — 5,000 Robux","Galería",function(player,p)
+        if not p.deck and near(player,lab.key2,6) then require(script.Parent.FloorService).prompt(player,p,active,publish,notify,2) end
     end)
-    station(i,"key3","Ampliar","Cristal violeta",function(player,p)
-        if p.deck and not p.loft and near(player,lab.key3,5) then update:FireClient(player,"upgradeFloor") end
+    station(i,"key3","🔑 Desbloquear Piso 3 — "..Progress.loftPrice.." M","Invernadero",function(player,p)
+        if p.deck and not p.loft and near(player,lab.key3,6) then
+            if S.buyLoft(p) then notify(player,"¡Piso 3 abierto!") else notify(player,"Revisa tu saldo") end
+        end
     end)
-    lab.key2.Interact.MaxActivationDistance=4.8;lab.key3.Interact.MaxActivationDistance=4.8
+    for _,key in {lab.key2,lab.key3} do key.Interact.MaxActivationDistance=5.5;key.Interact.HoldDuration=.65 end
     station(i,"lift","Subir","Galería de incubación",function(player,p)
-        if not p.deck then notify(player,"Busca un cristal ámbar en el rincón del fondo.");return end
+        if not p.deck then notify(player,"Busca la puerta morada.");return end
         if not store:valid(player.UserId) or not lab.deck.Parent then return end
         local target=lab.down.Position+Vector3.new(0,3.5,0)
         player.Character:PivotTo(CFrame.lookAt(target,target+Vector3.new(math.sign(lab.floor.Position.X),0,0)))
@@ -317,7 +317,7 @@ for i=1,#world.labs do
     station(i,"contract","Ver tablero","Contratos",function(player) update:FireClient(player,"contracts") end)
     W.label(lab.up,"PISO 3","Comprar · "..Progress.loftPrice.." M")
     station(i,"up","Ampliar","Piso 3",function(player,p)
-        if not p.loft then notify(player,"Busca una luz violeta al fondo de la galería.");return end
+        if not p.loft then notify(player,"Busca la puerta dorada.");return end
         player.Character:PivotTo(CFrame.new(lab.return2.Position+Vector3.new(0,3,0)))
     end)
     station(i,"return2","Bajar","Piso 2",function(player)
@@ -446,7 +446,11 @@ local function join(player)
     S.reconnect(p,time());p.goldOwned=owned
     if p.theme=="dorada" and not p.goldOwned then p.theme="industrial" end
     active[player]=p;cooldowns[player.UserId]={}
+    if game.PrivateServerOwnerId==player.UserId then p.vipSeen=true end
+    player:SetAttribute("MFVIPSeen",p.vipSeen==true)
+    require(script.Parent.Diagnostics).onJoin(player,p)
     Locker.load(player,p,active,publish)
+    require(script.Parent.FloorService).load(player,p,active,publish)
     task.spawn(Wheel.policy,player)
     local function spawnCharacter(char)
         player:SetAttribute("CarryingBay",nil)
@@ -460,9 +464,11 @@ local function join(player)
     player:SetAttribute("MFReady",true)
 end
 local raids=require(script.Parent.RaidService).bind(world,active,plots,store,action,update,notify,rootOf,allow,publish)
+require(script.Parent.FloorService).bind(active,publish)
 Locker.bind(active,action,allow,notify,publish,raids)
 require(script.Parent.Combat).bind(active,raids,update,allow,store)
 Wheel.bind(world,active,store,saving,park,action,update,allow,publish,notify)
+require(script.Parent.Diagnostics).bind(active,store,saving,backend,update,notify)
 local leaveTrade=require(script.Parent.TradeService).bind(active,plots,store,saving,action,update,notify,publish,allow,raids)
 for i,island in world.islands do
     for j,gem in island.samples do
@@ -639,16 +645,6 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         if type(a)~="number" or not Progress.jobs[a] or not near(player,lab.contract,12) then notify(player,"Acércate al tablero");return end
         if not S.acceptContract(p,a,os.time()) then notify(player,"Contrato no disponible");return end
         update:FireClient(player,"accepted","Inicio · "..Progress.jobs[a].task)
-        publish(player);return
-    elseif kind=="buyDeck" then
-        if not near(player,lab.key2,5) then return end
-        if S.buyDeck(p) then update:FireClient(player,"accepted","¡Piso 2 abierto! Sube por el ascensor")
-        else notify(player,"Revisa tu saldo y tus pisos") end
-        publish(player);return
-    elseif kind=="buyFloor" then
-        if not lab.deck.Parent or not near(player,lab.key3,5) then return end
-        if S.buyLoft(p) then update:FireClient(player,"accepted","¡Piso 3 abierto! Usa la plataforma para subir")
-        else notify(player,"Revisa tu saldo") end
         publish(player);return
     elseif kind=="savePod" then
         if type(a)~="number" or a%1~=0 or a<1 or a>13 or p.moving or not lab.loft.Parent or not near(player,lab["tank"..a],7) then return end

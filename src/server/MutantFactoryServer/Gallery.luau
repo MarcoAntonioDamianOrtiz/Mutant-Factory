@@ -52,12 +52,8 @@ function G.build(lab,side,center)
     end
     lab.key2=part(facade,"AmberSwitch",17,2.15,17,1.4,1.1,1.4,"panel")
     lab.key3=part(deck,"VioletSwitch",19,12.25,9,1.3,1.5,1.3,"wall")
-    for _,switch in {lab.key2,lab.key3} do
-        local jewel=part(switch.Parent,"Lens",0,0,0,.75,.75,.75,"accent")
-        jewel.CFrame=switch.CFrame*CFrame.new(0,switch.Size.Y*.5,0)*CFrame.Angles(0,.785,.785)
-        jewel:SetAttribute("Finish",nil)
-        jewel.Color=if switch==lab.key2 then Color3.fromRGB(255,184,50) else Color3.fromRGB(207,110,255)
-    end
+    local scene=require(script.Parent.Scene39)
+    scene.gate(lab.key2,2);scene.gate(lab.key3,3)
     for _,level in {deck,loft} do
         local h=if level==deck then 11.425 else 23.425
         for _,piece in level:GetChildren() do
@@ -174,14 +170,16 @@ function G.progress(lab,count,owned)
         floor.Parent=if visible then lab.model else nil
     end
     if lab.up:FindFirstChild("Interact") then
-        lab.up.Interact.ActionText=if owned then "Subir" else "Buscar cristal violeta"
+        lab.up.Interact.ActionText=if owned then "Subir" else "Puerta dorada"
         lab.up.Interact.ObjectText=if owned then "Piso 3" else "Piso 3 · "..P.loftPrice.." M"
-        lab.up.Sign.Frame.Detail.Text=if owned then "Subir al invernadero" else "Busca la luz violeta"
+        lab.up.Sign.Frame.Detail.Text=if owned then "Subir al invernadero" else "Busca la puerta dorada"
     end
     local unlocked=G.unlocked(count)
+    require(script.Parent.Scene39).open(lab.key2,unlocked)
+    require(script.Parent.Scene39).open(lab.key3,owned==true)
     if lab.key2:FindFirstChild("Interact") then lab.key2.Interact.Enabled=not unlocked end
     if lab.key3:FindFirstChild("Interact") then lab.key3.Interact.Enabled=not owned end
-    lab.lift.Interact.ActionText=if unlocked then "Subir" else "Busca el cristal ámbar"
+    lab.lift.Interact.ActionText=if unlocked then "Subir" else "Puerta morada"
 end
 function G.access(lab,private)
     lab.private=private

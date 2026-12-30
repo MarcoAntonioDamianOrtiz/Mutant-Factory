@@ -111,7 +111,7 @@ function V.mount(body,frame,label,button,stroke,scaled,centered,partImage,colors
     local function redraw(s)
         current=s
         local keys={section,rarity,slot,s.titleIndex,s.equipped,s.rental,s.rentalEnd,s.titleTickets,s.paidSpins,s.bonusSpins,s.doses,s.luckUntil,s.speedEnd,s.speedTickets,s.coins,tostring(s.customRack)}
-        for _,u in s.units do table.insert(keys,u.id..u.status..u.part..tostring(u.pinned)) end
+        for _,u in s.units do table.insert(keys,u.id..u.status..u.part..tostring(u.pinned)..tostring(u.caseType)) end
         for id in s.licenses do table.insert(keys,id) end
         if section==4 then table.insert(keys,math.floor(os.time()/60)) end
         local sig=table.concat(keys,"|")
@@ -183,8 +183,14 @@ function V.mount(body,frame,label,button,stroke,scaled,centered,partImage,colors
                 local tone=C.tiers[d.tier].color
                 local r=card(d.name,tone)
                 partBadge(r,d,tone)
-                txt(r,"Tier",names[d.tier],.49,.24,.49,.19,tone)
-                txt(r,"Rate","+"..d.rate.." M/s",.49,.46,.49,.17,colors.white)
+                txt(r,"Tier",names[d.tier].." · +"..d.rate.."/s",.45,.21,.53,.2,tone)
+                if u.status=="stored" then
+                    local selected=u.caseType or math.clamp(d.tier-1,1,4)
+                    local styles={"Cilindro","Pirámide","Hexágono","Flotante","Pared"}
+                    btn(r,"Style",styles[selected].." ›",.48,.44,.48,.2,tone,function()
+                        action:FireServer("locker","display",u.id,selected%5+1)
+                    end)
+                end
                 local can=u.status=="stored" and tonumber(u.id:match(":(%d+)$"))>4
                 if u.status=="stored" then
                     btn(r,"Pin",if u.pinned then "Retirar" else "Exhibir",.03,.7,if can then .55 else .94,.26,if u.pinned then colors.orange else colors.teal,function()

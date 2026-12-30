@@ -6,9 +6,13 @@ function Combat.valid(index,distance,dot,now,nextAttack,immune)
     return G.gear[index]~=nil and distance>0 and distance<(if index<=5 then 5 else 70)
         and dot>=(if index<=5 then .3 else .65) and now>=nextAttack and now>=immune
 end
-function Combat.bind(active,raids,update,allow,store)
-    local hit=Instance.new("RemoteEvent")
-    hit.Name="Golpear";hit.Parent=game.ReplicatedStorage.MutantFactoryRemotes
+-- El servidor calcula la protección y la distancia real antes de aplicar fuerzas.
+function Combat.power(index,range,now,previous)
+    local spec=G.gear[index]
+    local factor=if previous and now-previous<5 then .5 else 1
+    return (if spec[6]<0 then math.max(0,range-10) else spec[6])*factor,spec[7]*factor,factor
+end
+function Combat.bind(active,raids,update,allow,store,simulated)
     local function body(p)
         local char=p and p.Character
         local root=char and char:FindFirstChild("HumanoidRootPart")
@@ -21,16 +25,14 @@ function Combat.bind(active,raids,update,allow,store)
         local now=workspace:GetServerTimeNow()
         if not r or not p or not raids.opponents(attacker,victim,now) or not store:valid(victim.UserId) or now<(p.immune or 0) then return end
         local spec=G.gear[index]
-        local stun=spec[7]
-        p.immune=now+math.max(2,stun)
         local origin=body(attacker)
         if not origin then return end
-        local dist=spec[6]
-        if dist<0 then
-            local delta=origin.Position-r.Position
-            dir=if delta.Magnitude>.1 then delta.Unit else dir
-            dist=math.clamp(delta.Magnitude-3,0,-dist)
-        end
+        local delta=origin.Position-r.Position
+        local dist,stun,factor=Combat.power(index,delta.Magnitude,now,p.lastImpact)
+        p.lastImpact=now
+        p.immune=now+math.max(3,stun)
+        victim:SetAttribute("MFShieldUntil",now+5)
+        if spec[6]<0 and delta.Magnitude>.1 then dir=delta.Unit end
         local duration=math.max(.24,dist/65)
         if r:CanSetNetworkOwnership() then r:SetNetworkOwner(nil) end
         if dist>0 then
@@ -95,11 +97,12 @@ function Combat.bind(active,raids,update,allow,store)
         task.delay(math.max(stun,duration)+.15,function()
             if r.Parent and r:CanSetNetworkOwnership() then r:SetNetworkOwnershipAuto() end
         end)
-        update:FireAllClients("impact",{victim=victim,index=index,point=r.Position})
+        if not simulated and index==5 then require(script.Parent.Scene39).nuclear(r.Position) end
+        update:FireAllClients("impact",{victim=victim,index=index,point=r.Position,scale=factor,stun=stun})
     end
-    hit.OnServerEvent:Connect(function(a,uid)
+    local function attack(a,uid,upper)
         if not allow(a,"combat",.18) or type(uid)~="number" or uid%1~=0 or math.abs(uid)>=2^53 then return end
-        local b=Players:GetPlayerByUserId(uid)
+        local b=if simulated then simulated[uid] else Players:GetPlayerByUserId(uid)
         local now=workspace:GetServerTimeNow()
         if not b or not raids.opponents(a,b,now) then return end
         local r,t=body(a),body(b)
@@ -116,7 +119,12 @@ function Combat.bind(active,raids,update,allow,store)
         local blocked=workspace:Raycast(r.Position,delta,params)
         if blocked and not blocked.Instance:IsDescendantOf(b.Character) then return end
         p.attackAt=now+G.gear[index][5]
-        update:FireAllClients("strike",{attacker=a,index=index})
+        upper=upper==true and index<=5
+        if upper then
+            local h=a.Character:FindFirstChildOfClass("Humanoid")
+            if h and h.FloorMaterial~=Enum.Material.Air then h.Jump=true end
+        end
+        update:FireAllClients("strike",{attacker=a,index=index,upper=upper})
         if index<=5 then impact(a,b,index,forward);return end
         local orb=Instance.new("Part")
         orb.Name="Pulse";orb.Shape=Enum.PartType.Ball;orb.Size=Vector3.one*(if index==6 then .85 else 1.55)
@@ -147,6 +155,10 @@ function Combat.bind(active,raids,update,allow,store)
             orb.Position+=direction*step;left-=step
         end
         orb:Destroy()
-    end)
+    end
+    if simulated then return attack end
+    local hit=Instance.new("RemoteEvent")
+    hit.Name="Golpear";hit.Parent=game.ReplicatedStorage.MutantFactoryRemotes
+    hit.OnServerEvent:Connect(attack)
 end
 return Combat

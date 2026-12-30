@@ -98,7 +98,7 @@ function Codec.encode(p,uid)
         if type(u)~="table" or type(u.id)~="string" or #u.id>64 or not int(u.part,1,#C.parts) or (u.status~="stored" and u.status~="pending" and u.status~="installed") then return nil end
         local prefix=tostring(uid)..":";local serial=tonumber(u.id:sub(#prefix+1))
         if u.id:sub(1,#prefix)~=prefix or not int(serial,1,p.serial) or u.id~=prefix..tostring(serial) or seen[u.id] then return nil end
-        local unit={id=u.id,part=u.part,status=u.status,bound=u.bound==true,pinned=u.pinned==true and u.status=="stored"};copy.units[i]=unit;seen[u.id]=unit;found[u.part]=true
+        local unit={id=u.id,part=u.part,status=u.status,bound=u.bound==true,caseType=if int(u.caseType,1,5) then u.caseType else nil,pinned=u.pinned==true and u.status=="stored"};copy.units[i]=unit;seen[u.id]=unit;found[u.part]=true
         if u.status=="installed" then installed+=1 end
     end
     if p.exchange~=nil then
@@ -189,6 +189,16 @@ function Codec.encode(p,uid)
     copy.premium=p.premium or 0
     if not int(copy.premium,0,p.coins) then return nil end
     copy.customRack=p.customRack==true
+    copy.wheelLog={}
+    if p.wheelLog~=nil then
+        if not array(p.wheelLog,0,10) then return nil end
+        for i,item in p.wheelLog do
+            if not int(item,1,6) then return nil end
+            copy.wheelLog[i]=item
+        end
+    end
+    copy.auditPass=if int(p.auditPass,1,MAX) then p.auditPass else nil
+    copy.vipSeen=p.vipSeen==true
     copy.licenses={}
     if p.licenses~=nil then
         if type(p.licenses)~="table" then return nil end

@@ -78,7 +78,13 @@ function Locker.bind(active,action,allow,notify,publish,raids)
     action.OnServerEvent:Connect(function(player,kind,verb,id,part)
         if kind~="locker" or not allow(player,"locker",.28) then return end
         local p=active[player]
-        if verb=="pin" then
+        if verb=="display" then
+            if type(part)~="number" or part%1~=0 or part<1 or part>5 or p.exchange then return end
+            for _,u in p.units do
+                if u.id==id and u.status=="stored" then u.caseType=part;publish(player);return end
+            end
+            return
+        elseif verb=="pin" then
             if not Locker.pin(p,id) then notify(player,"Quita una pieza de la vitrina para exhibir otra");return end
         elseif verb=="delete" then
             if not Locker.delete(p,id,part) then notify(player,"Pieza protegida o en uso");return end

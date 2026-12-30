@@ -9,22 +9,11 @@ local function scene()
     local wheel=map and map:FindFirstChild("Ruleta")
     local core=wheel and wheel:FindFirstChild("Core")
     if not core then return end
-    local origin=core.CFrame*CFrame.Angles(0,-math.pi/2,0)*CFrame.new(0,0,1.22)
-    local parts={}
-    for _,piece in wheel:GetChildren() do
-        if piece.Name=="Arc" or piece.Name=="Crystal" then
-            local cf=piece:GetAttribute("Home") or piece.CFrame
-            piece:SetAttribute("Home",cf)
-            parts[piece]=origin:ToObjectSpace(cf)
-        end
-    end
     local fx=core:FindFirstChild("SpinFX") or Instance.new("ParticleEmitter")
     fx.Name="SpinFX";fx.Texture="rbxasset://textures/particles/sparkles_main.dds"
     fx.Rate=0;fx.LightEmission=1;fx.Lifetime=NumberRange.new(.4,.9);fx.Speed=NumberRange.new(6,13)
     fx.SpreadAngle=Vector2.new(180,180);fx.Size=NumberSequence.new(.65,0);fx.Parent=core
     return function(angle,tickAt,finish)
-        local cf=origin*CFrame.Angles(0,0,math.rad(angle-30))
-        for obj,relative in parts do if obj.Parent then obj.CFrame=cf*relative end end
         if tickAt and fx.Parent and player:GetAttribute("MFParticles")~=false then
             fx.Color=ColorSequence.new(W.items[finish or 1+math.floor(angle/60)%6][6])
             fx:Emit(if finish then 48 else 3)
@@ -71,6 +60,33 @@ function UI.draw(body,frame,stroke,emblem,line,control,colors,read,visible,partI
         odds[i]=line(row,"Chance","",.69,.07,.30,.86,item[6],17)
     end
     local head=line(panel,"Head","",.405,0,.59,.09,colors.teal,15)
+    local info=frame(panel,"Details",pos(.006,.008),pos(.987,.983),colors.bg)
+    info.ZIndex=10;info.Visible=false;info.Active=true
+    local function details(history)
+        info.Visible=true
+        for _,v in info:GetChildren() do if v:IsA("GuiObject") then v:Destroy() end end
+        local function note(n,t,x,y,w,h,tint)
+            local v=line(info,n,t,x,y,w,h,tint,17);v.ZIndex=11;return v
+        end
+        note("Title",if history then "Últimos 10 premios" else "Probabilidades  ·  Normal / Suerte x2",.03,.01,.81,.14,colors.teal)
+        local exit=control(info,"Back","X",.87,.02,.1,.12,colors.red,function() info.Visible=false end)
+        exit.ZIndex=12
+        if history then
+            local log=read().wheelLog or {}
+            for j=1,10 do
+                local row=W.items[log[j]]
+                note("Prize"..j,j..".  "..(if row then row[1] else "—"),.03+.49*math.floor((j-1)/5),.15+.122*((j-1)%5),.45,.114,if row then row[6] else colors.muted)
+            end
+        else
+            for j,row in W.items do
+                note("Prize"..j,row[2].."   ·   "..row[1].."     "..row[3].."%  /  "..row[4].."%",.04,.15+.10*(j-1),.92,.099,row[6])
+            end
+        end
+        note("Terms","La probabilidad de cada premio es transparente. No se venden artículos aleatorios a menores de 13 años.",.04,.78,.92,.2,colors.white)
+    end
+    back.Size=pos(.39,.61)
+    control(panel,"Chances","📊 Probabilidades",.005,.625,.221,.136,colors.teal,function() details(false) end)
+    control(panel,"History","Historial",.235,.625,.152,.136,colors.orange,function() details(true) end)
     local hub=line(back,"Hub","",.27,.405,.46,.19,colors.white,18)
     hub.ZIndex=3
     local status=line(panel,"Status","",.002,.785,.39,.085,colors.white,16)
@@ -121,7 +137,7 @@ function UI.draw(body,frame,stroke,emblem,line,control,colors,read,visible,partI
         local luck=math.max(0,s.luckUntil-now)
         local delay=math.max(0,s.nextSpin-now)
         local count=s.bonusSpins+(if allowed then s.paidSpins else 0)
-        local busy=panel:GetAttribute("Busy")
+        local busy=panel:GetAttribute("Busy") or (workspace.MutantFactoryMap.Ruleta:GetAttribute("Until") or 0)>workspace:GetServerTimeNow()
         local full=#s.units>=s.capacity
         head.Text=if allowed then "PREMIOS     •     NORMAL  /  SUERTE x2" else "PREMIOS     •     PROBABILIDAD"
         for i,row in W.items do
@@ -143,24 +159,27 @@ function UI.draw(body,frame,stroke,emblem,line,control,colors,read,visible,partI
     tickUI()
     task.spawn(function() while panel.Parent and visible() do task.wait(.25);if panel.Parent then tickUI() end end end)
 end
-function UI.result(body,i,message,fast)
-    local duration=if fast then 1.175 else 2.35
+function UI.result(body,data,message)
+    local i,duration=data.index,data.duracion
+    local mine=data.uid==player.UserId
+    local left=math.max(.01,data.inicio+duration-workspace:GetServerTimeNow())
     local p=body:FindFirstChild("Wheel")
     local prize="Ganaste "..W.items[i][1]
     local rotate=scene()
-    if not p then message(prize);return end
+    if not p then if mine then task.delay(left,message,prize) end;return end
     p:SetAttribute("Busy",true)
     local disc=p.Orbit.Dial
-    local start=disc:GetAttribute("Angle") or 0
+    local start=data.desde
     local target=(-(i-1)*60)%360
     disc:SetAttribute("Angle",target)
-    local degrees=1080+(target-start)%360
+    local degrees=data.giroTotal
     local chips={}
     for j=1,6 do chips[j]=disc["Prize"..j] end
     task.spawn(function()
         local t,last=0,-1
         repeat
-            t=math.min(1,t+game.RunService.RenderStepped:Wait()/duration)
+            game.RunService.RenderStepped:Wait()
+            t=math.clamp((workspace:GetServerTimeNow()-data.inicio)/duration,0,1)
             local angle=start+degrees*game.TweenService:GetValue(t,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
             local tickIndex=math.floor(angle/60)
             if rotate then rotate(angle,tickIndex~=last or t>=1,if t>=1 then i else nil) end
@@ -174,7 +193,8 @@ function UI.result(body,i,message,fast)
             end
         until t>=1
     end)
-    task.delay(duration+.04,function()
+    task.delay(left+.04,function()
+        if not mine then if p.Parent then p:SetAttribute("Busy",false) end;return end
         V.sound(game.SoundService,"volume_slider.ogg",1.3,.2)
         task.delay(.12,V.sound,game.SoundService,"volume_slider.ogg",1.96,.24)
         if p.Parent then sprinkle(p,34) end

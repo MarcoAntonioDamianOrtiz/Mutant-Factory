@@ -11,7 +11,7 @@ local StarterGui=game:GetService("StarterGui")
 local remotes=ReplicatedStorage:WaitForChild("MutantFactoryRemotes");local action=remotes:WaitForChild("Action");local update=remotes:WaitForChild("Update")
 local colors={bg=Color3.fromRGB(14,24,47),panel=Color3.fromRGB(34,53,83),muted=Color3.fromRGB(170,195,204),white=Color3.fromRGB(247,252,250),lime=Color3.fromRGB(176,244,101),teal=Color3.fromRGB(49,232,212),orange=Color3.fromRGB(255,181,72),red=Color3.fromRGB(249,98,86)}
 local gui=Instance.new("ScreenGui");gui.Name="MutantFactoryHUD";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.DisplayOrder=3;gui.Parent=player:WaitForChild("PlayerGui")
-local function rounded(o,r) local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,r or 10);c.Parent=o end
+local function rounded(o,r) local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,r or 12);c.Parent=o end
 local function finish(o,edge,top,bottom,width)
     local rim=Instance.new("UIStroke")
     rim.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
@@ -20,18 +20,25 @@ local function finish(o,edge,top,bottom,width)
     g.Color=ColorSequence.new(top,bottom);g.Parent=o
 end
 local function frame(parent,name,pos,size,color)
-    local f=Instance.new("Frame");f.Name=name;f.Position=pos;f.Size=size;f.BackgroundColor3=color or colors.bg;f.BorderSizePixel=0;f.Parent=parent;rounded(f)
+    local f=Instance.new(if name=="Panel" and parent==gui then "CanvasGroup" else "Frame");f.Name=name;f.Position=pos;f.Size=size;f.BackgroundColor3=color or colors.bg;f.BorderSizePixel=0;f.Parent=parent;rounded(f)
     if parent==gui or (parent.Name=="Body" and color==colors.panel) then
         finish(f,Color3.fromRGB(61,91,130),Color3.new(1,1,1),Color3.fromRGB(166,189,223))
     end
     return f
 end
 local function label(parent,name,text,pos,size,fontSize,color,bold)
-    local t=Instance.new("TextLabel");t.Name=name;t.Position=pos;t.Size=size;t.BackgroundTransparency=1;t.Font=if bold then Enum.Font.GothamBlack else Enum.Font.GothamMedium;t.TextSize=fontSize or 15;t.TextColor3=color or colors.white;t.Text=text;t.TextXAlignment=Enum.TextXAlignment.Left;t.TextWrapped=true;t.BorderSizePixel=0;t.Parent=parent;return t
+    local t=Instance.new("TextLabel");t.Name=name;t.Position=pos;t.Size=size;t.BackgroundTransparency=1;t.Font=Enum.Font.GothamBold;t.TextStrokeTransparency=.4;t.TextSize=fontSize or 15;t.TextColor3=color or colors.white;t.Text=text;t.TextXAlignment=Enum.TextXAlignment.Left;t.TextWrapped=true;t.BorderSizePixel=0;t.Parent=parent;return t
 end
 local function button(parent,name,text,pos,size,color,fn)
-    local b=Instance.new("TextButton");b.Name=name;b.Position=pos;b.Size=size;b.BackgroundColor3=color or colors.teal;b.TextColor3=colors.bg;b.Font=Enum.Font.GothamBlack;b.TextSize=14;b.TextWrapped=true;b.Text=text;b.AutoButtonColor=true;b.BorderSizePixel=0;b.Parent=parent;rounded(b,11)
+    local b=Instance.new("TextButton");b.Name=name;b.Position=pos;b.Size=size;b.BackgroundColor3=color or colors.teal;b.TextColor3=colors.white;b.TextStrokeTransparency=.4;b.Font=Enum.Font.GothamBold;b.TextSize=14;b.TextWrapped=true;b.Text=text;b.AutoButtonColor=true;b.BorderSizePixel=0;b.Parent=parent;rounded(b,12)
     finish(b,Color3.fromRGB(8,16,37),Color3.new(1,1,1),Color3.fromRGB(195,209,235))
+    local hover=Instance.new("UIScale",b)
+    b.MouseEnter:Connect(function()
+        if not b.Active then return end
+        game.TweenService:Create(hover,TweenInfo.new(.13),{Scale=1.05}):Play()
+        local tap=game.SoundService:FindFirstChild("MFTap");if tap then tap:Play() end
+    end)
+    b.MouseLeave:Connect(function() game.TweenService:Create(hover,TweenInfo.new(.13),{Scale=1}):Play() end)
     local base=b.BackgroundTransparency
     b.InputBegan:Connect(function(input)
         if b.Active and (input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch) then
@@ -71,7 +78,14 @@ local motion
 local closing=false
 local function animate(scale,duration)
     if motion then motion:Cancel() end
-    motion=TweenService:Create(zoom,TweenInfo.new(duration,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Scale=scale})
+    local opening=scale==1
+    local to=panel:GetAttribute("Rest") or panel.Position
+    if opening then panel.GroupTransparency=1;panel.Position=to+UDim2.fromOffset(0,24) end
+    local info=TweenInfo.new(.3,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
+    TweenService:Create(panel,info,{GroupTransparency=if opening then 0 else 1,Position=if opening then to else to+UDim2.fromOffset(0,24)}):Play()
+    local tap=game.SoundService:FindFirstChild("MFTap")
+    if tap then tap:Play() end
+    motion=TweenService:Create(zoom,info,{Scale=scale})
     motion:Play()
     return motion
 end
@@ -126,9 +140,9 @@ local function reveal()
         ColorSequenceKeypoint.new(.64,Color3.fromRGB(28,50,82)),
         ColorSequenceKeypoint.new(1,colors.bg)})
     panel.UIStroke.Thickness=2
-    title.TextStrokeTransparency=.45
+    title.TextStrokeTransparency=.4
     panel.Divider.BackgroundColor3=accent
-    panel.UIStroke.Color=accent
+    panel.UIStroke.Color=Color3.new(1,1,1);panel.UIStroke.Transparency=.5;panel.BackgroundTransparency=.15
     panel.Visible=true
     animate(1,.19)
 end
@@ -1700,7 +1714,7 @@ local function resizeHUD()
     navDock.Visible=not panel.Visible and not compact;mobileNav.Visible=not panel.Visible and compact
     mobileNav.Position=UDim2.fromOffset(12,164)
     navDock.Size=UDim2.fromOffset(182,math.clamp(size.Y-280,256,372))
-    panel.Position=UDim2.fromScale(.5,if compact then .56 else .52)
+    panel.Position=UDim2.fromScale(.5,if compact then .56 else .52);panel:SetAttribute("Rest",panel.Position)
     tip.Visible=false
     foodBar.Size=UDim2.new(if compact then .78 else .9,0,0,if compact then 88 else 110)
     if compact then
@@ -1860,7 +1874,7 @@ local function setupAssistance()
             {"Alimenta a tu mutante","Pulsa LANZAR dos veces con Chile y una con Baya para descubrir Inferno. Cosecha en la huerta si te falta comida."},
             {"Protege tus piezas","Compra una pieza en la banda. Llévala en la espalda al almacén y deposítala antes de comprar otra. Vuelve a usar el almacén para ver tus piezas."},
             {"Elige un contrato","Tras descubrir Inferno, visita el tablero. Completa un encargo para ganar monedas. El reloj indica cuándo se repone cada oferta."},
-            {"Cultiva en las alturas","Busca el cristal ámbar para comprar el piso 2 por 1.200 M. Cosecha bayas para ganar monedas. Compra el piso 3 por 2.500 M para tener dos huertas más y ocho vitrinas."},
+            {"Cultiva en las alturas","Usa la puerta morada para desbloquear el piso 2. Cosecha bayas para ganar monedas. Compra el piso 3 por 2.500 M para tener dos huertas más y ocho vitrinas."},
         }
         local art=frame(body,"Art",pos(.01,.015),pos(.98,.48),colors.panel)
         stroke(art,colors.teal,1)
@@ -2107,34 +2121,15 @@ local function jobs()
         end
     end)
 end
-local function confirmGarden(data,deck)
-    local price=if deck then Progress.deckPrice else Progress.loftPrice
+local function confirmGarden(data)
     local pos=UDim2.fromScale
-    openPanel("gardenConfirm",if data then "Tanque "..data.slot else "Ampliar laboratorio")
-    if data then
-        emblem(body,"Archivo",pos(.5,.21),pos(.36,.37))
-    else
-        local level=if deck then 2 else 3
-        for i=1,3 do
-            local tint=if i==level then colors.lime elseif i<level then colors.teal else colors.muted
-            local tile=frame(body,"Floor"..i,pos(.025+(i-1)*.322,.035),pos(.305,.36),colors.bg:Lerp(tint,.12))
-            stroke(tile,tint,if i==level then 2 else 1)
-            emblem(tile,({"industrial","mascota","baya"})[i],pos(.24,.5),pos(.39,.78))
-            centered(scaled(label(tile,"Name","PISO "..i,pos(.45,.15),pos(.51,.31),21,tint,true),9,21))
-            local sub=if i<level then "TUYO" elseif i==level then formatNumber(price).." M" else "BLOQUEADO"
-            centered(scaled(label(tile,"Cost",sub,pos(.42,.52),pos(.55,.27),16,colors.white,true),7,16))
-        end
-    end
-    local desc=if data then "Guardar "..state.mutation..(if data.old then " en lugar de "..data.old else "")..". Tu máquina seguirá produciendo." elseif deck then "Piso 2 · Galería con cinco tanques y dos huertas." else "Piso 3 · Dos huertas y ocho vitrinas para conservar tus diseños."
+    openPanel("gardenConfirm","Tanque "..data.slot)
+    emblem(body,"Archivo",pos(.5,.21),pos(.36,.37))
+    local desc="Guardar "..state.mutation..(if data.old then " en lugar de "..data.old else "")..". Tu máquina seguirá produciendo."
     centered(scaled(label(body,"Summary",desc,pos(.05,.43),pos(.9,.21),19,colors.white,true),9,21))
-    local b=scaled(button(body,"Confirm",if data then "GUARDAR" else "COMPRAR · "..formatNumber(price).." M",pos(.12,.73),pos(.76,.2),colors.lime,function()
-        if not data and state.coins<price then return end
-        action:FireServer(if data then "savePod" elseif deck then "buyDeck" else "buyFloor",data and data.slot)
+    scaled(button(body,"Confirm","GUARDAR",pos(.12,.73),pos(.76,.2),colors.lime,function()
+        action:FireServer("savePod",data.slot)
     end),9,19)
-    if not data then
-        b:SetAttribute("FloorPrice",price)
-        if state.coins<price then enabled(b,false);b.Text="Faltan "..formatNumber(price-state.coins).." M" end
-    end
 end
 local function burst()
     if not state or not state.particles then return end
@@ -2171,8 +2166,8 @@ local function refresh(s)
     elseif s.contract>0 then
         local taskText=if s.job==3 then "Compra una pieza en la banda y deposítala" elseif s.job==1 then "Elige Práctica y pulsa LANZAR" else Progress.jobs[s.job].task
         goal.Text=taskText.."  ·  "..(s.contract-1).."/"..Progress.jobs[s.job].count
-    elseif not s.deck then goal.Text="Cristal ámbar · Piso 2 por "..formatNumber(Progress.deckPrice).." M. Cobra o completa contratos."
-    elseif not s.loft then goal.Text="Piso 3  ·  "..formatNumber(math.min(s.coins,Progress.loftPrice)).." / "..formatNumber(Progress.loftPrice).." M. Busca el cristal violeta en la galería."
+    elseif not s.deck then goal.Text="Puerta morada · Piso 2 · Pase de 5,000 Robux"
+    elseif not s.loft then goal.Text="Piso 3  ·  "..formatNumber(math.min(s.coins,Progress.loftPrice)).." / "..formatNumber(Progress.loftPrice).." M. Busca la puerta dorada en la galería."
     elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     local map=workspace:FindFirstChild("MutantFactoryMap")
@@ -2297,7 +2292,7 @@ end
 require(script.Parent.LabExperience).start(gui,panel,message)
 update.OnClientEvent:Connect(function(kind,data)
     if kind=="wheel" then openThemes(true);return end
-    if kind=="result" then require(script.Parent.WheelView).result(body,data.index,message,data.fast);return end
+    if kind=="sharedWheel" then require(script.Parent.WheelView).result(body,data,message);return end
     if kind=="islandArrival" then
         local camera=workspace.CurrentCamera
         if camera and camera.CameraType==Enum.CameraType.Custom and (camera.Focus.Position-camera.CFrame.Position).Magnitude>1 then
@@ -2339,8 +2334,7 @@ update.OnClientEvent:Connect(function(kind,data)
     if kind=="genetics" then genetics(1,false);return end
     if kind=="fused" then genetics(data,true);return end
     if kind=="storage" then openInventory();return end
-    if kind=="buyDeck" then confirmGarden(nil,true);return end
-    if kind=="upgradeFloor" or kind=="preserve" then confirmGarden(data);return end
+    if kind=="preserve" and data then confirmGarden(data);return end
     if kind=="accepted" then close();message(data);return end
     if kind=="shopGarden" then openGarden() elseif kind=="worldTop" then renderGlobal(data) elseif kind=="state" then refresh(data) elseif kind=="market" then marketData=data;redrawCatalog();redrawReactor();drawEvent();if data.reactor then local b=navDock:FindFirstChild("NavReactor");if b then b.Glyph.Text=if data.reactor.boost>1 then "x"..data.reactor.boost else "" end end elseif kind=="message" then message(data) elseif kind=="openAssembly" then openAssembly() elseif kind=="openReactor" then openReactor() end
 end)

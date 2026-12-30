@@ -135,19 +135,34 @@ local function loop(name,id,group,level)
     return s
 end
 local track=loop("Invernadero",106120450563255,music,.32)
-local skyMix=Instance.new("ReverbSoundEffect",track)
-skyMix.DecayTime=2.8;skyMix.WetLevel=-11;skyMix.Enabled=false
+-- La zona se calcula en coordenadas locales del piso, sin depender de contactos repetidos.
+local sky=game.ReplicatedStorage:WaitForChild("Sounds"):WaitForChild("Floor3"):Clone()
+sky.SoundGroup=music;sky.Parent=service
 task.spawn(function()
-    while task.wait(.5) do
+    local ok,why=pcall(function()
+        assert(sky.SoundId:match("%d+"),"Falta [ASSET_ID]")
+        game:GetService("ContentProvider"):PreloadAsync({sky})
+        assert(sky.IsLoaded,"el audio no está autorizado o disponible")
+    end)
+    if not ok then warn("[ERROR] Música piso 3 no cargó: "..tostring(why));return end
+    local playing=false
+    while task.wait(.3) do
         local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-        local lab=workspace.MutantFactoryMap:FindFirstChild("Lab"..tostring(player:GetAttribute("MFPlot")))
-        local loft=lab and lab:FindFirstChild("SkyGarden")
-        local deck=loft and loft:FindFirstChild("Deck")
-        local pos=deck and root and deck.CFrame:PointToObjectSpace(root.Position)
-        local high=pos~=nil and pos.Y>0 and pos.Y<11 and math.abs(pos.X)<20 and math.abs(pos.Z)<12
-        if skyMix.Enabled~=high then
-            skyMix.Enabled=high
-            game.TweenService:Create(track,TweenInfo.new(1.4),{PlaybackSpeed=if high then .86 else 1}):Play()
+        local inZone=false
+        if root then
+            for _,lab in workspace.MutantFactoryMap:GetChildren() do
+                local loft=lab:FindFirstChild("SkyGarden")
+                local deck=loft and loft:FindFirstChild("Deck")
+                if deck then
+                    local v=deck.CFrame:PointToObjectSpace(root.Position)
+                    if v.Y>0 and v.Y<11 and math.abs(v.X)<deck.Size.X/2 and math.abs(v.Z)<deck.Size.Z/2 then inZone=true;break end
+                end
+            end
+        end
+        if inZone~=playing then
+            playing=inZone
+            if playing then sky:Play() else sky:Stop() end
+            if track then game.TweenService:Create(track,TweenInfo.new(.3),{Volume=if playing then 0 else .32}):Play() end
         end
     end
 end)

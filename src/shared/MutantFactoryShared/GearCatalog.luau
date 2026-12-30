@@ -9,13 +9,13 @@ G.titles={
 }
 -- name, pass, rarity, effect, cooldown, travel, incapacitation
 G.gear={
-    {"Mano Básica",0,1,"Derribo · 3 s",2,7,3},
-    {"Mano de Hierro",2134320145,2,"Empuje 15 · sacudida",2,15,0},
-    {"Mano Eléctrica",2134322102,3,"Parálisis · 2 s",2,9,2},
-    {"Mano Infernal",2134655303,4,"Empuje 30 · fuego 4 s",2,30,0},
-    {"Mano Nuclear",2134509650,5,"Empuje 50 · derribo 5 s",2,50,5},
-    {"Pistola Congeladora",2134910988,4,"Hielo 4 s · recarga 3 s",3,0,4},
-    {"Cañón de Gravedad",2134761222,5,"Atracción · recarga 10 s",10,-28,0},
+    {"Mano Básica",0,1,"Derribo · 3 s",3,7,3},
+    {"Mano de Hierro",2134320145,2,"Empuje 15 · sacudida",3,15,0},
+    {"Mano Eléctrica",2134322102,3,"Parálisis · 2 s",3,9,2},
+    {"Mano Infernal",2134655303,4,"Empuje 30 · fuego 4 s",3,30,0},
+    {"Mano Nuclear",2134509650,5,"Empuje 40 · derribo 5 s",3,40,5},
+    {"Pistola Congeladora",2134910988,4,"Hielo 3 s · recarga 3 s",3,0,3},
+    {"Cañón de Gravedad",2134761222,5,"Hasta 10 studs · recarga 10 s",10,-70,0},
 }
 G.extras={speed=3754993661,title=3754993693}
 function G.titleIndex(name)

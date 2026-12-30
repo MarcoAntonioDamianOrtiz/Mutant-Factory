@@ -1309,6 +1309,23 @@ return function()
         q.units[2].status="pending"
         assert(not L.pin(q,q.units[2].id))
     end)
+    test("128 escudo y alcance gravitacional",function()
+        local c=require(script.Parent.Combat)
+        assert(c.power(7,42,0,nil)==32 and c.power(7,6,0,nil)==0)
+        local dist,stun=c.power(5,4,55,51)
+        assert(dist==20 and stun==2.5 and c.power(5,4,56,51)==40)
+        local _,freeze=c.power(6,8,14,9)
+        assert(freeze==3)
+    end)
+    test("129 diez premios y vitrina persistente",function()
+        local S=state();local p=S.new(912,0)
+        local shop=require(script.Parent.WheelService)
+        for j=1,13 do assert(shop.roll(p,j*11000,false,if j==13 then 52 else 1)) end
+        p.units[1].caseType=5
+        local codec=require(script.Parent.ProfileCodec)
+        local q=codec.decode(codec.encode(p,912),912,0)
+        assert(#q.wheelLog==10 and q.wheelLog[1]==2 and q.units[1].caseType==5)
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

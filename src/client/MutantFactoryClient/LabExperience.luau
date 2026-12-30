@@ -54,9 +54,9 @@ local function displays()
         dt=0
         local camera=workspace.CurrentCamera
         if not camera then return end
-        local rotate=CFrame.Angles(0,time()*.75,0)
+        local rotate=CFrame.Angles(0,time()*math.pi/5,0)
         for m,cf in models do
-            if m.Parent and (camera.CFrame.Position-cf[1].Position).Magnitude<55 then m:PivotTo(cf[1]*rotate*cf[2]) end
+            if m.Parent and (camera.CFrame.Position-cf[1].Position).Magnitude<55 then m:PivotTo(cf[1]*CFrame.new(0,if m:GetAttribute("Floating") then .33*math.sin(time()*2) else 0,0)*rotate*cf[2]) end
         end
     end)
 end
@@ -66,9 +66,10 @@ local function start(gui,panel,message)
     game.Players.PlayerAdded:Connect(watch)
     for _,p in game.Players:GetPlayers() do task.spawn(watch,p) end
     displays()
+    require(script.Parent.Client39).start(remotes,message)
     local function chip(name,text,dy)
         local b=Instance.new("TextButton")
-        b.Name=name;b.Text=text;b.Font=Enum.Font.GothamBold;b.TextSize=13;b.TextColor3=Color3.fromRGB(187,249,255)
+        b.Name=name;b.Text=text;b.Font=Enum.Font.GothamBold;b.TextSize=13;b.TextWrapped=true;b.TextColor3=Color3.fromRGB(187,249,255)
         b.AnchorPoint=Vector2.new(1,1);b.Size=UDim2.fromOffset(156,42);b.Position=UDim2.new(1,-13,1,dy)
         b.BackgroundColor3=Color3.fromRGB(20,37,60);b.BackgroundTransparency=.13
         Instance.new("UICorner",b).CornerRadius=UDim.new(0,12)
@@ -94,24 +95,35 @@ local function start(gui,panel,message)
         drop.Visible=fight.Visible and weapon
         fight.Text=if weapon then "J  •  Disparar" else "J  •  Golpear"
         for i,b in {vip,fight,drop} do
-            b.Size=UDim2.fromOffset(if compact then 128 else 156,if compact then 36 else 42)
+            b.Size=UDim2.fromOffset(if i==1 then (if compact then 152 else 221) elseif compact then 128 else 156,if compact then 36 else 42)
             b.TextSize=if compact then 11 else 13
             b.Position=UDim2.new(1,-12,1,if compact then (if i==3 then -166 else -123) else (if i==3 then -63 else -12))
         end
     end
     for _,key in {"MFPlot","MFGear","RaidRole"} do player:GetAttributeChangedSignal(key):Connect(layout) end
     panel:GetPropertyChangedSignal("Visible"):Connect(layout);gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout);layout()
+    local how="Ve a roblox.com → tu juego → Private Servers → Join"
+    local function caption()
+        vip.Text=if player:GetAttribute("MFVIPSeen") then "Abrir desde la página del juego" else "Comprar servidor ("..G.privatePrice.." Robux/mes)"
+    end
+    caption();player:GetAttributeChangedSignal("MFVIPSeen"):Connect(caption)
+    vip.MouseEnter:Connect(function() if player:GetAttribute("MFVIPSeen") then message(how) end end)
     vip.Activated:Connect(function()
+        if player:GetAttribute("MFVIPSeen") then message(how);return end
         if not workspace:GetAttribute("MFPrivateEnabled") then message("Disponible al abrir el juego al público. Servidores existentes en Roblox → Servidores.");return end
         local ok=pcall(function() game:GetService("MarketplaceService"):PromptVIPServerPurchase(player) end)
         if not ok then message("Abre la pestaña Servidores en Roblox.") end
     end)
-    local owner=workspace:GetAttribute("MFPrivateOwner")
-    if owner then
+    local function welcome()
+        local owner=workspace:GetAttribute("MFPrivateOwner")
         local spawn=workspace:FindFirstChildOfClass("SpawnLocation")
-        if spawn then billboard(spawn,"Servidor privado de "..owner,Enum.Font.GothamBlack,Color3.fromRGB(255,196,62),Color3.new(1,1,1),7,405) end
+        if owner and spawn then
+            billboard(spawn,"Servidor Privado de "..owner,Enum.Font.GothamBold,Color3.fromRGB(255,179,36),Color3.new(1,1,.86),7,430)
+        end
     end
-    local function attack()
+    welcome();workspace:GetAttributeChangedSignal("MFPrivateOwner"):Connect(welcome)
+    workspace.ChildAdded:Connect(function(o) if o:IsA("SpawnLocation") then welcome() end end)
+    local function attack(upper)
         local r=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
         if not fight.Visible or not r then return end
         local best,who=math.huge,nil
@@ -125,14 +137,15 @@ local function start(gui,panel,message)
                 if aim>=(if ranged then .65 else .3) and d.Magnitude<(if ranged then 70 else 5) and score<best then best=score;who=p end
             end
         end
-        if who then remotes.Golpear:FireServer(who.UserId) else message("Mira hacia un rival en alcance") end
+        if who then remotes.Golpear:FireServer(who.UserId,upper==true) else message("Mira hacia un rival en alcance") end
     end
     local function unequip() if drop.Visible then remotes.Action:FireServer("locker","equip",1) end end
     fight.Activated:Connect(attack);drop.Activated:Connect(unequip)
     input.InputBegan:Connect(function(k,used)
         if used or input:GetFocusedTextBox() then return end
         if k.KeyCode==Enum.KeyCode.J or k.UserInputType==Enum.UserInputType.MouseButton1 then attack()
-        elseif k.KeyCode==Enum.KeyCode.G or k.UserInputType==Enum.UserInputType.MouseButton2 then unequip() end
+        elseif k.UserInputType==Enum.UserInputType.MouseButton2 then if drop.Visible then unequip() else attack(true) end
+        elseif k.KeyCode==Enum.KeyCode.G then unequip() end
     end)
 end
 return {start=start}

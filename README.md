@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.38.0)
+## Prueba rápida: prototipo (base de versionado 0.39.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -227,6 +227,45 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 ```
 
 La fuente editable está en `assets/source/world/industrial/Industrial.blend`. Los IDs y las medidas de referencia se registran en `assets/roblox-assets.json` y `tools/normalize_blender_templates.luau`. El lugar privado se guardó en la versión 26. Se probaron 77 casos y una partida individual. Falta una sesión con propietario y visitante simultáneos.
+
+## Operación de la fábrica v0.39.0
+
+### Ubicación del código nuevo
+
+| Servicio | Componentes | Uso |
+| --- | --- | --- |
+| ServerScriptService / MutantFactoryServer | Factory, Diagnostics, FloorService | Registro de comandos, perfiles y acceso a plantas |
+| ServerScriptService / MutantFactoryServer | Scene39, Gallery, Combat, WheelService | Vitrinas, puertas, impactos y rotor compartido |
+| ReplicatedStorage / MutantFactoryShared | GearCatalog, ReactorWheel | Valores de combate, precios y probabilidades |
+| ReplicatedStorage / Sounds | Floor3 | Sound en bucle, volumen 0.5. Asignar SoundId autorizado en lugar de [ASSET_ID] |
+| StarterPlayer / StarterPlayerScripts / MutantFactoryClient | LabExperience, GearVisual, Client39, CreatureMotion | Animación, entrada, benchmark y sonido por zona |
+| StarterPlayer / StarterPlayerScripts / MutantFactoryClient | FactoryHUD, LockerView, WheelView | Pantallas generadas en PlayerGui sin duplicar StarterGui |
+| Workspace / MutantFactoryMap | Ruleta / Rotor y Lab1–Lab8 | El servidor construye el mapa durante la sesión |
+
+### Comandos de propietario
+
+- `/testcompras` arma la verificación para el siguiente pase. No inicia una compra. En Roblox comprueba la licencia, guarda el perfil y vuelve a leerlo sin caché. Al reingresar compara la licencia guardada con Roblox. Studio no usa datos reales.
+- `/testcombate` crea dos cuerpos de ensayo aislados con el controlador del servidor. Registra las distancias, estados, recuperación, recargas y escudo. No golpea a jugadores reales.
+- `/benchmark` mide diez segundos en el cliente del propietario. Debajo de 30 FPS informa sobre luces y emisores. El resultado depende del dispositivo y de la zona.
+
+### Controles y activos
+
+Clic izquierdo o J para atacar, clic derecho con una mano para el salto ofensivo, G o clic derecho con un arma para soltarla. El escudo reduce a la mitad el siguiente efecto dentro de cinco segundos una vez terminada la inmunidad. Se conserva la recarga de diez segundos del cañón. La ruleta solo admite un giro simultáneo por servidor y limita el historial a diez resultados por cuenta.
+
+Las cuatro secuencias se encuentran en ServerStorage / RBX_ASSISTANT_ANIMGEN. Se pueden revisar en el editor de animación. GearVisual mezcla pistas del avatar en R6 y conserva la animación procedural si no están disponibles.
+
+| Acción | R15 | Duración original |
+| --- | --- | --- |
+| Golpe directo | 84723593036127 | 1.97 s |
+| Salto y golpe | 93941245924545 | 3.97 s |
+| Disparo | 72122515972779 | 3.97 s |
+| Retroceso | 130135428381030 | 4.97 s |
+
+### Revisión antes de hacer pública la versión
+
+Revisar la declaración sobre objetos aleatorios de pago en el panel de Roblox. El juego contiene giros y suerte de pago. PolicyService controla el acceso a las compras aleatorias y la posibilidad de intercambio. El texto del menú no sustituye la declaración. FloorService.pass2 utiliza 0 mientras el pase de 5,000 Robux no tenga un ID verificado. El aviso de la puerta no inicia un cobro en ese estado. Los pisos poseídos se conservan y el tercero mantiene 2,500 M. El servidor privado requiere habilitación efectiva y precio mensual verificado antes de activar GearCatalog.privateEnabled. El botón de regreso se basa en la visita anterior al servidor como propietario y no comprueba la vigencia de la suscripción.
+
+El archivo tools/forge_ambience.py genera un efecto opcional de banco. El juego usa los efectos de audio ya disponibles.
 
 ## Vitrinas y arsenal v0.38.0
 

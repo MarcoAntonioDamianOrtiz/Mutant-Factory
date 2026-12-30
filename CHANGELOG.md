@@ -2,6 +2,14 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.39.0
+
+- Guardado privado 42. Pasaron 129 de 129 pruebas en el servidor de Studio. Dos clientes recibieron el mismo resultado de la ruleta.
+
+- Ruleta compartida, últimos diez premios y panel de probabilidades.
+- Vitrinas configurables, puertas de ampliación, animaciones R15, escudo y herramientas de prueba del propietario.
+- Integraciones pendientes de configuración externa documentadas en README.
+
 ## 0.38.0
 
 - Vitrinas personalizables, premios en el almacén y ruleta del mapa sincronizada con el menú.

@@ -137,10 +137,55 @@ function V.mount(p)
     end
     m.Parent=char
 end
+-- Pistas propias para R15. En R6 mezclamos las pistas del Animate del avatar.
+local clips={84723593036127,93941245924545,72122515972779,130135428381030}
+local tracks=setmetatable({},{__mode="k"})
+local function playRig(char,index)
+    local h=char and char:FindFirstChildOfClass("Humanoid")
+    local animator=h and h:FindFirstChildOfClass("Animator")
+    if not animator then return false end
+    local ok,result=pcall(function()
+        local set=tracks[animator] or {};tracks[animator]=set
+        if not set[index] then
+            local clip=Instance.new("Animation")
+            if h.RigType==Enum.HumanoidRigType.R15 then
+                clip.AnimationId="rbxassetid://"..clips[index]
+            else
+                local animate=char:FindFirstChild("Animate")
+                local folder=animate and animate:FindFirstChild(({"toolslash","toollunge","toolnone","fall"})[index])
+                local original=folder and folder:FindFirstChildOfClass("Animation")
+                if not original then return false end
+                clip.AnimationId=original.AnimationId
+            end
+            local track=animator:LoadAnimation(clip);track.Priority=Enum.AnimationPriority.Action2
+            track.Looped=false;set[index]=track
+        end
+        local track=set[index]
+        track:Play(.06,.88,math.max(1,track.Length/(if index==2 then .85 else .65)))
+        task.delay(if index==2 then .85 else .7,function() if track.IsPlaying then track:Stop(.12) end end)
+        return track.Length>0
+    end)
+    return ok and result
+end
+local function flash(at)
+    local camera=workspace.CurrentCamera
+    if not camera or (camera.CFrame.Position-at).Magnitude>50 or player:GetAttribute("MFParticles")==false then return end
+    local gui=Instance.new("ScreenGui",player.PlayerGui);gui.IgnoreGuiInset=true;gui.DisplayOrder=40
+    local f=Instance.new("Frame",gui);f.Size=UDim2.fromScale(1,1);f.BackgroundColor3=Color3.new(1,1,1)
+    tween:Create(f,TweenInfo.new(.3),{BackgroundTransparency=1}):Play();game.Debris:AddItem(gui,.35)
+    local timeLeft=1
+    local rng=Random.new()
+    local key="MFShock"..game.HttpService:GenerateGUID(false)
+    game.RunService:BindToRenderStep(key,Enum.RenderPriority.Camera.Value+1,function(dt)
+        timeLeft-=dt
+        if timeLeft<=0 then game.RunService:UnbindFromRenderStep(key);return end
+        camera.CFrame*=CFrame.new(rng:NextUnitVector()*.5*timeLeft)
+    end)
+end
 function V.effect(kind,d)
     if kind=="strike" then
         local char=d.attacker and d.attacker.Character
-        if char then strike(char,d.index) end
+        if char and not playRig(char,if d.index>5 then 3 elseif d.upper then 2 else 1) then strike(char,d.index) end
         return
     end
     if kind~="impact" then return end
@@ -148,8 +193,10 @@ function V.effect(kind,d)
     local r=char and char:FindFirstChild("HumanoidRootPart")
     if not r then return end
     local i=d.index
+    playRig(char,4)
+    if i==5 then flash(d.point) end
     impactAudio(r,i)
-    local duration=({.4,.4,2,4,1.2,4,.6})[i]
+    local duration=({.4,.4,2,4,1.2,3,.6})[i]*(d.scale or 1)
     local color=({Color3.new(1,1,1),Color3.fromRGB(205,220,236),Color3.fromRGB(43,147,255),Color3.fromRGB(255,89,21),Color3.fromRGB(175,255,34),Color3.fromRGB(80,221,255),Color3.fromRGB(184,72,255)})[i]
     if i==2 and d.victim==player then
         local h=char:FindFirstChildOfClass("Humanoid")
@@ -180,14 +227,5 @@ function V.effect(kind,d)
     fx.Color=ColorSequence.new(color);fx.LightEmission=1;fx.Rate=32;fx.Speed=NumberRange.new(2,6)
     fx.Lifetime=NumberRange.new(.2,.6);fx.Size=NumberSequence.new(.4,0);fx.SpreadAngle=Vector2.new(180,180)
     fx:Emit(if i==5 then 65 else 15);game.Debris:AddItem(fx,duration)
-    if i==5 then
-        local lamp=Instance.new("PointLight",r);lamp.Range=20;lamp.Brightness=4
-        tween:Create(lamp,TweenInfo.new(.3),{Brightness=0}):Play();game.Debris:AddItem(lamp,.4)
-        local wave=Instance.new("Part",workspace);wave.Shape=Enum.PartType.Ball;wave.Position=d.point
-        wave.Anchored=true;wave.CanCollide=false;wave.CanQuery=false;wave.CanTouch=false
-        wave.Color=color;wave.Material=Enum.Material.Neon;wave.Transparency=.55
-        tween:Create(wave,TweenInfo.new(.65),{Size=Vector3.one*28,Transparency=1}):Play()
-        game.Debris:AddItem(wave,.7)
-    end
 end
 return V
