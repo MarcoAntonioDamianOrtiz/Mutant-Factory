@@ -140,11 +140,11 @@ local sky=game.ReplicatedStorage:WaitForChild("Sounds"):WaitForChild("Floor3"):C
 sky.SoundGroup=music;sky.Parent=service
 task.spawn(function()
     local ok,why=pcall(function()
-        assert(sky.SoundId:match("%d+"),"Falta [ASSET_ID]")
+        assert(sky.SoundId:match("%d+"),"Falta el audio del invernadero")
         game:GetService("ContentProvider"):PreloadAsync({sky})
         assert(sky.IsLoaded,"el audio no está autorizado o disponible")
     end)
-    if not ok then warn("[ERROR] Música piso 3 no cargó: "..tostring(why));return end
+    if not ok then warn("[ERROR] No se cargó el ambiente del piso 3: "..tostring(why));return end
     local playing=false
     while task.wait(.3) do
         local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")

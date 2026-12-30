@@ -22,8 +22,9 @@ La versión estable se identifica en GitHub Releases. El número de guardado de 
 | 0.36.0 | Ruleta, productos, fachadas y pisos por Mutacoins | Validación en Studio |
 | 0.37.0 | Títulos, equipo y combate | Validación en Studio |
 | 0.38.0 | Vitrinas y arsenal | Validación en Studio |
-| 0.39.0 | Validada en Studio | Validación en Studio |
-| 0.40.0 | Pruebas privadas en dispositivos y entre cuentas | Siguiente |
+| 0.39.0 | Ruleta compartida, diagnóstico y combate | Validada en Studio |
+| 0.40.0 | Armas y pisos en Mutacoins, ambiente del invernadero | Validada en Studio |
+| 0.41.0 | Pruebas privadas en dispositivos y entre cuentas | Siguiente |
 | 1.0.0 | Lanzamiento público | Pendiente de autorización |
 
 ## Validación pendiente de incursiones

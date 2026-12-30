@@ -199,6 +199,14 @@ function Codec.encode(p,uid)
     end
     copy.auditPass=if int(p.auditPass,1,MAX) then p.auditPass else nil
     copy.vipSeen=p.vipSeen==true
+    copy.coinGear={}
+    if p.coinGear~=nil then
+        if type(p.coinGear)~="table" then return nil end
+        for _,item in require(game.ReplicatedStorage.MutantFactoryShared.GearCatalog).gear do
+            local key=tostring(item[2])
+            if item.coins and p.coinGear[key]==true then copy.coinGear[key]=true end
+        end
+    end
     copy.licenses={}
     if p.licenses~=nil then
         if type(p.licenses)~="table" then return nil end

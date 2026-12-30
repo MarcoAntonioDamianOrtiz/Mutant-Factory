@@ -2166,7 +2166,7 @@ local function refresh(s)
     elseif s.contract>0 then
         local taskText=if s.job==3 then "Compra una pieza en la banda y deposítala" elseif s.job==1 then "Elige Práctica y pulsa LANZAR" else Progress.jobs[s.job].task
         goal.Text=taskText.."  ·  "..(s.contract-1).."/"..Progress.jobs[s.job].count
-    elseif not s.deck then goal.Text="Puerta morada · Piso 2 · Pase de 5,000 Robux"
+    elseif not s.deck then goal.Text="Piso 2 · "..formatNumber(math.min(s.coins,Progress.deckPrice)).." / "..formatNumber(Progress.deckPrice).." M. Busca la puerta morada."
     elseif not s.loft then goal.Text="Piso 3  ·  "..formatNumber(math.min(s.coins,Progress.loftPrice)).." / "..formatNumber(Progress.loftPrice).." M. Busca la puerta dorada en la galería."
     elseif not s.album.Flora or not s.album.Volt then goal.Text="Archivo > Mutantes: elige una receta y alimenta al mutante." else goal.Text="Cobra la maquina y compra mejores piezas en el transportador." end
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")

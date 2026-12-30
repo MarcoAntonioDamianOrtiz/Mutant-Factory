@@ -15,6 +15,7 @@ local W=require(script.Parent:WaitForChild("World"))
 local Reactor=require(script.Parent:WaitForChild("Reactor"))
 local ProfileStore=require(script.Parent:WaitForChild("ProfileStore"))
 local Gallery=require(script.Parent.Gallery)
+local Floors=require(script.Parent.FloorService)
 -- El objeto puede faltar al reconstruir el lugar desde el repositorio.
 do
     local folder=ReplicatedStorage:FindFirstChild("Sounds") or Instance.new("Folder",ReplicatedStorage)
@@ -22,7 +23,7 @@ do
     local track=folder:FindFirstChild("Floor3") or Instance.new("Sound",folder)
     track.Name="Floor3";track.Looped=true;track.Volume=.5
     if track.SoundId=="" then
-        local id=track:GetAttribute("AssetId") or "[ASSET_ID]"
+        local id=tonumber(track:GetAttribute("AssetId")) or 89207215129999
         track:SetAttribute("AssetId",id)
         if tonumber(id) then track.SoundId="rbxassetid://"..id end
     end
@@ -126,7 +127,7 @@ local function state(player)
         units[#units+1]={id=u.id,part=u.part,status=u.status,caseType=u.caseType,pinned=u.pinned==true}; if u.status=="pending" then pending+=1 end end
     local installed=if p.creature then table.clone(p.creature.units) else {}
     for id in Progress.missions do S.mission(p,id,os.time(),false) end
-    return {wheelLog=p.wheelLog or {},customRack=p.customRack==true,licenses=p.verified or {},equipped=player:GetAttribute("MFGear") or 1,titleIndex=player:GetAttribute("MFTitle") or 0,rental=p.rental,rentalEnd=p.rentalEnd,titleTickets=p.titleTickets,speedTickets=p.speedTickets,speedEnd=p.speedEnd,premium=p.premium or 0,deck=p.deck,nextSpin=p.nextSpin,paidSpins=p.paidSpins,bonusSpins=p.bonusSpins,doses=p.doses,luckUntil=p.luckUntil,medals=p.medals,badge=p.badge,fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),music=p.music,effects=p.effects,volcano=p.volcano,kits=p.kits,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,exclusives=p.exclusives,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,genes=p.genes,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,surveys=p.surveys,trail=p.trail,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
+    return {wheelLog=p.wheelLog or {},customRack=p.customRack==true,licenses=p.verified or {},coinGear=p.coinGear or {},equipped=player:GetAttribute("MFGear") or 1,titleIndex=player:GetAttribute("MFTitle") or 0,rental=p.rental,rentalEnd=p.rentalEnd,titleTickets=p.titleTickets,speedTickets=p.speedTickets,speedEnd=p.speedEnd,premium=p.premium or 0,deck=p.deck,nextSpin=p.nextSpin,paidSpins=p.paidSpins,bonusSpins=p.bonusSpins,doses=p.doses,luckUntil=p.luckUntil,medals=p.medals,badge=p.badge,fertilizer=math.max(0,math.ceil((p.fertilized or 0)-time())),music=p.music,effects=p.effects,volcano=p.volcano,kits=p.kits,companion=p.companion,moving=p.moving,job=p.job,refreshAt=p.refreshAt,loft=p.loft,quality=p.quality,particles=p.particles,taught=p.taught,collected=p.collected,finishes=p.finishes,skins=p.skins,skin=p.skin,exclusives=p.exclusives,seeds=p.seeds,gardenColor=p.gardenColor,missions=p.missions,solVariant=p.flavors.sol[1],lunaVariant=p.flavors.luna[1],album=p.album,genes=p.genes,targetForm=p.targetForm,aura=p.aura,seedUses=p.seedUses,rain=Progress.rain(os.time()),chileVariant=p.flavors.chile[1],bayaVariant=p.flavors.baya[1],gardenTool=p.gardenTool,prestige=p.prestige,cycleStart=p.cycleStart,surveys=p.surveys,trail=p.trail,coins=p.coins,bank=p.bank,rate=S.rate(p),plot=idx,units=units,foundParts=table.clone(p.foundParts),theme=p.theme,pending=pending,installed=installed,assemblyCost=S.assemblyCost(p),foods=table.clone(p.foods),recipe=p.recipe,mutation=p.creature and p.creature.mutation,hasCreature=p.creature~=nil,contract=p.contract,contractsDone=p.contractsDone,discovered=p.discovered,capacity=Progress.capacity(p),upgrades=table.clone(p.upgrades),dailyCount=p.dailyCount,dailyReady=Progress.dailyReady(p,os.time()),dailyNext=Progress.dailyNext(p),communityClaimed=p.communityClaimed,goldOwned=p.goldOwned==true}
 end
 local function stockRack(lab,units,manual)
     local bins,kinds={},{}
@@ -283,12 +284,16 @@ local function station(index,key,verb,title,callback)
 end
 for i=1,#world.labs do
     local lab=world.labs[i]
-    station(i,"key2","🔑 Desbloquear Piso 2 — 5,000 Robux","Galería",function(player,p)
-        if not p.deck and near(player,lab.key2,6) then require(script.Parent.FloorService).prompt(player,p,active,publish,notify,2) end
+    station(i,"key2","🔑 Desbloquear Piso 2 — "..Progress.deckPrice.." M","Galería",function(player,p)
+        if not p.deck and near(player,lab.key2,6) then
+            local _,message=Floors.buy(p,2)
+            notify(player,message)
+        end
     end)
     station(i,"key3","🔑 Desbloquear Piso 3 — "..Progress.loftPrice.." M","Invernadero",function(player,p)
         if p.deck and not p.loft and near(player,lab.key3,6) then
-            if S.buyLoft(p) then notify(player,"¡Piso 3 abierto!") else notify(player,"Revisa tu saldo") end
+            local _,message=Floors.buy(p,3)
+            notify(player,message)
         end
     end)
     for _,key in {lab.key2,lab.key3} do key.Interact.MaxActivationDistance=5.5;key.Interact.HoldDuration=.65 end
@@ -450,7 +455,6 @@ local function join(player)
     player:SetAttribute("MFVIPSeen",p.vipSeen==true)
     require(script.Parent.Diagnostics).onJoin(player,p)
     Locker.load(player,p,active,publish)
-    require(script.Parent.FloorService).load(player,p,active,publish)
     task.spawn(Wheel.policy,player)
     local function spawnCharacter(char)
         player:SetAttribute("CarryingBay",nil)
@@ -464,7 +468,6 @@ local function join(player)
     player:SetAttribute("MFReady",true)
 end
 local raids=require(script.Parent.RaidService).bind(world,active,plots,store,action,update,notify,rootOf,allow,publish)
-require(script.Parent.FloorService).bind(active,publish)
 Locker.bind(active,action,allow,notify,publish,raids)
 require(script.Parent.Combat).bind(active,raids,update,allow,store)
 Wheel.bind(world,active,store,saving,park,action,update,allow,publish,notify)

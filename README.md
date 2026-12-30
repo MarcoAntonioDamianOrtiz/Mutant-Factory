@@ -23,7 +23,7 @@ Si hay un conflicto al reabrir, revisar ambas versiones antes de elegir Studio o
 3. Blender 5.1: abrir una escena propia; en Modo Objeto, pulsar N, Marco 3D, Puente con ChatGPT. Seleccionar la carpeta `bridge/` del proyecto y Conectar puente local. Si la ruta se restablece al abrir Blender, volver a indicarla. Guardar fuentes artísticas en `assets/source/` y exportaciones en `assets/export/`.
 4. No usar Meshy, Tripo, servicios pagos ni Robux para el desarrollo. Meshy excepcionalmente solo si gratuidad y licencia están confirmadas. Luau LSP y companion son opcionales, no instalados durante esta fase.
 
-## Prueba rápida: prototipo (base de versionado 0.39.0)
+## Prueba rápida: prototipo (base de versionado 0.40.0)
 Abrir `studio/MutantFactory.rbxl` y pulsar **Probar** (F5). Output debe mostrar `MF_PROTOTYPE_SERVER_READY` y `MF_PROTOTYPE_CLIENT_READY`. Los mensajes `MF_SYNC_*` siguen siendo sondas de sincronización de la fase 1.
 
 1. Apareces con 100 Mutacoins, cuatro piezas y un laboratorio asignado. Acércate a ENSAMBLAJE y presiona E (o el prompt táctil). Selecciona las cuatro ranuras; el primer montaje cuesta 0 M y produce 10 M/s.
@@ -228,7 +228,7 @@ blender --background --factory-startup --offline-mode --python-exit-code 1 --pyt
 
 La fuente editable está en `assets/source/world/industrial/Industrial.blend`. Los IDs y las medidas de referencia se registran en `assets/roblox-assets.json` y `tools/normalize_blender_templates.luau`. El lugar privado se guardó en la versión 26. Se probaron 77 casos y una partida individual. Falta una sesión con propietario y visitante simultáneos.
 
-## Operación de la fábrica v0.39.0
+## Operación de la fábrica v0.40.0
 
 ### Ubicación del código nuevo
 
@@ -237,7 +237,7 @@ La fuente editable está en `assets/source/world/industrial/Industrial.blend`. L
 | ServerScriptService / MutantFactoryServer | Factory, Diagnostics, FloorService | Registro de comandos, perfiles y acceso a plantas |
 | ServerScriptService / MutantFactoryServer | Scene39, Gallery, Combat, WheelService | Vitrinas, puertas, impactos y rotor compartido |
 | ReplicatedStorage / MutantFactoryShared | GearCatalog, ReactorWheel | Valores de combate, precios y probabilidades |
-| ReplicatedStorage / Sounds | Floor3 | Sound en bucle, volumen 0.5. Asignar SoundId autorizado en lugar de [ASSET_ID] |
+| ReplicatedStorage / Sounds | Floor3 | Sound en bucle, volumen 0.5. Brisa del jardín, 89207215129999, 16 segundos. Generador en tools/sky_garden.py |
 | StarterPlayer / StarterPlayerScripts / MutantFactoryClient | LabExperience, GearVisual, Client39, CreatureMotion | Animación, entrada, benchmark y sonido por zona |
 | StarterPlayer / StarterPlayerScripts / MutantFactoryClient | FactoryHUD, LockerView, WheelView | Pantallas generadas en PlayerGui sin duplicar StarterGui |
 | Workspace / MutantFactoryMap | Ruleta / Rotor y Lab1–Lab8 | El servidor construye el mapa durante la sesión |
@@ -263,7 +263,7 @@ Las cuatro secuencias se encuentran en ServerStorage / RBX_ASSISTANT_ANIMGEN. Se
 
 ### Revisión antes de hacer pública la versión
 
-Revisar la declaración sobre objetos aleatorios de pago en el panel de Roblox. El juego contiene giros y suerte de pago. PolicyService controla el acceso a las compras aleatorias y la posibilidad de intercambio. El texto del menú no sustituye la declaración. FloorService.pass2 utiliza 0 mientras el pase de 5,000 Robux no tenga un ID verificado. El aviso de la puerta no inicia un cobro en ese estado. Los pisos poseídos se conservan y el tercero mantiene 2,500 M. El servidor privado requiere habilitación efectiva y precio mensual verificado antes de activar GearCatalog.privateEnabled. El botón de regreso se basa en la visita anterior al servidor como propietario y no comprueba la vigencia de la suscripción.
+Revisar la declaración sobre objetos aleatorios de pago en el panel de Roblox. El juego contiene giros y suerte de pago. PolicyService controla el acceso a las compras aleatorias y la posibilidad de intercambio. El texto del menú no sustituye la declaración. Las dos puertas usan Mutacoins, 1,200 para la galería y 2,500 para el invernadero. Se conservan los pisos ya adquiridos. El servidor privado requiere habilitación efectiva y precio mensual verificado antes de activar GearCatalog.privateEnabled. El botón de regreso se basa en la visita anterior al servidor como propietario y no comprueba la vigencia de la suscripción.
 
 El archivo tools/forge_ambience.py genera un efecto opcional de banco. El juego usa los efectos de audio ya disponibles.
 
@@ -277,18 +277,18 @@ El equipo de combate se fabrica con `tools/forge_equipment.py` en Blender. El sc
 
 La prueba de integración usa los dos scripts MFCombatCheck de tests en una sesión temporal de Studio con el argumento Forge38. Simula las licencias y la elegibilidad de la incursión para aislar los impactos, la recuperación y el alcance. No ejecuta cobros.
 
-## Catálogo y combate v0.37.0
+## Catálogo y combate v0.40.0
 
-Precios base en Robux verificados en Roblox. La experiencia continúa privada y sin acceso de pago. Los once pases son permanentes. Los cinco productos se pueden volver a comprar. Roblox muestra el precio aplicable antes de confirmar.
+Precios base en Robux verificados en Roblox. La experiencia continúa privada y sin acceso de pago. Las tres manos en Mutacoins usan los IDs de pases retirados para reconocer a los compradores anteriores. La mano básica es gratuita. Los importes sin unidad se expresan en Robux. Los cinco productos se pueden volver a comprar. Roblox muestra el precio aplicable antes de confirmar.
 
-| Artículo | ID | Robux | Qué entrega | Código |
+| Artículo | ID | Precio | Qué entrega | Código |
 | --- | --- | ---: | --- | --- |
-| Cañón de Gravedad | 2134761222 | 20000 | Atrae a un rival. Recarga de 10 segundos. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
-| Pistola Congeladora | 2134910988 | 8000 | Hielo durante 4 segundos. Recarga de 3 segundos. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
-| Mano Nuclear | 2134509650 | 15000 | Empuje de hasta 50 studs, onda visual y derribo de 5 segundos. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
-| Mano Infernal | 2134655303 | 5000 | Empuje de hasta 30 studs y llamas visuales durante 4 segundos. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
-| Mano Eléctrica | 2134322102 | 1500 | Empuje y parálisis de 2 segundos. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
-| Mano de Hierro | 2134320145 | 500 | Empuje de hasta 15 studs y sacudida de cámara. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
+| Cañón de Gravedad | 2134761222 | 199 | Atrae a un rival. Recarga de 10 segundos. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
+| Pistola Congeladora | 2134910988 | 149 | Hielo durante 3 segundos. Recarga de 3 segundos. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
+| Mano Nuclear | 2134509650 | 99 | Empuje de hasta 40 studs, onda visual y derribo de 5 segundos. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
+| Mano Infernal | 2134655303 | 5000 M | Empuje de hasta 30 studs y llamas visuales durante 4 segundos. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
+| Mano Eléctrica | 2134322102 | 1500 M | Empuje y parálisis de 2 segundos. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
+| Mano de Hierro | 2134320145 | 500 M | Empuje de hasta 15 studs y sacudida de cámara. Solo en incursiones voluntarias. | [Locker](src/server/MutantFactoryServer/Locker.luau) y [Combat](src/server/MutantFactoryServer/Combat.luau) |
 | Título Infernal | 2134679219 | 249 | Título cosmético permanente Infernal sobre tu avatar. Equípalo en el almacén o con /titulo Infernal. | [Locker](src/server/MutantFactoryServer/Locker.luau) |
 | Título Místico | 2134998454 | 199 | Título cosmético permanente Místico sobre tu avatar. Equípalo en el almacén o con /titulo Místico. | [Locker](src/server/MutantFactoryServer/Locker.luau) |
 | Título Leyenda | 2134904887 | 149 | Título cosmético permanente Leyenda sobre tu avatar. Equípalo en el almacén o con /titulo Leyenda. | [Locker](src/server/MutantFactoryServer/Locker.luau) |

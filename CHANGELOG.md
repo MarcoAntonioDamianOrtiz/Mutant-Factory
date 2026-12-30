@@ -2,6 +2,13 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.40.0
+
+- Manos de Hierro, Eléctrica e Infernal por 500, 1,500 y 5,000 Mutacoins. Los pases anteriores conservan el acceso.
+- Mano Nuclear, Pistola Congeladora y Cañón de Gravedad por 99, 149 y 199 Robux.
+- Puertas de los pisos 2 y 3 por 1,200 y 2,500 Mutacoins. Brisa del jardín en el tercer piso.
+- El botón de servidores privados queda oculto hasta su habilitación. Guardado 43 en Roblox y 132 pruebas aprobadas en Studio.
+
 ## 0.39.0
 
 - Guardado privado 42. Pasaron 129 de 129 pruebas en el servidor de Studio. Dos clientes recibieron el mismo resultado de la ruleta.

@@ -1,6 +1,7 @@
 local G=require(game.ReplicatedStorage.MutantFactoryShared.GearCatalog)
 local market=game:GetService("MarketplaceService")
 local Locker={}
+local State=require(script.Parent.GameState)
 function Locker.pin(p,id)
     if type(id)~="string" or p.exchange then return false end
     local count=0
@@ -26,7 +27,17 @@ function Locker.delete(p,id,part)
     return false
 end
 function Locker.owns(p,item)
-    return item~=nil and (item[2]==0 or (p.verified and p.verified[tostring(item[2])]==true))
+    return item~=nil and (item[2]==0 or (item.coins and p.coinGear and p.coinGear[tostring(item[2])]) or (p.verified and p.verified[tostring(item[2])]==true))
+end
+function Locker.buyGear(p,i)
+    local item=G.gear[i]
+    if not item or not item.coins or p.exchange or Locker.owns(p,item) then return false end
+    local key=tostring(item[2])
+    if not p.gearChecked or not p.gearChecked[key] then return false end
+    if not State.spend(p,item.coins) then return false end
+    p.coinGear=p.coinGear or {}
+    p.coinGear[key]=true
+    return true
 end
 function Locker.title(p,i,wall)
     return G.titles[i] and (Locker.owns(p,G.titles[i]) or (p.rental==i and p.rentalEnd>wall))
@@ -45,11 +56,12 @@ local function verify(player,p,id,active)
     local key=tostring(id)
     local ok,owned=pcall(market.UserOwnsGamePassAsync,market,player.UserId,id)
     if active[player]~=p or not ok then return end
+    p.gearChecked[key]=true
     p.licenses[key]=owned or nil;p.verified[key]=owned or nil
     show(player,p)
 end
 function Locker.load(player,p,active,publish)
-    p.verified={}
+    p.verified={};p.gearChecked={}
     show(player,p)
     task.spawn(function()
         for _,list in {G.gear,G.titles} do
@@ -78,7 +90,20 @@ function Locker.bind(active,action,allow,notify,publish,raids)
     action.OnServerEvent:Connect(function(player,kind,verb,id,part)
         if kind~="locker" or not allow(player,"locker",.28) then return end
         local p=active[player]
-        if verb=="display" then
+        if not p then return end
+        if verb=="buyGear" then
+            if type(id)~="number" or id%1~=0 or not G.gear[id] or not G.gear[id].coins then return end
+            if raids.busy(player) or p.exchange then notify(player,"Termina el duelo o intercambio primero");return end
+            local item=G.gear[id]
+            if not p.gearChecked[tostring(item[2])] then
+                verify(player,p,item[2],active)
+                if active[player]==p then publish(player);notify(player,"Revisa tu equipo e intenta de nuevo") end
+                return
+            end
+            if not Locker.buyGear(p,id) then notify(player,"Ya tienes esta mano o faltan Mutacoins");return end
+            p.equipped=id
+            notify(player,item[1].." equipada")
+        elseif verb=="display" then
             if type(part)~="number" or part%1~=0 or part<1 or part>5 or p.exchange then return end
             for _,u in p.units do
                 if u.id==id and u.status=="stored" then u.caseType=part;publish(player);return end

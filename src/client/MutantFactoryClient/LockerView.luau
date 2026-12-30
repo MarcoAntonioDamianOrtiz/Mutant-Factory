@@ -113,6 +113,7 @@ function V.mount(body,frame,label,button,stroke,scaled,centered,partImage,colors
         local keys={section,rarity,slot,s.titleIndex,s.equipped,s.rental,s.rentalEnd,s.titleTickets,s.paidSpins,s.bonusSpins,s.doses,s.luckUntil,s.speedEnd,s.speedTickets,s.coins,tostring(s.customRack)}
         for _,u in s.units do table.insert(keys,u.id..u.status..u.part..tostring(u.pinned)..tostring(u.caseType)) end
         for id in s.licenses do table.insert(keys,id) end
+        for id in s.coinGear do table.insert(keys,"M"..id) end
         if section==4 then table.insert(keys,math.floor(os.time()/60)) end
         local sig=table.concat(keys,"|")
         if sig==previous then return end
@@ -215,7 +216,7 @@ function V.mount(body,frame,label,button,stroke,scaled,centered,partImage,colors
                 local tone=if title then spec[4] else C.tiers[spec[3]].color
                 local r=card(spec[1],tone)
                 local id=spec[2]
-                local owned=id==0 or s.licenses[tostring(id)] or (title and s.rental==i and s.rentalEnd>os.time())
+                local owned=id==0 or s.coinGear[tostring(id)] or s.licenses[tostring(id)] or (title and s.rental==i and s.rentalEnd>os.time())
                 local active=if title then s.titleIndex==i else s.equipped==i
                 if title then
                     local t=txt(r,"Preview",spec[1],.04,.19,.92,.31,spec[5])
@@ -227,11 +228,22 @@ function V.mount(body,frame,label,button,stroke,scaled,centered,partImage,colors
                     txt(r,"Effect",spec[4],.46,.38,.52,.27,colors.white)
                 end
                 local rent=title and not owned and s.titleTickets>0 and s.rentalEnd<=os.time()
-                local b=btn(r,"Equip",if active then (if title then "Ocultar" else "Equipada") elseif owned then "Equipar" else "…",.035,.70,if rent then .55 else .93,.25,if owned then colors.lime else tone,function()
+                local confirming=false
+                local b
+                b=btn(r,"Equip",if active then (if title then "Ocultar" else "Equipada") elseif owned then "Equipar" else "…",.035,.70,if rent then .55 else .93,.25,if owned then colors.lime else tone,function()
                     if owned then action:FireServer("locker",if title then "title" else "equip",if active and title then 0 else i)
+                    elseif spec.coins then
+                        if s.coins<spec.coins then return end
+                        if confirming then action:FireServer("locker","buyGear",i);confirming=false;b.Text=spec.coins.." M"
+                        else
+                            confirming=true;b.Text="Confirmar "..spec.coins.." M"
+                            task.delay(4,function() if b.Parent then confirming=false;b.Text=spec.coins.." M" end end)
+                        end
                     elseif prices[id] then market:PromptGamePassPurchase(player,id) end
                 end)
-                if not owned then price(b,id,false,"") end
+                if not owned and spec.coins then
+                    b.Text=if s.coins>=spec.coins then spec.coins.." M" else "Faltan "..(spec.coins-s.coins).." M"
+                elseif not owned then price(b,id,false,"") end
                 if rent then btn(r,"Rent","24 h",.61,.70,.35,.25,colors.orange,function() action:FireServer("locker","rent",i) end) end
             end
         end

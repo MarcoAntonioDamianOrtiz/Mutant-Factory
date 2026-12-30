@@ -1326,6 +1326,52 @@ return function()
         local q=codec.decode(codec.encode(p,912),912,0)
         assert(#q.wheelLog==10 and q.wheelLog[1]==2 and q.units[1].caseType==5)
     end)
+    test("130 compra permanente con Mutacoins y cobro único",function()
+        local p=state().new(912,0)
+        local L=require(script.Parent.Locker)
+        local G=require(shared.GearCatalog)
+        local codec=require(script.Parent.ProfileCodec)
+        p.gearChecked={}
+        p.coins=7000
+        for i=2,4 do
+            local spec=G.gear[i]
+            assert(not L.buyGear(p,i))
+            p.gearChecked[tostring(spec[2])]=true
+            assert(L.buyGear(p,i) and not L.buyGear(p,i))
+        end
+        local q=codec.decode(codec.encode(p,912),912,0)
+        assert(q.coins==0)
+        for i=2,4 do assert(L.owns(q,G.gear[i])) end
+    end)
+    test("131 saldo, pases antiguos y equipo premium",function()
+        local p=state().new(913,0)
+        local L=require(script.Parent.Locker)
+        local G=require(shared.GearCatalog)
+        local key=tostring(G.gear[2][2])
+        p.gearChecked={[key]=true}
+        assert(not L.buyGear(p,2) and p.coins==100)
+        p.coins=100000;p.verified={[key]=true}
+        assert(L.owns(p,G.gear[2]) and not L.buyGear(p,2))
+        p.coinGear={}
+        for i=5,7 do
+            p.coinGear[tostring(G.gear[i][2])]=true
+            assert(not L.buyGear(p,i) and not L.owns(p,G.gear[i]))
+        end
+        assert(p.coins==100000)
+    end)
+    test("132 puertas con Mutacoins y persistencia",function()
+        local p=state().new(914,0)
+        local floors=require(script.Parent.FloorService)
+        local progress=require(shared.Progression)
+        local codec=require(script.Parent.ProfileCodec)
+        assert(not floors.buy(p,2) and p.coins==100)
+        p.coins=progress.deckPrice+progress.loftPrice
+        assert(not floors.buy(p,3) and not floors.buy(p,4))
+        assert(floors.buy(p,2) and not floors.buy(p,2) and p.coins==progress.loftPrice)
+        assert(floors.buy(p,3) and not floors.buy(p,3))
+        local q=codec.decode(codec.encode(p,914),914,0)
+        assert(q.deck and q.loft and q.coins==0)
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

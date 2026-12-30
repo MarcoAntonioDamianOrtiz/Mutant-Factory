@@ -90,7 +90,7 @@ local function start(gui,panel,message)
         local active=player:GetAttribute("RaidRole")~=nil
         local weapon=(player:GetAttribute("MFGear") or 1)>5
         local compact=gui.AbsoluteSize.Y<540 or gui.AbsoluteSize.X<700
-        vip.Visible=visible and not active
+        vip.Visible=visible and not active and workspace:GetAttribute("MFPrivateEnabled")==true
         fight.Visible=visible and active
         drop.Visible=fight.Visible and weapon
         fight.Text=if weapon then "J  •  Disparar" else "J  •  Golpear"

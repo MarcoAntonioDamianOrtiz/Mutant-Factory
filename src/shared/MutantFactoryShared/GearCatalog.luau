@@ -17,6 +17,10 @@ G.gear={
     {"Pistola Congeladora",2134910988,4,"Hielo 3 s · recarga 3 s",3,0,3},
     {"Cañón de Gravedad",2134761222,5,"Hasta 10 studs · recarga 10 s",10,-70,0},
 }
+-- Se mantienen los IDs anteriores para respetar los pases ya comprados.
+G.gear[2].coins=500
+G.gear[3].coins=1500
+G.gear[4].coins=5000
 G.extras={speed=3754993661,title=3754993693}
 function G.titleIndex(name)
     local key=string.lower(name):gsub("í","i"):gsub("Í","i")
