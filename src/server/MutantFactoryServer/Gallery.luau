@@ -46,8 +46,13 @@ function G.build(lab,side,center)
             part(floor,"Trim",x,y+3.3,depth/2-.5,.35,.15,depth,"accent")
         end
         for _,z in (if floor==deck then {-.35} else {-.35,22.35}) do
-            part(floor,"Guard",2,y+1.8,z,40,3,.3,"wall",true).Transparency=.5
-            part(floor,"Trim",2,y+3.3,z,40,.15,.35,"accent")
+            local gap=if floor==deck then 12.65 else -12.65
+            local ranges=if z>0 then {{-18,22}} else {{-18,gap-2.8},{gap+2.8,22}}
+            for _,span in ranges do
+                local x,w=(span[1]+span[2])/2,span[2]-span[1]
+                part(floor,"Guard",x,y+1.8,z,w,3,.3,"wall",true).Transparency=.5
+                part(floor,"Trim",x,y+3.3,z,w,.15,.35,"accent")
+            end
         end
     end
     lab.key2=part(facade,"AmberSwitch",17,2.15,17,1.4,1.1,1.4,"panel")
@@ -159,6 +164,7 @@ function G.theme(lab,id)
         local role=p:GetAttribute("Finish")
         if role then p.Color=t[role] end
     end
+    require(game.ReplicatedStorage.MutantFactoryShared.Showroom)(lab,id,false)
 end
 function G.progress(lab,count,owned)
     for _,floor in {lab.deck,lab.loft} do

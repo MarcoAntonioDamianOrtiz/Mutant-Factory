@@ -17,6 +17,14 @@ local function fruit(key)
     elseif key=="baya" then
         for j=0,2 do bead(.25*math.cos(j*2.1),.05,.25*math.sin(j*2.1),.55,tint) end
         bead(0,-.22,0,.55,tint)
+    elseif key=="practice" then
+        bead(0,0,0,1,Color3.new(1,1,1))
+        for _,axis in {Vector3.xAxis,Vector3.yAxis,Vector3.zAxis} do
+            for _,k in {-1,1} do
+                local pos=axis*k*.39
+                bead(pos.X,pos.Y,pos.Z,.34,Color3.fromRGB(22,31,48))
+            end
+        end
     else bead(0,0,0,.9,tint) end
     if key~="practice" then bead(-.05,.5,0,.26,Color3.fromRGB(119,237,59));bead(.11,.6,0,.16,Color3.fromRGB(70,190,77)) end
     m.WorldPivot=CFrame.identity;m.Parent=workspace
@@ -137,7 +145,22 @@ end
 local track=loop("Invernadero",106120450563255,music,.32)
 -- La zona se calcula en coordenadas locales del piso, sin depender de contactos repetidos.
 local sky=game.ReplicatedStorage:WaitForChild("Sounds"):WaitForChild("Floor3"):Clone()
-sky.SoundGroup=music;sky.Parent=service
+sky.SoundGroup=audio;sky.Parent=service
+local peak=loop("Cumbre",89578069360195,music,0)
+local boreal=loop("Boreal",82500308124430,music,0)
+local function ambient(onFloor)
+    local aurora=workspace.MutantFactoryMap:GetAttribute("Weather")==4
+    for _,pair in {{track,if aurora or onFloor then 0 else .32},{peak,if onFloor and not aurora then .35 else 0},{boreal,if aurora then .32 else 0}} do
+        local clip,volume=pair[1],pair[2]
+        if clip then
+            if volume>0 and not clip.IsPlaying then clip:Play() end
+            if volume==0 and clip~=track then
+                task.delay(1.2,function() if clip.Volume<.001 then clip:Stop() end end)
+            end
+            game.TweenService:Create(clip,TweenInfo.new(1.1),{Volume=volume}):Play()
+        end
+    end
+end
 task.spawn(function()
     local ok,why=pcall(function()
         assert(sky.SoundId:match("%d+"),"Falta el audio del invernadero")
@@ -146,6 +169,8 @@ task.spawn(function()
     end)
     if not ok then warn("[ERROR] No se cargó el ambiente del piso 3: "..tostring(why));return end
     local playing=false
+    workspace.MutantFactoryMap:GetAttributeChangedSignal("Weather"):Connect(function() ambient(playing) end)
+    ambient(false)
     while task.wait(.3) do
         local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
         local inZone=false
@@ -162,7 +187,7 @@ task.spawn(function()
         if inZone~=playing then
             playing=inZone
             if playing then sky:Play() else sky:Stop() end
-            if track then game.TweenService:Create(track,TweenInfo.new(.3),{Volume=if playing then 0 else .32}):Play() end
+            ambient(playing)
         end
     end
 end)

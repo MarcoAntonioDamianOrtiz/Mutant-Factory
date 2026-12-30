@@ -82,6 +82,7 @@ local function start(gui,panel,message)
         b.Parent=gui
         return b
     end
+    require(script.Parent.EquipmentBar)(gui,remotes)
     local vip=chip("Private","Servidor privado\n"..G.privatePrice.." Robux/mes",-12)
     local fight=chip("Combat","J  •  Golpear",-62)
     local drop=chip("Unequip","G  •  Soltar arma",-112)

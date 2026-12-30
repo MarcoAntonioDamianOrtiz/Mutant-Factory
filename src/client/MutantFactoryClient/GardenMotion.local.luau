@@ -173,11 +173,11 @@ local function nearestStation()
     if not lab or not root then return end
     local nearest,best=nil,math.huge
     local ranges={}
-    for _,key in {"Collect","Assembly","Deposit","Contract","chile","baya","sol","luna"} do
+    for _,key in {"Collect","Assembly","Deposit","Contract","Balon","chile","baya","sol","luna"} do
         local station=lab:FindFirstChild(key)
         local prompt=station and station:FindFirstChild("Interact")
         if not prompt then continue end
-        local range=if P.crops[key] then 7 else 10
+        local range=if key=="Balon" then 5 elseif P.crops[key] then 7 else 10
         ranges[prompt]=range
         local distance=(root.Position-station.Position).Magnitude
         if prompt.Enabled and distance<=range and distance<best then
@@ -192,10 +192,9 @@ end
 -- Local pool, no replicated physics or interaction targets.
 local effects={}
 local current,count=0,0
-local grade=Instance.new("ColorCorrectionEffect")
-grade.Name="EventSky";grade.Parent=light
+require(script.Parent.AtmosphereFX)(map)
 local function animateEvent(now,cam)
-    local id=if player:GetAttribute("MFParticles")==false then 0 else map:GetAttribute("Event") or 0
+    local id=if player:GetAttribute("MFParticles")==false or map:GetAttribute("Weather")~=2 then 0 else 2
     local tier=player:GetAttribute("MFQuality") or 2
     local budgetSize=if tier==1 then 8 elseif tier==2 then 16 else 24
     if id~=current or count~=budgetSize then
@@ -203,18 +202,13 @@ local function animateEvent(now,cam)
         table.clear(effects)
         current=id;count=budgetSize
         local spec=P.events[id]
-        tween:Create(grade,TweenInfo.new(1.5),{
-            TintColor=if spec then Color3.new(1,1,1):Lerp(spec.color,.19) else Color3.new(1,1,1),
-            Brightness=if id==3 then -.065 elseif id==2 then -.038 else 0,
-            Contrast=if spec then .055 else 0,
-        }):Play()
         if spec then
             for i=1,count do
                 local obj=cloud:Clone()
                 obj:ClearAllChildren();obj.CastShadow=false
                 obj.Name="FactoryEffect";obj.Material=Enum.Material.Neon
                 obj.Color=if i%3==0 then spec.color:Lerp(Color3.new(1,1,1),.65) else spec.color
-                obj.Size=if id==1 then Vector3.one*(.3+i%4*.2) elseif id==2 then Vector3.new(.27,.27,8) else Vector3.one
+                obj.Size=Vector3.new(.27,.27,8)
                 obj.Parent=workspace
                 effects[i]=obj
             end
@@ -225,23 +219,8 @@ local function animateEvent(now,cam)
     for i,obj in effects do
         local t=(now*.45+i*.618)%1
         local x,z=i*37%120-60,i*71%120-60
-        if id==1 then
-            obj.CFrame=CFrame.new(center+Vector3.new(38*math.sign(x)+t*x*.46,3+140*t*(1-t),z))*CFrame.Angles(t*7,i,t*5)
-        elseif id==2 then
-            local at=center+Vector3.new(x+32*t,76-65*t,z)
-            obj.CFrame=CFrame.lookAt(at,at+Vector3.new(32,-65,0))
-        else
-            local cycle=math.floor(now/4)
-            local branch=math.floor((i-1)/8)
-            local step=(i-1)%8
-            local function point(n)
-                return center+Vector3.new((cycle*31+branch*43)%90-45+math.sin(n*4+cycle)*4,68-7*n,(cycle*23+branch*61)%104-52+math.cos(n*2)*3)
-            end
-            local a,b=point(step),point(step+1)
-            obj.Size=Vector3.new(.31,.31,(a-b).Magnitude+.15)
-            obj.CFrame=CFrame.lookAt((a+b)*.5,b)
-            t=math.clamp((now%4-branch*.85)/.77,0,1)
-        end
+        local at=center+Vector3.new(x+32*t,76-65*t,z)
+        obj.CFrame=CFrame.lookAt(at,at+Vector3.new(32,-65,0))
         obj.Transparency=1-.85*math.sin(t*math.pi)
     end
 end
@@ -259,7 +238,7 @@ Run.Heartbeat:Connect(function(dt)
     local rate=if tier==1 then 28 elseif tier==2 then 70 else 110
     if rain.Rate~=rate then rain.Rate=rate end
     if not show and rain.Enabled then rain:Clear() end
-    rain.Enabled=show and P.rain(math.floor(now))
+    rain.Enabled=show and (map:GetAttribute("Weather") or 0)==0 and P.rain(math.floor(now))
     if rain.Enabled then cloud.Position=cam.CFrame.Position+Vector3.new(0,21,0) end
     if (cam.CFrame.Position-Vector3.new(-45,4,0)).Magnitude<85 then
         for obj,cf in poses do

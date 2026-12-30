@@ -1372,6 +1372,38 @@ return function()
         local q=codec.decode(codec.encode(p,914),914,0)
         assert(q.deck and q.loft and q.coins==0)
     end)
+    test("133 plataforma, caída y techo",function()
+        local m=workspace.MutantFactoryMap.Mirador
+        assert(m.Void.Position.Y==-200 and not m.Void.CanCollide)
+        assert(m.Techo.CanCollide and m.Techo.Position.Y==100.5 and m.Plataforma.Position.Y>20)
+        for _,p in workspace:GetPartBoundsInBox(m.Rampa.CFrame*CFrame.new(0,2.55,0),Vector3.new(8.5,4.4,m.Rampa.Size.Z-1)) do
+            assert(not p.CanCollide or p==m.Rampa or p.Parent:FindFirstChildOfClass("Humanoid"),p.Name)
+        end
+    end)
+    test("134 compatibilidad del equipo",function()
+        local codec=module(script.Parent,"ProfileCodec")
+        local p=state().new(883,0);p.equipped=4
+        local saved=codec.encode(p,883)
+        assert(saved.equipped=="ManoInfernal" and codec.decode(saved,883,0).equipped==4)
+        saved.equipped=1;assert(codec.encode(saved,883).equipped==nil)
+        saved.equipped="Fantasma";assert(not codec.decode(saved,883,0))
+    end)
+    test("135 rotación ambiental y premios estables",function()
+        local P=module(shared,"Progression")
+        for i,id in {1,2,3,4,5,3} do
+            local e=P.eventAt((i-1)*600)
+            assert(e.weather==id and e.id==(i-1)%3+1 and e.nextWeather==P.eventAt(i*600).weather)
+        end
+    end)
+    test("136 práctica y última unidad",function()
+        local S=state();local p=S.new(915,0)
+        assert(S.assemble(p,{p.units[1].id,p.units[2].id,p.units[3].id,p.units[4].id},0))
+        p.foods.balla=1
+        local codec=module(script.Parent,"ProfileCodec")
+        local q=codec.decode(codec.encode(p,915),915,0)
+        assert(S.hit(q,"practice",true) and q.foods.balla==0 and not S.hit(q,"practice",true))
+        assert(q.foods.chile==2 and q.foods.baya==1)
+    end)
     local passed, errors=0,{}
     for _,entry in tests do local ok, err=pcall(entry[2]); if ok then passed+=1 else errors[#errors+1]=entry[1]..": "..tostring(err) end end
     return {passed=passed,total=#tests,errors=errors}

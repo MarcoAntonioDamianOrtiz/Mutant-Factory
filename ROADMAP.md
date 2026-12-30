@@ -24,7 +24,8 @@ La versión estable se identifica en GitHub Releases. El número de guardado de 
 | 0.38.0 | Vitrinas y arsenal | Validación en Studio |
 | 0.39.0 | Ruleta compartida, diagnóstico y combate | Validada en Studio |
 | 0.40.0 | Armas y pisos en Mutacoins, ambiente del invernadero | Validada en Studio |
-| 0.41.0 | Pruebas privadas en dispositivos y entre cuentas | Siguiente |
+| 0.41.0 | Bases temáticas, clima, mirador, equipo e inventario | Validada en Studio |
+| 0.42.0 | Pruebas privadas en dispositivos y entre cuentas | Siguiente |
 | 1.0.0 | Lanzamiento público | Pendiente de autorización |
 
 ## Validación pendiente de incursiones

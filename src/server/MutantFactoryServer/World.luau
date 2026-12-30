@@ -367,6 +367,19 @@ function W.build()
         end
         lab.garden=center+Vector3.new(0,4,-14)
         Gallery.build(labs[i],side,center)
+        if i==1 then
+            -- Una plantilla sin dueños ni datos de jugador, tomada de la construcción real.
+            local storage=game.ReplicatedStorage
+            local old=storage:FindFirstChild("MFShowcaseFloors")
+            if old then old:Destroy() end
+            local kit=Instance.new("Folder");kit.Name="MFShowcaseFloors"
+            for _,floor in {lab.deck,lab.loft} do
+                local copy=floor:Clone()
+                copy:PivotTo(copy:GetPivot()-center+Vector3.new(-23,0,0))
+                copy.Parent=kit
+            end
+            kit.Parent=storage
+        end
         local consolePos=center+Vector3.new(-side*19.8,1,8.5)
         Art.place(lab.facade,"AccessConsole",CFrame.new(consolePos)*CFrame.Angles(0,math.pi/2,0))
         -- Twin strands beside the front aisle, clear of all six movable bays.
@@ -518,13 +531,27 @@ function W.build()
     end
     local function bluff(x,z,width,h)
         local yaw=CFrame.Angles(0,rng:NextNumber(-.55,.55),0)
-        local stone=if h>24 then rgb(72,94,129) else rgb(75,115,133)
+        local stone=if h>24 then rgb(48,54,76) else rgb(75,115,133)
         if h>24 then
             local ridge=yaw*CFrame.Angles(.12,0,.16)
+            h=math.floor(h*.83)
             scenery("Peak",v(x,h-1,z),v(width*.65,h*.55,width*.64),stone,Enum.Material.Slate,nil,ridge)
             scenery("Summit",v(x,h-1,z)+ridge.UpVector*h*.275,v(width*.66,1.3,width*.65),rgb(125,202,154),Enum.Material.Grass,nil,ridge)
         end
-        scenery("Basalt",v(x,h*.5-3,z),v(width,h+4,width),stone,Enum.Material.Slate,nil,yaw)
+        local rock=scenery("Basalt",v(x,h*.5-3,z),v(width,h+4,width),stone,Enum.Material.Slate,nil,yaw)
+        if h>100 then
+            -- Frentes de granito inclinados para romper la silueta plana.
+            rock.CastShadow=false
+            local along=math.abs(x)>145
+            local dir=if along then v(math.sign(x),0,0) else v(0,0,math.sign(z))
+            for k=1,2 do
+                local offset=if along then v(0,0,12*k-20) else v(12*k-20,0,0)
+                local ht=h*(.36+.12*math.cos(x+z+k*7)+k*.11)
+                local lean=if along then CFrame.Angles(0,.42*k,-dir.X*.19) else CFrame.Angles(dir.Z*.19,.42*k,0)
+                local cliff=scenery("Granite",v(x,ht*.43,z)-dir*(18+k*4)+offset,v(25,ht,26),rgb(53+8*k,65+9*k,86+9*k),Enum.Material.Granite,nil,lean)
+                cliff.CastShadow=false;cliff.CanCollide=true;cliff.CanQuery=true
+            end
+        end
         scenery("Moss",v(x,h-1,z),v(width+.35,2.4,width+.35),grass,Enum.Material.Grass,nil,yaw)
     end
     local function tree(x,z,k)
@@ -542,12 +569,12 @@ function W.build()
     end
     for _,side in {-1,1} do
         for j=-7,7 do
-            bluff(side*154,j*37,46,rng:NextInteger(22,53))
+            bluff(side*154,j*37,46,rng:NextInteger(172,199))
             bluff(side*119,j*36,35,rng:NextInteger(7,19))
             tree(side*96,j*32,rng:NextNumber(1.1,1.85))
         end
         for j=-3,3 do
-            bluff(j*38,side*293,52,rng:NextInteger(25,49))
+            bluff(j*38,side*293,52,rng:NextInteger(172,199))
             bluff(j*36,side*260,36,rng:NextInteger(8,22))
             tree(j*30,side*232,rng:NextNumber(1,1.6))
         end
@@ -557,10 +584,11 @@ function W.build()
                 scenery("Garden",v(57*side,.31,row),v(55,.19,19),grass,Enum.Material.Grass)
                 for j=0,3 do
                     local x=side*(37+j*13)
+                    if row==143 and side==-1 and j==0 then x=-44 end
                     tree(x,row+rng:NextNumber(-3,3),rng:NextNumber(.75,1.38))
                     scenery("Shrub",v(x+4,.8,row+3),v(5,3,4),rgb(132,202,80),nil,Enum.PartType.Ball)
                 end
-                local mast=v(side*29,0,row)
+                local mast=v(side*29,0,if row==143 and side==-1 then 134 else row)
                 scenery("LampPost",mast+v(0,4,0),v(.65,8,.65),dark,Enum.Material.Metal)
                 scenery("Beacon",mast+v(0,8,0),v(1.1,2,1.1),orange,Enum.Material.Neon)
                 scenery("Cap",mast+v(0,9.2,0),v(1.6,.45,1.6),dark)
@@ -590,12 +618,13 @@ function W.build()
     for _,obj in root:GetDescendants() do
         if obj:IsA("BasePart") then
             local size=obj.Size
-            if obj.Material==Enum.Material.Neon or obj.Transparency>=.95
+            if obj.Position.Y>100 or obj.Material==Enum.Material.Neon or obj.Transparency>=.95
                 or math.max(size.X,size.Y,size.Z)<2 or (not obj.CanCollide and math.min(size.X,size.Y,size.Z)<.35) then
                 obj.CastShadow=false
             end
         end
     end
-    return {islands=islands,boards=boards,arrival=spawn.Position+Vector3.new(0,4,0),root=root,counter=counter,labs=labs,offers=offers,belt=belt,reactor=reactor,reactorCore=core}
+    local arrival=require(script.Parent.Bounds).build(root,spawn)
+    return {islands=islands,boards=boards,arrival=arrival,root=root,counter=counter,labs=labs,offers=offers,belt=belt,reactor=reactor,reactorCore=core}
 end
 return W

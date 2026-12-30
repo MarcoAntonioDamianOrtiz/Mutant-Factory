@@ -384,7 +384,8 @@ local function emblem(parent,name,pos,size)
         end
         dot(.49,.69,.46,rgb(255,135,41),2);dot(.41,.61,.11,white)
     elseif name=="practice" then
-        for i,c in {rose,white,rose,white,rose} do dot(.5,.5,1-i*.166,c,if i==1 then 2 else nil) end
+        dot(.5,.5,.84,white,2);dot(.5,.5,.31,ink)
+        for i=1,5 do dot(.5+.31*math.sin(i*1.257),.5+.31*math.cos(i*1.257),.15,ink) end
     elseif name=="throw" then
         f.Rotation=38
         part(.5,.59,.2,.69,colors.lime,0,.17,2)
@@ -581,15 +582,21 @@ local function openThemes(wheel)
         stroke(view,t.accent,2)
         local lab={model=view}
         Themes.entrance(lab,-1,Vector3.new(-23,0,0));Themes.finishEntrance(lab,id)
-        local base=Instance.new("Part");base.Size=Vector3.new(13,1,49);base.Position=Vector3.new(0,.43,0)
-        base.Anchored=true;base.Color=t.floor;base.Parent=view
+        local kit=game.ReplicatedStorage:WaitForChild("MFShowcaseFloors")
+        lab.deck=kit:WaitForChild("ObservationDeck"):Clone();lab.deck.Parent=view
+        lab.loft=kit:WaitForChild("SkyGarden"):Clone();lab.loft.Parent=view
+        for _,piece in lab.deck:GetChildren() do
+            local role=piece:GetAttribute("Finish")
+            if role then piece.Color=t[role] end
+        end
+        require(game.ReplicatedStorage.MutantFactoryShared.Showroom)(lab,id,true)
         local angle=18
         local function orbit(delta)
             angle=math.clamp(angle+delta,-64,64)
             local a=math.rad(angle)
-            local target=Vector3.new(0,7,0)
+            local target=Vector3.new(-22,17,0)
             local ratio=view.AbsoluteSize.X/math.max(1,view.AbsoluteSize.Y)
-            local d=math.max(38,86/math.max(.4,ratio))+9*math.abs(math.sin(a))
+            local d=math.max(85,112/math.max(.4,ratio))+9*math.abs(math.sin(a))
             camera.CFrame=CFrame.lookAt(target+Vector3.new(math.cos(a),.18,math.sin(a))*d,target)
         end
         view:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() orbit(0) end);orbit(0)
@@ -637,12 +644,15 @@ local function drawEvent()
     if not e then return end
     local id=if e.live then e.id else e.nextId
     local spec=Progress.events[id]
+    local climate=if e.live then e.weather else e.nextWeather
+    local name=Progress.weatherNames[climate] or spec.name
     local timer=hud.EventTimer
-    timer.Text=(if e.live then "● " else "")..spec.short.."  "..countdown(e.remaining)
-    timer.BackgroundColor3=spec.color
+    timer.Text=(if e.live then "● " else "")..(if climate>3 then name else spec.short).."  "..countdown(e.remaining)
+    local weatherTint=if climate==4 then Color3.fromRGB(72,200,160) elseif climate==5 then Color3.fromRGB(113,91,180) else spec.color
+    timer.BackgroundColor3=weatherTint
     if mode~="events" or not state or not body:FindFirstChild("Clock") then return end
-    body.Clock.Text=(if e.live then "EN CURSO" else "PRÓXIMO").."   /   "..spec.name.."   ·   "..countdown(e.remaining)
-    body.Clock.TextColor3=spec.color
+    body.Clock.Text=(if e.live then "EN CURSO" else "PRÓXIMO").."   /   "..name.."   ·   "..countdown(e.remaining)
+    body.Clock.TextColor3=weatherTint
     body.Rules.Text=string.format("Cosecha +%d    •    Acierto +%d    •    Receta +%d extra",spec.harvest,spec.hit,spec.recipe)
     local mine=0
     for _,r in e.rows do if r.uid==player.UserId then mine=r.score end end
@@ -1564,7 +1574,7 @@ for _,key in {"sol","luna"} do
     foodButtons[key]=button(foodBar,crop.name,"",UDim2.new(),UDim2.new(),crop.color,function() selectFood(key) end)
     foodButtons[key].Visible=false
 end
-foodButtons.practice=button(foodBar,"Practice","Practica",UDim2.new(.5,0,0,35),UDim2.new(.25,-6,0,40),colors.teal,function() if state and state.job==1 then selectFood("practice") else message("Acepta Entrenamiento en el tablero") end end)
+foodButtons.practice=button(foodBar,"Practice","Balón",UDim2.new(),UDim2.new(),colors.teal,function() selectFood("practice") end)
 button(foodBar,"Throw","LANZAR",UDim2.new(.75,0,0,35),UDim2.new(.25,-8,0,40),colors.lime,function()
     if not chosenFood then message("Selecciona alimento");return end
     if not state or not state.hasCreature then message("Primero ensambla tu mutante");return end
@@ -1585,9 +1595,17 @@ end
 for key,b in foodButtons do tileFood(b,key,if Progress.crops[key] then Progress.crops[key].color else colors.teal) end
 tileFood(foodBar.Throw,"throw",colors.lime)
 local function layoutFoods()
-    local items={foodButtons.chile,foodButtons.baya}
-    for _,key in {"sol","luna"} do if foodButtons[key].Visible then table.insert(items,foodButtons[key]) end end
-    table.insert(items,foodButtons.practice);table.insert(items,foodBar.Throw)
+    local items={}
+    for _,key in {"chile","baya","sol","luna","practice"} do
+        local b=foodButtons[key]
+        local count=if state then state.foods[if key=="practice" then "balla" else key] or 0 else 0
+        b.Visible=count>0
+        b.Parent=if b.Visible then foodBar else nil
+        if b.Visible then table.insert(items,b) end
+    end
+    foodBar.Throw.Visible=#items>0
+    if #items==0 then foodStatus.Text="Cosecha en el huerto o recoge un balón";return end
+    table.insert(items,foodBar.Throw)
     local w=foodBar.AbsoluteSize.X
     local side=math.max(1,math.floor(math.min(foodBar.AbsoluteSize.Y-33,w/#items-8)))
     local width=(side+8)*#items-8
@@ -1625,7 +1643,7 @@ do
                     if foodButtons[k].Visible then
                         index-=1
                         if index==0 then
-                            if k~="practice" or (state and state.job==1) then selectFood(k) else message("Acepta Entrenamiento en el tablero") end
+                            selectFood(k)
                             return
                         end
                     end
@@ -2151,7 +2169,7 @@ local function burst()
     end
 end
 local function refresh(s)
-    if chosenFood and chosenFood~="practice" and s.foods[chosenFood]==0 then selectFood(chosenFood) end
+    if chosenFood and s.foods[if chosenFood=="practice" then "balla" else chosenFood]==0 then selectFood(chosenFood) end
     if mode=="gardenConfirm" and body:FindFirstChild("Confirm") and body.Confirm:GetAttribute("FloorPrice") then
         local price=body.Confirm:GetAttribute("FloorPrice")
         local short=price-s.coins
@@ -2187,12 +2205,12 @@ local function refresh(s)
             end
         end
     end
-    foodButtons.chile.Text="Chile "..s.foods.chile;foodButtons.baya.Text="Baya "..s.foods.baya;foodButtons.practice.Text=if s.job==1 then "Practica "..(s.contract-1).."/3" else "Practica"
+    foodButtons.chile.Text="Chile "..s.foods.chile;foodButtons.baya.Text="Baya "..s.foods.baya;foodButtons.practice.Text="Balón "..s.foods.balla
     local form=Progress.forms[s.targetForm]
     local secret=form.parents and not s.album[s.targetForm]
     foodStatus.Text=(if secret then form.clue else s.targetForm.." | "..form.hint).."  ("..s.recipe.."/3)"
     for _,key in {"sol","luna"} do
-        local b=foodButtons[key];b.Visible=s.seeds[key]==true
+        local b=foodButtons[key];b.Visible=s.foods[key]>0
         b.Text=Progress.crops[key].name.." "..s.foods[key]
     end
     layoutFoods()
@@ -2208,7 +2226,7 @@ local function refresh(s)
     local aura=Progress.strains[s.aura]
     if aura then foodStatus.Text=aura.name.." · "..foodStatus.Text end
     if s.rain then foodStatus.Text="Lluvia +10% · "..foodStatus.Text end
-    if chosenFood=="practice" and s.contract==0 then selectFood("practice") end;redrawCatalog();refreshThemes();refreshExtras();drawEvent();updateAssistance(s)
+    redrawCatalog();refreshThemes();refreshExtras();drawEvent();updateAssistance(s)
 end
 local function raidMenu(d)
     openPanel("raid","Incursiones  /  Sala de control")

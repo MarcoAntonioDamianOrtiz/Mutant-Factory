@@ -2,6 +2,14 @@
 
 Cada entrega validada actualiza version.txt y este registro antes de promoverse a main.
 
+## 0.41.0
+
+- Siete temas con plantas compartidas entre el mapa y la vista 3D, rampas y luces.
+- Clima de Erupción, Meteoritos, Tormenta, Aurora y Bucle con transición y sonido.
+- Cordillera, mirador, techo y rescate con fundido.
+- Equipo persistente, recarga radial, balones de práctica y tarjetas por existencias.
+- Guardado privado 44. Pasaron 136 pruebas en Studio. Los comandos para actualizar la versión anterior están en studio/v041.
+
 ## 0.40.0
 
 - Manos de Hierro, Eléctrica e Infernal por 500, 1,500 y 5,000 Mutacoins. Los pases anteriores conservan el acceso.

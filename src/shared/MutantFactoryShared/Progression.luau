@@ -18,11 +18,14 @@ function P.exclusive(owned,name)
         if owned[i] and item.name==name then return item,i end
     end
 end
+-- Aurora y Bucle alternan el ambiente sin mover los índices de los premios.
+local weather={1,2,3,4,5,3}
+P.weatherNames={"Erupción volcánica","Lluvia de meteoritos","Tormenta eléctrica","Aurora","Bucle"}
 function P.eventAt(wall)
     local slot=math.floor(wall/600)
     local elapsed=math.floor(wall)%600
     local live=elapsed<180
-    return {slot=slot,id=slot%3+1,live=live,nextId=(slot+1)%3+1,remaining=(if live then 180 else 600)-elapsed}
+    return {weather=weather[slot%6+1],nextWeather=weather[(slot+1)%6+1],slot=slot,id=slot%3+1,live=live,nextId=(slot+1)%3+1,remaining=(if live then 180 else 600)-elapsed}
 end
 -- Fusions have a separate collection. They don't consume either recipe.
 P.genes={

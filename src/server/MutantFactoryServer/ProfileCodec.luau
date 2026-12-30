@@ -1,6 +1,7 @@
 -- Persist only the validated game schema; no session timestamps or player objects.
 local C=require(game.ReplicatedStorage.MutantFactoryShared.Catalog)
 local Codec={}
+local gearKeys=require(game.ReplicatedStorage.MutantFactoryShared.GearCatalog).keys
 local Themes=require(game.ReplicatedStorage.MutantFactoryShared.LabThemes)
 local P=require(game.ReplicatedStorage.MutantFactoryShared.Progression)
 local MAX=2^53-1
@@ -199,6 +200,10 @@ function Codec.encode(p,uid)
     end
     copy.auditPass=if int(p.auditPass,1,MAX) then p.auditPass else nil
     copy.vipSeen=p.vipSeen==true
+    local balls=p.foods.balla
+    if balls==nil then balls=if copy.job==1 and copy.contract>0 then math.max(0,4-copy.contract) else 0 end
+    if not int(balls,0,C.config.foodLimit) then return nil end
+    copy.foods.balla=balls
     copy.coinGear={}
     if p.coinGear~=nil then
         if type(p.coinGear)~="table" then return nil end
@@ -215,9 +220,17 @@ function Codec.encode(p,uid)
             copy.licenses[k]=true
         end
     end
-    for k,limit in {equipped=7,titleIndex=4,rental=4,rentalEnd=MAX,titleTickets=MAX,speedEnd=MAX,speedTickets=MAX} do
-        local value=p[k] or (if k=="equipped" then 1 else 0)
-        if not int(value,if k=="equipped" then 1 else 0,limit) then return nil end
+    -- Se aceptan índices de versiones anteriores y claves estables en los guardados nuevos.
+    local equipped=p.equipped
+    if type(equipped)=="string" then
+        equipped=table.find(gearKeys,equipped)
+        if not equipped then return nil end
+    end
+    if equipped~=nil and not int(equipped,1,#gearKeys) then return nil end
+    copy.equipped=if equipped and equipped>1 then gearKeys[equipped] else nil
+    for k,limit in {titleIndex=4,rental=4,rentalEnd=MAX,titleTickets=MAX,speedEnd=MAX,speedTickets=MAX} do
+        local value=p[k] or 0
+        if not int(value,0,limit) then return nil end
         copy[k]=value
     end
     copy.receipts={}
@@ -303,6 +316,6 @@ function Codec.encode(p,uid)
     return copy
 end
 function Codec.decode(saved,uid,now)
-    local p=Codec.encode(saved,uid);if p then p.last=now;p.online=true end;return p
+    local p=Codec.encode(saved,uid);if p then p.equipped=table.find(gearKeys,p.equipped) or 1;p.last=now;p.online=true end;return p
 end
 return Codec

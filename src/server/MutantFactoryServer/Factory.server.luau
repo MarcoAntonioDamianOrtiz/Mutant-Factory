@@ -29,6 +29,7 @@ do
     end
 end
 local world=W.build()
+local weather=require(script.Parent.Weather)(world.root)
 workspace:SetAttribute("MFPrivateEnabled",require(Shared.GearCatalog).privateEnabled)
 if game.PrivateServerOwnerId>0 then
     task.spawn(function()
@@ -68,6 +69,7 @@ local loading,saving,leaving={},{},{};local closing=false
 local remotes=Instance.new("Folder");remotes.Name="MutantFactoryRemotes";remotes.Parent=ReplicatedStorage
 local action=Instance.new("RemoteEvent");action.Name="Action";action.Parent=remotes
 local update=Instance.new("RemoteEvent");update.Name="Update";update.Parent=remotes
+require(script.Parent.Bounds).watch(world,update)
 local function notify(player,message) update:FireClient(player,"message",message) end
 local function rootOf(player)
     local char=player.Character;local human=char and char:FindFirstChildOfClass("Humanoid")
@@ -319,6 +321,25 @@ for i=1,#world.labs do
         if n>0 then update:FireClient(player,"coins",n) end
         notify(player,"+"..n.." M cobrados")
     end)
+    -- 5. Dispensador de práctica de la propia base, con la validación de station.
+    local ball=Instance.new("Part")
+    ball.Name="Balon";ball.Shape=Enum.PartType.Ball;ball.Size=Vector3.one*1.7
+    ball.Position=lab.floor.Position+Vector3.new(0,1.38,3)
+    ball.Color=Color3.fromRGB(237,248,255);ball.Anchored=true;ball.CanCollide=false
+    ball.Parent=lab.model;lab.ball=ball
+    for _,axis in {Vector3.xAxis,Vector3.yAxis,Vector3.zAxis} do
+        for _,k in {-1,1} do
+            local patch=Instance.new("Part")
+            patch.Name="Panel";patch.Anchored=true;patch.CanCollide=false;patch.CanQuery=false;patch.CanTouch=false
+            patch.Shape=Enum.PartType.Ball;patch.Size=Vector3.one*.59
+            patch.Position=ball.Position+axis*k*.66;patch.Color=Color3.fromRGB(24,34,58);patch.Parent=ball
+        end
+    end
+    station(i,"ball","Recoger balón","Práctica",function(player,p)
+        if p.foods.balla>=Catalog.config.foodLimit then notify(player,"Inventario lleno");return end
+        p.foods.balla+=1
+        notify(player,"Balón +1")
+    end)
     station(i,"contract","Ver tablero","Contratos",function(player) update:FireClient(player,"contracts") end)
     W.label(lab.up,"PISO 3","Comprar · "..Progress.loftPrice.." M")
     station(i,"up","Ampliar","Piso 3",function(player,p)
@@ -460,9 +481,7 @@ local function join(player)
         player:SetAttribute("CarryingBay",nil)
         local r=char:WaitForChild("HumanoidRootPart",10)
         if not r or not active[player] then return end
-        local lab=world.labs[plots:get(uid)]
-        if lab then char:PivotTo(CFrame.lookAt(lab.spawn,lab.machine.Position))
-        else char:PivotTo(CFrame.lookAt(world.arrival,world.arrival-Vector3.xAxis)) end
+        char:PivotTo(CFrame.lookAt(world.arrival,world.arrival+Vector3.new(1,0,1)))
     end
     player.CharacterAdded:Connect(spawnCharacter);if player.Character then task.spawn(spawnCharacter,player.Character) end
     player:SetAttribute("MFReady",true)
@@ -836,7 +855,7 @@ action.OnServerEvent:Connect(function(player,kind,a,b)
         if not near(player,lab.machine,42) or math.abs(root.Position.Y-lab.machine.Position.Y)>9 then
             notify(player,"Vuelve a la planta baja de tu laboratorio");return
         end
-        if (a=="practice" and p.job~=1) or (a~="practice" and p.foods[a]<=0) then notify(player,"Sin alimento disponible");return end
+        if (a=="practice" and p.foods.balla<=0) or (a~="practice" and p.foods[a]<=0) then notify(player,"Sin alimento disponible");return end
         local destination=target.Cabeza.Position
         update:FireAllClients("throwFX",{player=player,food=a,target=destination})
         task.wait(.58)
@@ -920,6 +939,7 @@ task.spawn(function()
             event.rows=S.eventBoard(active,event)
             update:FireAllClients("market",{odds=odds,remaining=remaining,reactor=view,event=event})
             local effect=if event.live then event.id else 0
+            weather(if event.live then event.weather else 0)
             if world.root:GetAttribute("Event")~=effect then world.root:SetAttribute("Event",effect) end
             world.reactorCore.Color=if view.boost>1 then Color3.fromRGB(255,181,72) else Color3.fromRGB(174,241,96)
             for player,p in active do

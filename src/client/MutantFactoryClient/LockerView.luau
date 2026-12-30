@@ -230,8 +230,8 @@ function V.mount(body,frame,label,button,stroke,scaled,centered,partImage,colors
                 local rent=title and not owned and s.titleTickets>0 and s.rentalEnd<=os.time()
                 local confirming=false
                 local b
-                b=btn(r,"Equip",if active then (if title then "Ocultar" else "Equipada") elseif owned then "Equipar" else "…",.035,.70,if rent then .55 else .93,.25,if owned then colors.lime else tone,function()
-                    if owned then action:FireServer("locker",if title then "title" else "equip",if active and title then 0 else i)
+                b=btn(r,"Equip",if active then (if title then "Ocultar" elseif i==1 then "Básica" else "Desequipar") elseif owned then "Equipar" else "…",.035,.70,if rent then .55 else .93,.25,if owned then colors.lime else tone,function()
+                    if owned then action:FireServer("locker",if title then "title" else "equip",if active then (if title then 0 else 1) else i)
                     elseif spec.coins then
                         if s.coins<spec.coins then return end
                         if confirming then action:FireServer("locker","buyGear",i);confirming=false;b.Text=spec.coins.." M"

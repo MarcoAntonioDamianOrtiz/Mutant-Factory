@@ -119,6 +119,10 @@ function Combat.bind(active,raids,update,allow,store,simulated)
         local blocked=workspace:Raycast(r.Position,delta,params)
         if blocked and not blocked.Instance:IsDescendantOf(b.Character) then return end
         p.attackAt=now+G.gear[index][5]
+        if not simulated then
+            a:SetAttribute("MFCooldownLength",G.gear[index][5])
+            a:SetAttribute("MFCooldownEnd",p.attackAt)
+        end
         upper=upper==true and index<=5
         if upper then
             local h=a.Character:FindFirstChildOfClass("Humanoid")
